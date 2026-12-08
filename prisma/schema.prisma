@@ -46,6 +46,15 @@ model Organization {
   importBatches ImportBatch[]
   documents     Document[]
 
+  priceLists       PriceList[]
+  pricingSettings  PricingSettings?
+  productPricings  ProductPricing[]
+  prices           Price[]
+  approvalRequests ApprovalRequest[]
+  labelTemplates   LabelTemplate[]
+  labelPrintJobs   LabelPrintJob[]
+  integrationJobs  IntegrationJob[]
+
   @@map("organizations")
 }
 
@@ -64,6 +73,7 @@ model Store {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   warehouses   Warehouse[]
+  priceLists   PriceList[]
 
   @@unique([organizationId, code])
   @@map("stores")
@@ -331,62 +341,65 @@ enum XyzClass {
 }
 
 model Product {
-  id                        String          @id @default(uuid(7)) @db.Uuid
-  organizationId            String          @map("organization_id") @db.Uuid
+  id                        String         @id @default(uuid(7)) @db.Uuid
+  organizationId            String         @map("organization_id") @db.Uuid
   /// Interne Artikelnummer (fachlich eindeutig je Organisation, nicht Primärschlüssel)
-  articleNumber             String          @map("article_number")
+  articleNumber             String         @map("article_number")
   name                      String
-  shortDescription          String?         @map("short_description")
-  longDescription           String?         @map("long_description")
+  shortDescription          String?        @map("short_description")
+  longDescription           String?        @map("long_description")
   brand                     String?
   manufacturer              String?
-  manufacturerArticleNumber String?         @map("manufacturer_article_number")
-  categoryId                String?         @map("category_id") @db.Uuid
-  taxCodeId                 String?         @map("tax_code_id") @db.Uuid
-  baseUnitId                String          @map("base_unit_id") @db.Uuid
-  salesUnitId               String?         @map("sales_unit_id") @db.Uuid
-  purchaseUnitId            String?         @map("purchase_unit_id") @db.Uuid
+  manufacturerArticleNumber String?        @map("manufacturer_article_number")
+  categoryId                String?        @map("category_id") @db.Uuid
+  taxCodeId                 String?        @map("tax_code_id") @db.Uuid
+  baseUnitId                String         @map("base_unit_id") @db.Uuid
+  salesUnitId               String?        @map("sales_unit_id") @db.Uuid
+  purchaseUnitId            String?        @map("purchase_unit_id") @db.Uuid
   /// Menge je Verpackungseinheit in Basiseinheiten (z. B. 25 für Sack à 25 kg)
-  packagingQuantity         Decimal?        @map("packaging_quantity") @db.Decimal(14, 3)
-  status                    ProductStatus   @default(DRAFT)
-  assortmentType            AssortmentType  @default(CORE) @map("assortment_type")
+  packagingQuantity         Decimal?       @map("packaging_quantity") @db.Decimal(14, 3)
+  status                    ProductStatus  @default(DRAFT)
+  assortmentType            AssortmentType @default(CORE) @map("assortment_type")
   /// Saisonkennzeichen, z. B. "Frühjahr", "Winter"
   season                    String?
-  serialNumberRequired      Boolean         @default(false) @map("serial_number_required")
-  depositRequired           Boolean         @default(false) @map("deposit_required")
-  depositAmount             Decimal?        @map("deposit_amount") @db.Decimal(14, 4)
-  minStock                  Decimal?        @map("min_stock") @db.Decimal(14, 3)
-  safetyStock               Decimal?        @map("safety_stock") @db.Decimal(14, 3)
-  targetStock               Decimal?        @map("target_stock") @db.Decimal(14, 3)
-  replenishmentDays         Int?            @map("replenishment_days")
+  serialNumberRequired      Boolean        @default(false) @map("serial_number_required")
+  depositRequired           Boolean        @default(false) @map("deposit_required")
+  depositAmount             Decimal?       @map("deposit_amount") @db.Decimal(14, 4)
+  minStock                  Decimal?       @map("min_stock") @db.Decimal(14, 3)
+  safetyStock               Decimal?       @map("safety_stock") @db.Decimal(14, 3)
+  targetStock               Decimal?       @map("target_stock") @db.Decimal(14, 3)
+  replenishmentDays         Int?           @map("replenishment_days")
   /// Standard-Lagerplatz als Text, bis Lagerplätze in Phase 3 zugeordnet werden
-  defaultLocation           String?         @map("default_location")
+  defaultLocation           String?        @map("default_location")
   /// Manuell gepflegt. Automatische Berechnung folgt mit Absatzdaten (Phase 5).
-  abcClass                  AbcClass?       @map("abc_class")
-  xyzClass                  XyzClass?       @map("xyz_class")
+  abcClass                  AbcClass?      @map("abc_class")
+  xyzClass                  XyzClass?      @map("xyz_class")
   /// Data Quality Score 0–100, bei jeder Speicherung serverseitig berechnet
-  qualityScore              Int             @default(0) @map("quality_score")
-  qualityIssues             Json            @default("[]") @map("quality_issues")
+  qualityScore              Int            @default(0) @map("quality_score")
+  qualityIssues             Json           @default("[]") @map("quality_issues")
   /// Optimistische Sperre gegen gleichzeitiges Überschreiben
-  version                   Int             @default(1)
-  createdAt                 DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                 DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
-  createdById               String?         @map("created_by_id")
-  updatedById               String?         @map("updated_by_id")
+  version                   Int            @default(1)
+  createdAt                 DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                 DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById               String?        @map("created_by_id")
+  updatedById               String?        @map("updated_by_id")
 
-  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  category         ProductCategory?  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  taxCode          TaxCode?          @relation(fields: [taxCodeId], references: [id], onDelete: Restrict)
-  baseUnit         ProductUnit       @relation("ProductBaseUnit", fields: [baseUnitId], references: [id], onDelete: Restrict)
-  salesUnit        ProductUnit?      @relation("ProductSalesUnit", fields: [salesUnitId], references: [id], onDelete: Restrict)
-  purchaseUnit     ProductUnit?      @relation("ProductPurchaseUnit", fields: [purchaseUnitId], references: [id], onDelete: Restrict)
+  organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  category         ProductCategory?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  taxCode          TaxCode?            @relation(fields: [taxCodeId], references: [id], onDelete: Restrict)
+  baseUnit         ProductUnit         @relation("ProductBaseUnit", fields: [baseUnitId], references: [id], onDelete: Restrict)
+  salesUnit        ProductUnit?        @relation("ProductSalesUnit", fields: [salesUnitId], references: [id], onDelete: Restrict)
+  purchaseUnit     ProductUnit?        @relation("ProductPurchaseUnit", fields: [purchaseUnitId], references: [id], onDelete: Restrict)
   barcodes         ProductBarcode[]
   unitConversions  UnitConversion[]
   supplierProducts SupplierProduct[]
-  variantsAsParent ProductVariant[]  @relation("VariantParent")
-  variantOf        ProductVariant?   @relation("VariantChild")
-  relations        ProductRelation[] @relation("RelationSource")
-  relatedFrom      ProductRelation[] @relation("RelationTarget")
+  variantsAsParent ProductVariant[]    @relation("VariantParent")
+  variantOf        ProductVariant?     @relation("VariantChild")
+  relations        ProductRelation[]   @relation("RelationSource")
+  relatedFrom      ProductRelation[]   @relation("RelationTarget")
+  pricing          ProductPricing?
+  prices           Price[]
+  labelJobItems    LabelPrintJobItem[]
 
   @@unique([organizationId, articleNumber])
   @@index([organizationId, status])
@@ -446,12 +459,12 @@ model UnitConversion {
 }
 
 model ProductVariant {
-  id              String @id @default(uuid(7)) @db.Uuid
-  parentProductId String @map("parent_product_id") @db.Uuid
+  id               String @id @default(uuid(7)) @db.Uuid
+  parentProductId  String @map("parent_product_id") @db.Uuid
   /// Jede Variante ist selbst ein vollwertiger Artikel (eigene Nummer, eigener Bestand)
   variantProductId String @unique @map("variant_product_id") @db.Uuid
   /// Variantenmerkmale, z. B. {"Farbe": "Anthrazit", "Länge": "2,5 m"}
-  attributes      Json   @default("{}")
+  attributes       Json   @default("{}")
 
   parent  Product @relation("VariantParent", fields: [parentProductId], references: [id], onDelete: Restrict)
   variant Product @relation("VariantChild", fields: [variantProductId], references: [id], onDelete: Restrict)
@@ -509,20 +522,28 @@ model Supplier {
 }
 
 model SupplierProduct {
-  id                    String    @id @default(uuid(7)) @db.Uuid
-  supplierId            String    @map("supplier_id") @db.Uuid
-  productId             String    @map("product_id") @db.Uuid
-  supplierArticleNumber String?   @map("supplier_article_number")
-  isPreferred           Boolean   @default(false) @map("is_preferred")
-  /// Listen-Einkaufspreis je Einkaufseinheit (Konditionen folgen in Phase 2/4)
-  listPurchasePrice     Decimal?  @map("list_purchase_price") @db.Decimal(14, 4)
-  currency              String    @default("EUR")
-  minOrderQuantity      Decimal?  @map("min_order_quantity") @db.Decimal(14, 3)
-  leadTimeDays          Int?      @map("lead_time_days")
-  validFrom             DateTime? @map("valid_from") @db.Date
-  isActive              Boolean   @default(true) @map("is_active")
-  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                     String    @id @default(uuid(7)) @db.Uuid
+  supplierId             String    @map("supplier_id") @db.Uuid
+  productId              String    @map("product_id") @db.Uuid
+  supplierArticleNumber  String?   @map("supplier_article_number")
+  isPreferred            Boolean   @default(false) @map("is_preferred")
+  /// Listen-Einkaufspreis je Basiseinheit des Artikels (netto, ohne Umsatzsteuer; Annahme A11)
+  listPurchasePrice      Decimal?  @map("list_purchase_price") @db.Decimal(14, 4)
+  /// Sofortrabatt in % auf den Listen-EK (ergibt den Netto-EK)
+  discountPercent        Decimal?  @map("discount_percent") @db.Decimal(5, 2)
+  /// Bezugskosten absolut je Basiseinheit (Fracht, Verpackung, Zoll)
+  freightCostAmount      Decimal?  @map("freight_cost_amount") @db.Decimal(14, 4)
+  /// Bezugskosten in % auf den Netto-EK
+  freightCostPercent     Decimal?  @map("freight_cost_percent") @db.Decimal(5, 2)
+  /// Nachgelagerte Konditionen in % auf den Netto-EK (Bonus, Skonto, WKZ) – mindern den Netto-Netto-Einstand
+  backendDiscountPercent Decimal?  @map("backend_discount_percent") @db.Decimal(5, 2)
+  currency               String    @default("EUR")
+  minOrderQuantity       Decimal?  @map("min_order_quantity") @db.Decimal(14, 3)
+  leadTimeDays           Int?      @map("lead_time_days")
+  validFrom              DateTime? @map("valid_from") @db.Date
+  isActive               Boolean   @default(true) @map("is_active")
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
   product  Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -660,4 +681,332 @@ model Document {
 
   @@index([organizationId, entityType, entityId])
   @@map("documents")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Preismanagement (Phase 2)
+// ─────────────────────────────────────────────────────────────
+
+enum PriceListScope {
+  CENTRAL // Zentraler Preis, gilt für alle Märkte
+  STORE // Lokaler Preis eines Marktes, übersteuert den zentralen Preis
+}
+
+/// Preislisten: genau eine zentrale Liste je Organisation, höchstens eine lokale Liste je Markt
+/// (partielle Unique-Indizes in der Migration).
+model PriceList {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  code           String
+  name           String
+  scope          PriceListScope
+  storeId        String?        @map("store_id") @db.Uuid
+  isActive       Boolean        @default(true) @map("is_active")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  store        Store?          @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  prices       Price[]
+  labelJobs    LabelPrintJob[]
+
+  @@unique([organizationId, code])
+  @@map("price_lists")
+}
+
+enum PriceRoundingRule {
+  CENT // kaufmännisch auf volle Cent
+  NINE // auf die nächste Endziffer 9 aufrunden (4,23 → 4,29)
+  NINETY_NINE // auf den nächsten Preis mit Endung ,99 aufrunden (4,23 → 4,99)
+}
+
+/// Einstellungen der Preispflege je Organisation. Alle Werte sind Vorgaben und werden in
+/// docs/13-preismanagement.md erläutert (offene Entscheidung E6: Freigabeschwellen).
+model PricingSettings {
+  organizationId             String            @id @map("organization_id") @db.Uuid
+  /// Preisänderungen ab dieser relativen Abweichung (in %) benötigen eine Freigabe (Vier-Augen-Prinzip)
+  approvalThresholdPercent   Decimal           @default(10) @map("approval_threshold_percent") @db.Decimal(5, 2)
+  /// Jede Preisänderung benötigt eine Freigabe
+  approvalAlways             Boolean           @default(false) @map("approval_always")
+  /// Standard-Zielspanne (Handelsspanne in % vom Netto-VK), wenn am Artikel nichts hinterlegt ist
+  defaultTargetMarginPercent Decimal           @default(35) @map("default_target_margin_percent") @db.Decimal(5, 2)
+  /// Standard-Mindestspanne; darunter liegt die Preisuntergrenze
+  defaultMinMarginPercent    Decimal           @default(10) @map("default_min_margin_percent") @db.Decimal(5, 2)
+  roundingRule               PriceRoundingRule @default(NINE) @map("rounding_rule")
+  /// Bei Preisänderungen automatisch Druckaufträge für Preisschilder anlegen
+  autoLabelJobs              Boolean           @default(true) @map("auto_label_jobs")
+  defaultLabelTemplateId     String?           @map("default_label_template_id") @db.Uuid
+  updatedAt                  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById                String?           @map("updated_by_id")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("pricing_settings")
+}
+
+enum BasePriceUnit {
+  KG
+  L
+  M
+  M2
+  M3
+}
+
+/// Kalkulationsparameter je Artikel (leer = Vorgaben aus pricing_settings)
+model ProductPricing {
+  productId           String         @id @map("product_id") @db.Uuid
+  organizationId      String         @map("organization_id") @db.Uuid
+  targetMarginPercent Decimal?       @map("target_margin_percent") @db.Decimal(5, 2)
+  minMarginPercent    Decimal?       @map("min_margin_percent") @db.Decimal(5, 2)
+  /// Manuelle Preisuntergrenze (brutto); übersteuert die aus der Mindestspanne berechnete Untergrenze
+  minPriceGross       Decimal?       @map("min_price_gross") @db.Decimal(14, 4)
+  /// Füllmenge je Verkaufseinheit für den Grundpreis (PAngV), z. B. 25 bei einem 25-kg-Sack
+  contentQuantity     Decimal?       @map("content_quantity") @db.Decimal(14, 4)
+  contentUnit         BasePriceUnit? @map("content_unit")
+  version             Int            @default(1)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById         String?        @map("updated_by_id")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@map("product_pricing")
+}
+
+enum PriceType {
+  REGULAR // Regulärer Verkaufspreis
+  PROMOTION // Aktionspreis (immer befristet)
+}
+
+enum PriceStatus {
+  PENDING_APPROVAL // wartet auf Freigabe (Vier-Augen-Prinzip)
+  APPROVED // freigegeben; gilt ab effective_from
+  REJECTED // abgelehnt
+  CANCELLED // vor Gültigkeitsbeginn zurückgezogen
+}
+
+/// Preishistorie: jeder Verkaufspreis ist ein unveränderlicher Datensatz mit Gültigkeitszeitraum.
+/// Betrag und Zeitraum können nach dem Anlegen nicht geändert werden (Trigger in der Migration);
+/// es ändern sich nur Status, Wirksamkeitsbeginn (einmalig bei Freigabe) und Verarbeitungsmarken.
+/// Der gültige Preis zu einem Zeitpunkt wird aus diesen Datensätzen bestimmt (src/modules/pricing/resolve.ts).
+model Price {
+  id                 String      @id @default(uuid(7)) @db.Uuid
+  organizationId     String      @map("organization_id") @db.Uuid
+  priceListId        String      @map("price_list_id") @db.Uuid
+  productId          String      @map("product_id") @db.Uuid
+  type               PriceType
+  status             PriceStatus
+  /// Brutto-Verkaufspreis je Verkaufseinheit (Regalpreis)
+  grossPrice         Decimal     @map("gross_price") @db.Decimal(14, 4)
+  /// Netto-Verkaufspreis = Brutto / (1 + USt), 4 Nachkommastellen
+  netPrice           Decimal     @map("net_price") @db.Decimal(14, 4)
+  taxRatePercent     Decimal     @map("tax_rate_percent") @db.Decimal(5, 2)
+  /// Gewünschter Gültigkeitsbeginn
+  validFrom          DateTime    @map("valid_from") @db.Timestamptz(3)
+  /// Gültigkeitsende (exklusiv); Pflicht bei Aktionspreisen
+  validTo            DateTime?   @map("valid_to") @db.Timestamptz(3)
+  /// Tatsächlicher Wirksamkeitsbeginn = max(valid_from, Freigabezeitpunkt). Nie rückwirkend.
+  effectiveFrom      DateTime?   @map("effective_from") @db.Timestamptz(3)
+  reason             String?
+  /// Kalkulationsschnappschuss zum Zeitpunkt der Erfassung
+  landedCost         Decimal?    @map("landed_cost") @db.Decimal(14, 4)
+  marginPercent      Decimal?    @map("margin_percent") @db.Decimal(9, 4)
+  markupPercent      Decimal?    @map("markup_percent") @db.Decimal(9, 4)
+  previousGrossPrice Decimal?    @map("previous_gross_price") @db.Decimal(14, 4)
+  /// Warnungen und Freigabegründe: [{ code, severity, message }]
+  warnings           Json        @default("[]")
+  createdById        String      @map("created_by_id")
+  createdByName      String      @map("created_by_name")
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Gesetzt, sobald der Preis wirksam geworden ist und Kassenübergabe/Etiketten angestoßen wurden
+  activatedAt        DateTime?   @map("activated_at") @db.Timestamptz(3)
+  /// Gesetzt, sobald das Ende eines befristeten Preises verarbeitet wurde
+  endProcessedAt     DateTime?   @map("end_processed_at") @db.Timestamptz(3)
+  cancelledAt        DateTime?   @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById      String?     @map("cancelled_by_id")
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  priceList    PriceList           @relation(fields: [priceListId], references: [id], onDelete: Restrict)
+  product      Product             @relation(fields: [productId], references: [id], onDelete: Restrict)
+  labelItems   LabelPrintJobItem[]
+
+  @@index([organizationId, productId, priceListId, status, effectiveFrom])
+  @@index([organizationId, status, activatedAt, validFrom])
+  @@index([organizationId, createdAt])
+  @@map("price_history")
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+/// Freigabeanträge (Vier-Augen-Prinzip). Antragsteller und Entscheider müssen verschieden sein
+/// (CHECK-Constraint und serverseitige Prüfung).
+model ApprovalRequest {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  organizationId  String         @map("organization_id") @db.Uuid
+  /// Bezug, zunächst nur "Price"
+  entityType      String         @map("entity_type")
+  entityId        String         @map("entity_id") @db.Uuid
+  status          ApprovalStatus @default(PENDING)
+  /// Gründe für die Freigabepflicht: [{ code, message }]
+  reasons         Json           @default("[]")
+  summary         String
+  requestedById   String         @map("requested_by_id")
+  requestedByName String         @map("requested_by_name")
+  requestedAt     DateTime       @default(now()) @map("requested_at") @db.Timestamptz(3)
+  decidedById     String?        @map("decided_by_id")
+  decidedByName   String?        @map("decided_by_name")
+  decidedAt       DateTime?      @map("decided_at") @db.Timestamptz(3)
+  comment         String?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([entityType, entityId])
+  @@index([organizationId, status, requestedAt])
+  @@map("approval_requests")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Label Studio (Phase 2)
+// ─────────────────────────────────────────────────────────────
+
+/// Etikettenvorlage. Jede Änderung erzeugt eine neue, unveränderliche Version.
+model LabelTemplate {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String
+  description    String?
+  isActive       Boolean  @default(true) @map("is_active")
+  currentVersion Int      @default(1) @map("current_version")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  versions     LabelTemplateVersion[]
+
+  @@unique([organizationId, name])
+  @@map("label_templates")
+}
+
+model LabelTemplateVersion {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  templateId    String   @map("template_id") @db.Uuid
+  version       Int
+  /// Format, Felder und Gestaltung (Schema: src/modules/labels/layout.ts)
+  layout        Json
+  /// Unternehmenslogo (PNG/JPEG, max. 200 KB)
+  logo          Bytes?
+  logoMimeType  String?  @map("logo_mime_type")
+  changeNote    String?  @map("change_note")
+  createdById   String   @map("created_by_id")
+  createdByName String   @map("created_by_name")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  template LabelTemplate   @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  jobs     LabelPrintJob[]
+
+  @@unique([templateId, version])
+  @@map("label_template_versions")
+}
+
+enum LabelJobSource {
+  MANUAL // manuell zusammengestellt
+  PRICE_CHANGE // automatisch bei Preisänderung
+}
+
+enum LabelJobStatus {
+  OPEN // in der Warteschlange
+  PRINTED // PDF erzeugt / gedruckt
+  CONFIRMED // Preisauszeichnung am Regal bestätigt
+  CANCELLED
+}
+
+/// Druckauftrag in der Druckwarteschlange
+model LabelPrintJob {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  organizationId    String         @map("organization_id") @db.Uuid
+  title             String
+  source            LabelJobSource
+  status            LabelJobStatus @default(OPEN)
+  templateVersionId String         @map("template_version_id") @db.Uuid
+  priceListId       String         @map("price_list_id") @db.Uuid
+  /// Stichtag der Preisänderung (Europe/Berlin); bei manuellen Aufträgen leer
+  dueDate           DateTime?      @map("due_date") @db.Date
+  createdById       String         @map("created_by_id")
+  createdByName     String         @map("created_by_name")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  printCount        Int            @default(0) @map("print_count")
+  printedAt         DateTime?      @map("printed_at") @db.Timestamptz(3)
+  printedByName     String?        @map("printed_by_name")
+  confirmedAt       DateTime?      @map("confirmed_at") @db.Timestamptz(3)
+  confirmedByName   String?        @map("confirmed_by_name")
+  cancelledAt       DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  cancelledByName   String?        @map("cancelled_by_name")
+
+  organization    Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  templateVersion LabelTemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  priceList       PriceList            @relation(fields: [priceListId], references: [id], onDelete: Restrict)
+  items           LabelPrintJobItem[]
+
+  @@index([organizationId, status, createdAt])
+  @@map("label_print_jobs")
+}
+
+model LabelPrintJobItem {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  jobId     String   @map("job_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  priceId   String?  @map("price_id") @db.Uuid
+  /// "START" = neuer Preis, "END" = Rückkehr zum Normalpreis nach Aktionsende, "CURRENT" = aktueller Preis
+  purpose   String   @default("CURRENT")
+  quantity  Int      @default(1)
+  /// Etiketteninhalt zum Zeitpunkt der Aufnahme (Bezeichnung, Preis, Grundpreis, Barcode …)
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  job     LabelPrintJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  product Product       @relation(fields: [productId], references: [id], onDelete: Restrict)
+  price   Price?        @relation(fields: [priceId], references: [id], onDelete: Restrict)
+
+  @@index([jobId])
+  @@index([priceId])
+  @@map("label_print_job_items")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Integration (Ausgang an Kasse u. a.)
+// ─────────────────────────────────────────────────────────────
+
+enum IntegrationJobStatus {
+  PENDING
+  EXPORTED
+  FAILED
+}
+
+/// Ausgangswarteschlange für Schnittstellen. Zunächst: Preisänderungen für die Kasse
+/// (Kassensystem noch offen, Entscheidung E1). Idempotent über idempotency_key.
+model IntegrationJob {
+  id             String               @id @default(uuid(7)) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  /// z. B. "POS_PRICE_UPDATE"
+  type           String
+  status         IntegrationJobStatus @default(PENDING)
+  idempotencyKey String               @map("idempotency_key")
+  payload        Json
+  attempts       Int                  @default(0)
+  lastError      String?              @map("last_error")
+  exportBatchId  String?              @map("export_batch_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  processedAt    DateTime?            @map("processed_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, type, status, createdAt])
+  @@map("integration_jobs")
 }

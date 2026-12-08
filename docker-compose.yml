@@ -48,6 +48,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-mueller}:${POSTGRES_PASSWORD:-mueller_dev_only}@db:5432/${POSTGRES_DB:-mueller_one}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET muss gesetzt sein}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      PRICE_SCHEDULER_INTERVAL_SECONDS: ${PRICE_SCHEDULER_INTERVAL_SECONDS:-60}
     ports:
       - "3000:3000"
 

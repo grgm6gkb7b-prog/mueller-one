@@ -39,7 +39,8 @@ export const auth = betterAuth({
     window: 60,
     max: 100,
     customRules: {
-      "/sign-in/email": { window: 60, max: 10 },
+      // Standard 10 Versuche je Minute und IP; nur für E2E-Tests per Umgebungsvariable anhebbar.
+      "/sign-in/email": { window: 60, max: Number(process.env.AUTH_SIGNIN_RATE_LIMIT) || 10 },
     },
   },
   advanced: {

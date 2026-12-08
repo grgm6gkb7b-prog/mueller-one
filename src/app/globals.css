@@ -21,7 +21,7 @@
   --primary: #2a2e34;
   --primary-foreground: #ffffff;
   --accent: #a75f2c; /* Kupfer, AA-konform auf Weiß */
-  --accent-soft: #f6ebe2;
+  --accent-soft: #fcf7f3; /* Kontrast ≥ 4,5:1 zu --accent (Badges) */
   --accent-foreground: #ffffff;
   --ring: #b8733a;
   --success: #1f7a4a;

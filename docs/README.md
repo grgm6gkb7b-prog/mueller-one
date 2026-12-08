@@ -18,5 +18,6 @@ Stand nach dem ersten Arbeitsauftrag (Phase 0 und erste vertikale Funktion aus P
 | 10 | [Domänenstruktur](10-domaenen.md) | Fachliche Domänen und ihre Grenzen |
 | 11 | [Entwicklung und Tests](11-entwicklung-und-tests.md) | Einrichtung, Befehle, Teststrategie, Testergebnisse |
 | 12 | [Sicherheitskonzept](12-sicherheitskonzept.md) | Security by Design, Datenschutz, GoBD-Bezug |
+| 13 | [Preismanagement und Label Studio](13-preismanagement.md) | Kalkulation, Preishistorie, Freigaben, Zeitsteuerung, Kassen-CSV, Etiketten (Phase 2) |
 
 Die maschinenlesbare API-Beschreibung (OpenAPI 3.1) liefert die laufende Anwendung unter `/api/v1/openapi.json`.

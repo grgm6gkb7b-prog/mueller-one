@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { productFieldsSchema, productListQuerySchema, productUpdateSchema } from "@/modules/products/schema";
 import { validateRequestSchema } from "@/modules/products/import/service";
+import { approvalDecisionSchema, priceProposalSchema, pricingListQuerySchema, pricingParamsSchema, pricingSettingsSchema } from "@/modules/pricing/schema";
+import { jobActionSchema, jobCreateSchema, jobItemsSchema, templateCreateSchema, templateUpdateSchema } from "@/modules/labels/schema";
 
 /**
  * OpenAPI-3.1-Beschreibung der REST-API. Die Schemas werden direkt aus den Zod-Validierungen
@@ -31,11 +33,14 @@ const idParam = { name: "id", in: "path", required: true, schema: { type: "strin
 
 export function buildOpenApiDocument() {
   const listQuery = schema(productListQuerySchema) as { properties: Record<string, object> };
+  const pricingQuery = schema(pricingListQuerySchema) as { properties: Record<string, object> };
+  const body = (ref: string) => ({ required: true, content: { "application/json": { schema: { $ref: `#/components/schemas/${ref}` } } } });
+  const ok = (description: string) => ({ "200": { description }, ...errResponses });
   return {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.1.0",
+      version: "0.2.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -47,6 +52,15 @@ export function buildOpenApiDocument() {
         ProductInput: schema(productFieldsSchema),
         ProductUpdate: schema(productUpdateSchema),
         ImportValidateRequest: schema(validateRequestSchema),
+        PriceProposal: schema(priceProposalSchema),
+        PricingParams: schema(pricingParamsSchema),
+        PricingSettings: schema(pricingSettingsSchema),
+        ApprovalDecision: schema(approvalDecisionSchema),
+        LabelTemplateInput: schema(templateCreateSchema),
+        LabelTemplateUpdate: schema(templateUpdateSchema),
+        LabelJobInput: schema(jobCreateSchema),
+        LabelJobItems: schema(jobItemsSchema),
+        LabelJobAction: schema(jobActionSchema),
       },
     },
     security: [{ session: [] }],
@@ -114,6 +128,93 @@ export function buildOpenApiDocument() {
           parameters: [idParam],
           responses: { "200": { description: "Übernommen" }, "409": { description: "Bereits übernommen oder nicht geprüft" }, ...errResponses },
         },
+      },
+      "/api/v1/pricing/products": {
+        get: {
+          summary: "Preisübersicht mit Prüfliste (paginiert)",
+          description: "Benötigt price.read. Gültiger Zentralpreis, Einstandspreis, Handelsspanne; Filter für fehlenden VK/EK, negative Marge, Zielspanne, offene Freigaben, laufende Aktionen.",
+          parameters: Object.entries(pricingQuery.properties).map(([name, s]) => ({ name, in: "query", required: false, schema: s })),
+          responses: ok("Trefferliste mit Zählern je Prüffilter"),
+        },
+      },
+      "/api/v1/pricing/products/{id}": {
+        get: { summary: "Kalkulation, gültige Preise je Preisliste und Preishistorie eines Artikels", description: "Benötigt price.read.", parameters: [idParam], responses: ok("Preisdetails") },
+        put: {
+          summary: "Kalkulationsparameter und Einkaufskonditionen speichern",
+          description: "Benötigt price.manage. Optionales Feld version (optimistische Sperre, 409 bei zwischenzeitlicher Änderung).",
+          parameters: [idParam],
+          requestBody: body("PricingParams"),
+          responses: { ...ok("Gespeichert"), "409": { description: "Version veraltet" }, "422": { description: "Validierungsfehler" } },
+        },
+      },
+      "/api/v1/pricing/products/{id}/preview": {
+        post: { summary: "Preisvorschlag prüfen (ohne Speichern)", description: "Liefert Netto-VK, Spanne, Aufschlag, Warnungen und Freigabepflicht.", parameters: [idParam], requestBody: body("PriceProposal"), responses: ok("Prüfergebnis") },
+      },
+      "/api/v1/pricing/products/{id}/prices": {
+        post: {
+          summary: "Preisänderung anlegen",
+          description: "Benötigt price.manage. Ohne Auffälligkeiten sofort freigegeben (wirksam ab validFrom); bei negativer Marge, fehlendem EK, Unterschreiten der Preisuntergrenze oder Überschreiten der Änderungsschwelle entsteht ein Freigabeantrag (Vier-Augen-Prinzip). Nie rückwirkend.",
+          parameters: [idParam],
+          requestBody: body("PriceProposal"),
+          responses: { "201": { description: "Angelegt (status APPROVED oder PENDING_APPROVAL)" }, "422": { description: "Validierungsfehler" }, ...errResponses },
+        },
+      },
+      "/api/v1/pricing/prices/{id}/cancel": {
+        post: { summary: "Beantragten oder noch nicht wirksamen Preis zurückziehen", parameters: [idParam], responses: { ...ok("Zurückgezogen"), "409": { description: "Bereits wirksam" } } },
+      },
+      "/api/v1/pricing/approvals": {
+        get: { summary: "Freigabeanträge", parameters: [{ name: "status", in: "query", schema: { type: "string", enum: ["PENDING", "APPROVED", "REJECTED", "CANCELLED", "ALL"] } }], responses: ok("Liste") },
+      },
+      "/api/v1/pricing/approvals/{id}": {
+        post: {
+          summary: "Freigeben oder ablehnen",
+          description: "Benötigt price.approve. Antragsteller dürfen nicht selbst entscheiden (403). Ablehnung erfordert eine Begründung.",
+          parameters: [idParam],
+          requestBody: body("ApprovalDecision"),
+          responses: { ...ok("Entschieden"), "409": { description: "Bereits entschieden" } },
+        },
+      },
+      "/api/v1/pricing/settings": {
+        get: { summary: "Preisregeln lesen", responses: ok("Einstellungen") },
+        put: { summary: "Preisregeln ändern", description: "Benötigt price.settings.", requestBody: body("PricingSettings"), responses: ok("Gespeichert") },
+      },
+      "/api/v1/pricing/scheduler": {
+        post: { summary: "Fällige Preiswechsel sofort verarbeiten", description: "Benötigt price.settings. Läuft sonst automatisch im Hintergrund (PRICE_SCHEDULER_INTERVAL_SECONDS).", responses: ok("Anzahl aktivierter und beendeter Preise") },
+      },
+      "/api/v1/pricing/pos-export": {
+        get: { summary: "Offene Preisänderungen für die Kasse", responses: ok("Warteschlange und letzte Exporte") },
+        post: { summary: "Kassenpreisdatei (CSV) erzeugen", description: "Benötigt price.settings. Jede Änderung wird genau einmal exportiert (409, wenn nichts offen ist).", responses: { "200": { description: "CSV-Datei" }, "409": { description: "Nichts zu exportieren" }, ...errResponses } },
+      },
+      "/api/v1/pricing/pos-export/{batchId}": {
+        get: { summary: "Frühere Kassenpreisdatei erneut herunterladen", parameters: [{ name: "batchId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: ok("CSV-Datei") },
+      },
+      "/api/v1/labels/templates": {
+        get: { summary: "Etikettenvorlagen", parameters: [{ name: "all", in: "query", schema: { type: "string", enum: ["1"] } }], responses: ok("Liste") },
+        post: { summary: "Vorlage anlegen", description: "Benötigt label.design.", requestBody: body("LabelTemplateInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },
+      },
+      "/api/v1/labels/templates/{id}": {
+        get: { summary: "Vorlage mit Versionsliste", parameters: [idParam], responses: ok("Vorlage") },
+        put: { summary: "Neue Version speichern", description: "Benötigt label.design. Bisherige Versionen bleiben unverändert.", parameters: [idParam], requestBody: body("LabelTemplateUpdate"), responses: { ...ok("Gespeichert"), "409": { description: "Version veraltet" } } },
+      },
+      "/api/v1/labels/templates/preview": {
+        post: { summary: "PDF-Druckvorschau eines Layouts", requestBody: body("LabelTemplateInput"), responses: { "200": { description: "PDF" }, ...errResponses } },
+      },
+      "/api/v1/labels/jobs": {
+        get: { summary: "Druckwarteschlange", parameters: [{ name: "status", in: "query", schema: { type: "string", enum: ["OPEN", "DONE", "ALL"] } }], responses: ok("Aufträge") },
+        post: { summary: "Druckauftrag anlegen", description: "Benötigt label.print. Artikel ohne gültigen Preis werden übersprungen und gemeldet.", requestBody: body("LabelJobInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },
+      },
+      "/api/v1/labels/jobs/{id}": {
+        get: { summary: "Druckauftrag mit Etiketten", parameters: [idParam], responses: ok("Auftrag") },
+        post: { summary: "Auszeichnung bestätigen oder stornieren", parameters: [idParam], requestBody: body("LabelJobAction"), responses: { ...ok("Aktualisiert"), "409": { description: "Statuswechsel nicht möglich" } } },
+      },
+      "/api/v1/labels/jobs/{id}/items": {
+        post: { summary: "Artikel ergänzen", parameters: [idParam], requestBody: body("LabelJobItems"), responses: ok("Ergänzt") },
+      },
+      "/api/v1/labels/jobs/{id}/items/{itemId}": {
+        delete: { summary: "Etikett entfernen (nur offene Aufträge)", parameters: [idParam, { name: "itemId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: ok("Entfernt") },
+      },
+      "/api/v1/labels/jobs/{id}/pdf": {
+        post: { summary: "PDF erzeugen und Druck vermerken", parameters: [idParam], responses: { "200": { description: "PDF" }, "409": { description: "Storniert oder leer" }, ...errResponses } },
       },
       "/api/health": { get: { summary: "Health-Check", security: [], responses: { "200": { description: "OK" }, "503": { description: "Datenbank nicht erreichbar" } } } },
     },

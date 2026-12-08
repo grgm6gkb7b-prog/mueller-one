@@ -123,7 +123,10 @@ Status: ✅ implementiert · 🟡 Struktur angelegt, Funktion folgt · ⏳ gepla
 | products, product_variants, product_barcodes, product_categories, product_units, unit_conversions | ✅ / 🟡 (Varianten-UI) | siehe oben |
 | suppliers, supplier_products | ✅ / 🟡 (Lieferantenpflege-UI) | mehrere Lieferanten je Artikel |
 | supplier_conditions | ⏳ (4) | Rabatte, Staffeln, Boni je `supplier_products`, Gültigkeitszeitraum |
-| price_lists, price_history | ⏳ (2) | Preise mit `valid_from/valid_to`, unveränderliche Historie, Freigabestatus |
+| price_lists, price_history, pricing_settings, product_pricing | ✅ (2) | Zentrale und Marktpreislisten, unveränderliche Preishistorie mit `valid_from/valid_to/effective_from` und Freigabestatus (Trigger), Preisregeln, Kalkulationsvorgaben je Artikel |
+| approval_requests | ✅ (2, Preise) | Vier-Augen-Prinzip, `CHECK decided_by_id <> requested_by_id`, nicht löschbar |
+| label_templates, label_template_versions, label_print_jobs, label_print_job_items | ✅ (2) | Vorlagen mit unveränderlichen Versionen, Druckaufträge (höchstens ein offener automatischer Auftrag je Preisliste und Tag), nicht löschbar |
+| integration_jobs | ✅ (2, Kasse) | Ausgangs-Warteschlange mit `UNIQUE(organization_id, idempotency_key)`; Kassen-Preisänderungen, Export als CSV |
 | stock_balances | ⏳ (3) | je Artikel × Lagerplatz: Buch-, reservierter, gesperrter, beschädigter Bestand; nur durch Ledger fortgeschrieben |
 | stock_movements | ⏳ (3) | **unveränderliches Ledger**, `UNIQUE(organization_id, idempotency_key)`, Storno nur als Gegenbuchung, Trigger gegen UPDATE/DELETE |
 | stock_reservations | ⏳ (3) | Bezug zu Kundenauftrag, Ablaufdatum |
@@ -133,8 +136,7 @@ Status: ✅ implementiert · 🟡 Struktur angelegt, Funktion folgt · ⏳ gepla
 | customers, customer_orders, customer_order_items | ⏳ (5) | Privat-/Gewerbekunden, Reservierungen |
 | inventory_sessions, inventory_counts | ⏳ (3) | Stichtag, Blind-/Mehrfachzählung, Buchungssperren |
 | promotions | ⏳ (5) | Aktionspreise mit Zeitraum |
-| label_templates, label_print_jobs | ⏳ (2) | versionierte Vorlagen, Druckwarteschlange |
-| tasks, approval_requests | ⏳ (2/6) | Workflow, Vier-Augen-Prinzip |
+| tasks | ⏳ (6) | Workflow-Aufgaben (Freigaben für Preise siehe approval_requests) |
 | audit_logs | ✅ | für alle Domänen |
 | integration_jobs | ⏳ (6) | Wiederholungslogik, Fehlerwarteschlange |
 | import_batches (+ rows) | ✅ | Artikelimport; weitere Datenbereiche folgen |

@@ -14,6 +14,10 @@ import { createUser, ensurePermissions, ensureRoles } from "../src/server/setup/
 import { calculateGtinCheckDigit } from "../src/modules/products/gtin";
 import { insertProduct, loadLookups, resolveRefsFromLookups, type ServiceContext } from "../src/modules/products/service";
 import { productFieldsSchema } from "../src/modules/products/schema";
+import { suggestGross } from "../src/modules/pricing/calc";
+import { ensurePricingSetup, loadPriceLists } from "../src/modules/pricing/data";
+import { proposePrice, updatePricingParams } from "../src/modules/pricing/service";
+import { ensureDefaultTemplate } from "../src/modules/labels/service";
 
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "Demo-Passwort-2026!";
 
@@ -22,6 +26,7 @@ export const DEMO_USERS = [
   { email: "stammdaten@demo.mueller-one.local", name: "Stefan Stammdaten (Demo)", roles: ["STAMMDATEN"] },
   { email: "einkauf@demo.mueller-one.local", name: "Eva Einkauf (Demo)", roles: ["EINKAUF"] },
   { email: "lager@demo.mueller-one.local", name: "Lars Lager (Demo)", roles: ["LAGER"] },
+  { email: "marktleitung@demo.mueller-one.local", name: "Mira Marktleitung (Demo)", roles: ["MARKTLEITUNG"] },
 ];
 
 function demoGtin(serial: number): string {
@@ -106,7 +111,14 @@ async function main() {
   const existing = await db.organization.findFirst({ where: { isDemo: true } });
   if (existing) {
     await ensureRoles(existing.id);
-    console.log(`Demo-Mandant „${existing.name}“ ist bereits vorhanden – Artikel bleiben unverändert, Rollen abgeglichen.`);
+    const added = await ensureDemoUsers(existing.id);
+    const priced = await seedPricing(existing.id);
+    console.log(
+      `Demo-Mandant „${existing.name}“ ist bereits vorhanden – Artikel bleiben unverändert, Rollen abgeglichen` +
+        (added ? `, ${added} Benutzer ergänzt` : "") +
+        (priced ? `, Demopreise für ${priced} Artikel angelegt` : "") +
+        ".",
+    );
     return;
   }
 
@@ -218,8 +230,81 @@ async function main() {
     await db.$transaction((tx) => insertProduct(tx, ctx, fields, refs!));
   }
 
-  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer.`);
+  const priced = await seedPricing(orgId);
+  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel.`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
+}
+
+async function ensureDemoUsers(orgId: string): Promise<number> {
+  let added = 0;
+  for (const u of DEMO_USERS) {
+    if (!(await db.user.findUnique({ where: { email: u.email } }))) {
+      await createUser(orgId, u.email, u.name, DEMO_PASSWORD, u.roles);
+      added++;
+    }
+  }
+  return added;
+}
+
+/** Grundpreisangaben (Füllmenge je Verkaufseinheit) für Demoartikel */
+const CONTENT: Record<string, [string, "KG" | "L" | "M" | "M2"]> = {
+  "500001": ["25", "KG"],
+  "500002": ["25", "KG"],
+  "400010": ["40", "L"],
+  "400011": ["10", "KG"],
+  "400002": ["25", "M"],
+  "500020": ["5", "M2"],
+};
+
+/**
+ * DEMODATEN Preise: Normalpreise aus Einstand und Zielspanne, eine geplante Preiserhöhung,
+ * eine laufende Aktion und ein Freigabeantrag mit negativer Marge (Vier-Augen-Prinzip).
+ * Läuft nur, wenn der Mandant noch keine Preise hat.
+ */
+async function seedPricing(orgId: string): Promise<number> {
+  if (await db.price.count({ where: { organizationId: orgId } })) return 0;
+  await ensurePricingSetup(orgId);
+  const users = await db.user.findMany({ where: { organizationId: orgId }, include: { roles: { include: { role: true } } } });
+  const byRole = (key: string) => users.find((u) => u.roles.some((r) => r.role.key === key))!;
+  const admin = byRole("ADMIN");
+  const purchasing = byRole("EINKAUF");
+  const ctxFor = (u: typeof admin): ServiceContext => ({ userId: u.id, userName: u.name, organizationId: orgId, permissions: new Set(ALL_PERMISSIONS) });
+  await ensureDefaultTemplate(orgId, { userId: admin.id, userName: admin.name });
+  const { central } = await loadPriceLists(orgId);
+  const products = await db.product.findMany({
+    where: { organizationId: orgId, status: "ACTIVE" },
+    include: { taxCode: true, supplierProducts: { where: { isActive: true, isPreferred: true } } },
+    orderBy: { articleNumber: "asc" },
+  });
+
+  let count = 0;
+  for (const p of products) {
+    const ek = p.supplierProducts[0]?.listPurchasePrice?.toString();
+    if (!ek || !p.taxCode) continue;
+    const content = CONTENT[p.articleNumber];
+    if (content) await updatePricingParams(ctxFor(admin), p.id, { contentQuantity: content[0], contentUnit: content[1], conditions: [] });
+    const gross = suggestGross(ek, p.assortmentType === "SEASONAL" ? "40" : "35", p.taxCode.ratePercent.toString(), "NINE");
+    await proposePrice(ctxFor(admin), p.id, { priceListId: central.id, type: "REGULAR", grossPrice: gross, reason: "Erstpreis (Demodaten)" });
+    count++;
+  }
+
+  const find = (nr: string) => products.find((p) => p.articleNumber === nr);
+  const inDays = (days: number, hour = 6) => {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() + days);
+    d.setUTCHours(hour, 0, 0, 0);
+    return d.toISOString();
+  };
+  // Geplante Preiserhöhung (Zement, +4 %) in einer Woche
+  const cement = find("500001");
+  if (cement) await proposePrice(ctxFor(purchasing), cement.id, { priceListId: central.id, type: "REGULAR", grossPrice: "8.09", validFrom: inDays(7), reason: "Lieferant erhöht EK (Demodaten)" });
+  // Laufende Aktion (Akku-Bohrschrauber) für 14 Tage
+  const drill = find("100001");
+  if (drill) await proposePrice(ctxFor(admin), drill.id, { priceListId: central.id, type: "PROMOTION", grossPrice: "119.00", validTo: inDays(14, 23), reason: "Winteraktion (Demodaten)" });
+  // Abverkauf unter Einstand → Freigabeantrag des Einkaufs, Entscheidung durch die Marktleitung
+  const hose = find("400002");
+  if (hose) await proposePrice(ctxFor(purchasing), hose.id, { priceListId: central.id, type: "REGULAR", grossPrice: "12.99", reason: "Abverkauf Saisonende (Demodaten)" });
+  return count;
 }
 
 main()
