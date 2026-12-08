@@ -1,7 +1,7 @@
 # MÜLLER ONE – Projektdokumentation
 
 MÜLLER ONE ist eine modulare Warenwirtschaft für Bau-, Garten- und Fachmärkte. Diese Dokumentation beschreibt den
-Stand nach dem ersten Arbeitsauftrag (Phase 0 und erste vertikale Funktion aus Phase 1).
+Stand nach Phase 3 (Artikelstamm, Preise und Etiketten, Bestand, Wareneingang und Inventur).
 
 | Nr. | Dokument | Inhalt |
 | --- | --- | --- |
@@ -19,5 +19,6 @@ Stand nach dem ersten Arbeitsauftrag (Phase 0 und erste vertikale Funktion aus P
 | 11 | [Entwicklung und Tests](11-entwicklung-und-tests.md) | Einrichtung, Befehle, Teststrategie, Testergebnisse |
 | 12 | [Sicherheitskonzept](12-sicherheitskonzept.md) | Security by Design, Datenschutz, GoBD-Bezug |
 | 13 | [Preismanagement und Label Studio](13-preismanagement.md) | Kalkulation, Preishistorie, Freigaben, Zeitsteuerung, Kassen-CSV, Etiketten (Phase 2) |
+| 14 | [Bestand, Wareneingang und Inventur](14-bestand-wareneingang-inventur.md) | Bestandsbuch, Bestandsarten, Reservierungen, Wareneingang, Inventur (Phase 3) |
 
 Die maschinenlesbare API-Beschreibung (OpenAPI 3.1) liefert die laufende Anwendung unter `/api/v1/openapi.json`.

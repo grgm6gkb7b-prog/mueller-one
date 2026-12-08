@@ -57,6 +57,20 @@ Dienste: `db` (PostgreSQL), `migrate` (einmalig `prisma migrate deploy`), `app` 
 - **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute).
 - Die Test-Setups brechen ab, wenn der Datenbankname nicht „test“ enthält, damit keine Entwicklungsdaten gelöscht werden.
 
+## Tatsächliche Ergebnisse Phase 3 (Stand 08.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESLint | ohne Befund |
+| TypeScript | ohne Fehler |
+| `next build` | erfolgreich |
+| Unit-Tests | 95 bestanden |
+| Integrationstests | 89 bestanden (PostgreSQL 16), u. a. Idempotenz sequentiell und parallel, 20 gleichzeitige Buchungen ohne verlorene Updates, Regel „Sperren“ exakt bis 0, Unveränderlichkeit per Trigger, Storno, Reservierungsablauf, Wareneingang mit Differenzen und Etiketten, Inventur mit Blindzählung, Sperre, Nachzählung und Vier-Augen-Prinzip |
+| E2E (Playwright, Chrome, inkl. axe) | 16 bestanden (Desktop und Tablet), neu: Wareneingang per Scan buchen, blinde Teilinventur zählen und buchen |
+| Migrationen | `prisma migrate deploy` auf leerer Datenbank erfolgreich, Demodaten zweimal hintereinander eingespielt (idempotent) |
+
+**Nicht geprüft in Phase 3:** echte Handscanner (nur Tastatureingabe mit Enter geprüft), Lasttests mit großen Inventuren, Docker-Image, Safari/Firefox.
+
 ## Tatsächliche Ergebnisse Phase 2 (Stand 08.12.2026)
 
 | Prüfung | Ergebnis |

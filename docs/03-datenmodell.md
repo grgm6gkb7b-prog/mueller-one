@@ -127,14 +127,16 @@ Status: ✅ implementiert · 🟡 Struktur angelegt, Funktion folgt · ⏳ gepla
 | approval_requests | ✅ (2, Preise) | Vier-Augen-Prinzip, `CHECK decided_by_id <> requested_by_id`, nicht löschbar |
 | label_templates, label_template_versions, label_print_jobs, label_print_job_items | ✅ (2) | Vorlagen mit unveränderlichen Versionen, Druckaufträge (höchstens ein offener automatischer Auftrag je Preisliste und Tag), nicht löschbar |
 | integration_jobs | ✅ (2, Kasse) | Ausgangs-Warteschlange mit `UNIQUE(organization_id, idempotency_key)`; Kassen-Preisänderungen, Export als CSV |
-| stock_balances | ⏳ (3) | je Artikel × Lagerplatz: Buch-, reservierter, gesperrter, beschädigter Bestand; nur durch Ledger fortgeschrieben |
-| stock_movements | ⏳ (3) | **unveränderliches Ledger**, `UNIQUE(organization_id, idempotency_key)`, Storno nur als Gegenbuchung, Trigger gegen UPDATE/DELETE |
-| stock_reservations | ⏳ (3) | Bezug zu Kundenauftrag, Ablaufdatum |
+| stock_postings | ✅ (3) | Belegkopf jeder Bestandsbuchung, `UNIQUE(organization_id, idempotency_key)`, Fingerabdruck `request_hash`, Storno über `reversal_of_id` (höchstens einmal), Trigger gegen UPDATE/DELETE |
+| stock_balances | ✅ (3) | je Artikel × Lagerplatz × Bestandsart (frei, reserviert, gesperrt, beschädigt); nur per Trigger aus dem Ledger fortgeschrieben, direkte Änderungen werden abgewiesen; `CHECK` reserviert/gesperrt/beschädigt ≥ 0 |
+| stock_movements | ✅ (3) | **unveränderliches Ledger** (vorzeichenbehaftete Menge je Bestandsart), Storno nur als Gegenbuchung, Trigger gegen UPDATE/DELETE |
+| stock_reservations | ✅ (3) | Bezug (Freitext, Kundenauftrag ab Phase 5), Ablaufdatum, Status aktiv/aufgelöst/ausgegeben/abgelaufen |
 | purchase_orders, purchase_order_items | ⏳ (4) | Statusworkflow, Teillieferungen, Rückstände |
-| goods_receipts, goods_receipt_items | ⏳ (3) | Bezug Bestellung, Differenzen, `UNIQUE` Lieferschein-Idempotenz |
+| goods_receipts, goods_receipt_items, putaway_tasks | ✅ (3) | Lieferschein je Lieferant eindeutig (partieller Unique-Index außer verworfen), Bestellnummer vorbereitet, Differenzprotokoll, Einräumaufgaben; Positionen nur im Entwurf änderbar (Trigger) |
 | sales_transactions, sales_transaction_items | ⏳ (5/6) | Import aus externer Kasse, keine eigene TSE |
 | customers, customer_orders, customer_order_items | ⏳ (5) | Privat-/Gewerbekunden, Reservierungen |
-| inventory_sessions, inventory_counts | ⏳ (3) | Stichtag, Blind-/Mehrfachzählung, Buchungssperren |
+| inventory_sessions, inventory_session_locations, inventory_items, inventory_counts, inventory_settings | ✅ (3) | Stichtag mit Buchbestands-Schnappschuss, Blind- und Mehrfachzählung, Sperre der Lagerplätze, unveränderliche Einzelzählungen, Bestandsregeln je Mandant |
+| number_sequences | ✅ (3) | lückenlose Belegnummern (WE-2026-00001, INV-2026-0001) |
 | promotions | ⏳ (5) | Aktionspreise mit Zeitraum |
 | tasks | ⏳ (6) | Workflow-Aufgaben (Freigaben für Preise siehe approval_requests) |
 | audit_logs | ✅ | für alle Domänen |

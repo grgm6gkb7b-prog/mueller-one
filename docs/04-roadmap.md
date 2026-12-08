@@ -8,8 +8,8 @@ Dokumentation vorliegen.
 | --- | --- | --- |
 | 0 | Architektur, Anforderungen, Datenmodell, Projektstruktur, Sicherheitskonzept, Entwicklungsumgebung | ✅ abgeschlossen (dieser Stand) |
 | 1 | Authentifizierung, Benutzerrechte, Artikelstamm, Lieferanten, Standortstruktur, Artikelsuche, Import | 🟡 teilweise (Artikelstamm, Suche, Import, Rechte, Anmeldung fertig) |
-| 2 | Preismanagement, Kalkulation, Preishistorie, Label Studio, Freigabeprozesse | ⏳ |
-| 3 | Bestandsbuchungen, Warenbewegungen, Reservierungen, Wareneingang, Inventur | ⏳ |
+| 2 | Preismanagement, Kalkulation, Preishistorie, Label Studio, Freigabeprozesse | ✅ abgeschlossen (Kasse nur Test-CSV) |
+| 3 | Bestandsbuchungen, Warenbewegungen, Reservierungen, Wareneingang, Inventur | ✅ abgeschlossen (Bestellabgleich folgt mit Phase 4) |
 | 4 | Einkauf, Bestellwesen, Disposition, Lieferantenprozesse | ⏳ |
 | 5 | Sortiment, Kundenaufträge, Retouren, Flächenmanagement | ⏳ |
 | 6 | Schnittstellen, Business Intelligence, Prozessautomatisierung, KI | ⏳ |
@@ -46,10 +46,17 @@ Dokumentation vorliegen.
 Details: [13-preismanagement.md](13-preismanagement.md)
 
 ### Phase 3 – Bestand
-- [ ] Unveränderliches Stock Movement Ledger, Korrektur nur per Gegenbuchung
-- [ ] Idempotenz: doppelte Nachricht → genau eine Buchung (Test)
-- [ ] Gleichzeitige Buchungen auf denselben Artikel ohne verlorene Updates (Test)
-- [ ] Wareneingang mit Teil-/Über-/Unterlieferung, Inventur mit Buchungssperre
+- [x] Unveränderliches Stock Movement Ledger, Korrektur nur per Gegenbuchung
+- [x] Idempotenz: doppelte Nachricht → genau eine Buchung (Test, auch parallel)
+- [x] Gleichzeitige Buchungen auf denselben Artikel ohne verlorene Updates (Test)
+- [x] Wareneingang mit Teil-/Über-/Unter-/Falschlieferung und Beschädigung, Preisschilder und Einräumaufgaben automatisch
+- [x] Inventur mit Stichtag, Blindzählung, Nachzählung, Buchungssperre und Vier-Augen-Prinzip ab Schwellenwert
+- [x] Reservierungen mit Ablaufdatum
+- [ ] Abgleich Wareneingang ↔ Bestellung ↔ Rechnung (folgt mit dem Bestellwesen, Phase 4; Bestellnummer wird schon erfasst)
+- [ ] Lieferschein-Foto/-PDF hochladen (wartet auf E7, Dokumentenablage)
+- [ ] Offene Bestellmenge / Zulauf (folgt mit Phase 4)
+
+Details: [14-bestand-wareneingang-inventur.md](14-bestand-wareneingang-inventur.md)
 
 ### Phase 4 – Einkauf und Disposition
 - [ ] Bestellworkflow mit Freigabe, Bestellvorschlag nach Bestellpunktverfahren, Rundung auf VE/MOQ
