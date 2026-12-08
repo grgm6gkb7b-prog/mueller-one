@@ -1,3 +1,4 @@
+import { releaseExpiredReservations } from "@/modules/inventory/reservations";
 import { runPriceScheduler } from "@/modules/pricing/scheduler";
 
 const globalState = globalThis as unknown as { __priceSchedulerTimer?: NodeJS.Timeout };
@@ -13,6 +14,9 @@ export function startPriceScheduler() {
     try {
       const r = await runPriceScheduler();
       if (r.activated || r.ended) console.info(`[preis-scheduler] ${r.activated} Preise wirksam, ${r.ended} befristete Preise beendet`);
+      // Abgelaufene Reservierungen geben ihre Menge wieder frei (Ledger-Buchung RESERVATION_RELEASE)
+      const res = await releaseExpiredReservations();
+      if (res.released || res.failed) console.info(`[scheduler] ${res.released} Reservierungen abgelaufen, ${res.failed} fehlgeschlagen`);
     } catch (e) {
       console.error("[preis-scheduler] Fehler", e);
     } finally {
