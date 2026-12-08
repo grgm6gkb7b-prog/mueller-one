@@ -55,6 +55,16 @@ model Organization {
   labelPrintJobs   LabelPrintJob[]
   integrationJobs  IntegrationJob[]
 
+  inventorySettings InventorySettings?
+  numberSequences   NumberSequence[]
+  stockPostings     StockPosting[]
+  stockMovements    StockMovement[]
+  stockBalances     StockBalance[]
+  stockReservations StockReservation[]
+  goodsReceipts     GoodsReceipt[]
+  putawayTasks      PutawayTask[]
+  inventorySessions InventorySession[]
+
   @@map("organizations")
 }
 
@@ -88,8 +98,9 @@ model Warehouse {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  store     Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
-  locations WarehouseLocation[]
+  store             Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  locations         WarehouseLocation[]
+  inventorySessions InventorySession[]
 
   @@unique([storeId, code])
   @@map("warehouses")
@@ -106,7 +117,15 @@ model WarehouseLocation {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  warehouse         Warehouse                  @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  stockMovements    StockMovement[]
+  stockBalances     StockBalance[]
+  reservations      StockReservation[]
+  receiptItems      GoodsReceiptItem[]
+  receipts          GoodsReceipt[]
+  putawayTasks      PutawayTask[]
+  inventoryItems    InventoryItem[]
+  inventorySessions InventorySessionLocation[]
 
   @@unique([warehouseId, code])
   @@map("warehouse_locations")
@@ -400,6 +419,12 @@ model Product {
   pricing          ProductPricing?
   prices           Price[]
   labelJobItems    LabelPrintJobItem[]
+  stockMovements   StockMovement[]
+  stockBalances    StockBalance[]
+  reservations     StockReservation[]
+  receiptItems     GoodsReceiptItem[]
+  putawayTasks     PutawayTask[]
+  inventoryItems   InventoryItem[]
 
   @@unique([organizationId, articleNumber])
   @@index([organizationId, status])
@@ -514,8 +539,9 @@ model Supplier {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  products     SupplierProduct[]
+  organization  Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  products      SupplierProduct[]
+  goodsReceipts GoodsReceipt[]
 
   @@unique([organizationId, supplierNumber])
   @@map("suppliers")
@@ -917,6 +943,7 @@ model LabelTemplateVersion {
 enum LabelJobSource {
   MANUAL // manuell zusammengestellt
   PRICE_CHANGE // automatisch bei Preisänderung
+  GOODS_RECEIPT // automatisch beim Wareneingang (Phase 3)
 }
 
 enum LabelJobStatus {
@@ -937,6 +964,8 @@ model LabelPrintJob {
   priceListId       String         @map("price_list_id") @db.Uuid
   /// Stichtag der Preisänderung (Europe/Berlin); bei manuellen Aufträgen leer
   dueDate           DateTime?      @map("due_date") @db.Date
+  /// Bezug bei automatischen Aufträgen aus dem Wareneingang
+  goodsReceiptId    String?        @map("goods_receipt_id") @db.Uuid
   createdById       String         @map("created_by_id")
   createdByName     String         @map("created_by_name")
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1009,4 +1038,409 @@ model IntegrationJob {
   @@unique([organizationId, idempotencyKey])
   @@index([organizationId, type, status, createdAt])
   @@map("integration_jobs")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Nummernkreise
+// ─────────────────────────────────────────────────────────────
+
+/// Fortlaufende Belegnummern je Organisation und Schlüssel (z. B. "WE-2026", "INV-2026").
+/// Vergabe atomar per INSERT … ON CONFLICT DO UPDATE … RETURNING (src/modules/inventory/numbers.ts).
+model NumberSequence {
+  organizationId String @map("organization_id") @db.Uuid
+  key            String
+  lastValue      Int    @default(0) @map("last_value")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@id([organizationId, key])
+  @@map("number_sequences")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Bestandsführung (Phase 3)
+// ─────────────────────────────────────────────────────────────
+
+enum NegativeStockPolicy {
+  ALLOW // negativer Buchbestand erlaubt, ohne Hinweis
+  WARN // erlaubt, die Buchung trägt eine Warnung (Vorgabe bis Entscheidung E5)
+  BLOCK // Buchung wird abgelehnt
+}
+
+enum ReceiptLabelMode {
+  NONE // keine automatischen Preisschilder beim Wareneingang
+  NEW_ITEMS // nur für Artikel, die zum ersten Mal eingehen
+  ALL // für alle eingebuchten Artikel
+}
+
+/// Bestandsregeln je Organisation (docs/14-bestand-wareneingang-inventur.md)
+model InventorySettings {
+  organizationId             String              @id @map("organization_id") @db.Uuid
+  negativeStockPolicy        NegativeStockPolicy @default(WARN) @map("negative_stock_policy")
+  receiptLabelMode           ReceiptLabelMode    @default(NEW_ITEMS) @map("receipt_label_mode")
+  /// Inventurdifferenzen ab diesem Wert (Summe |Differenz| × Einstandspreis) bucht eine zweite Person (E6)
+  auditApprovalThreshold     Decimal             @default(500) @map("audit_approval_threshold") @db.Decimal(14, 4)
+  /// Vorschlag für den Ziellagerplatz neuer Wareneingänge
+  defaultReceivingLocationId String?             @map("default_receiving_location_id") @db.Uuid
+  updatedAt                  DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById                String?             @map("updated_by_id")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("inventory_settings")
+}
+
+/// Bestandsarten. Buchbestand = Summe aller Arten; frei verfügbar = UNRESTRICTED.
+enum StockBucket {
+  UNRESTRICTED // frei verfügbar
+  RESERVED // reserviert (z. B. für Kundenaufträge)
+  BLOCKED // gesperrt (z. B. Qualitätsprüfung, Rückruf)
+  DAMAGED // beschädigt
+}
+
+enum StockPostingType {
+  OPENING_BALANCE // Anfangsbestand (Datenübernahme)
+  GOODS_RECEIPT // Wareneingang
+  SALE // Warenverkauf / Warenausgabe
+  CUSTOMER_RETURN // Kundenretoure
+  SUPPLIER_RETURN // Lieferantenretoure
+  TRANSFER // Umlagerung
+  WRITE_OFF // Abschrift
+  BREAKAGE // Bruch
+  THEFT // Diebstahl / Schwund
+  INVENTORY_ADJUSTMENT // Inventurkorrektur
+  RESERVATION // Reservierung
+  RESERVATION_RELEASE // Freigabe einer Reservierung
+  STATUS_CHANGE // Umbuchung zwischen Bestandsarten (sperren, beschädigt …)
+  PACK_CONVERSION // Gebindeumwandlung
+  DISPLAY_BREAKDOWN // Display-Auflösung
+  REVERSAL // Stornobuchung (Gegenbuchung)
+}
+
+/// Buchungsbeleg des Stock Movement Ledgers. Unveränderlich (Trigger), idempotent über
+/// UNIQUE(organization_id, idempotency_key). Korrekturen nur als neue Buchung (Storno = Gegenbuchung).
+model StockPosting {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  type           StockPostingType
+  idempotencyKey String           @map("idempotency_key")
+  /// SHA-256 des normalisierten Buchungsinhalts: erkennt abweichende Wiederholungen mit gleichem Schlüssel
+  requestHash    String           @map("request_hash")
+  /// Herkunft: MANUAL, GoodsReceipt, InventorySession, StockReservation
+  sourceType     String           @map("source_type")
+  sourceId       String?          @map("source_id") @db.Uuid
+  reason         String?
+  note           String?
+  /// Bei Stornobuchungen: der stornierte Beleg (höchstens ein Storno je Beleg)
+  reversalOfId   String?          @unique @map("reversal_of_id") @db.Uuid
+  /// Hinweise bei der Buchung, z. B. negativer Bestand: [{ code, message }]
+  warnings       Json             @default("[]")
+  postedAt       DateTime         @default(now()) @map("posted_at") @db.Timestamptz(3)
+  createdById    String           @map("created_by_id")
+  createdByName  String           @map("created_by_name")
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  reversalOf   StockPosting?   @relation("StockReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversedBy   StockPosting?   @relation("StockReversal")
+  movements    StockMovement[]
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, postedAt])
+  @@index([organizationId, sourceType, sourceId])
+  @@map("stock_postings")
+}
+
+/// Buchungszeilen des Ledgers: vorzeichenbehaftete Menge in Basiseinheit je Artikel, Lagerplatz und Bestandsart.
+/// Unveränderlich. Jede Zeile schreibt per Trigger stock_balances fort.
+model StockMovement {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  postingId      String      @map("posting_id") @db.Uuid
+  lineNo         Int         @map("line_no")
+  productId      String      @map("product_id") @db.Uuid
+  locationId     String      @map("location_id") @db.Uuid
+  bucket         StockBucket
+  quantity       Decimal     @db.Decimal(14, 3)
+  postedAt       DateTime    @default(now()) @map("posted_at") @db.Timestamptz(3)
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  posting      StockPosting      @relation(fields: [postingId], references: [id], onDelete: Restrict)
+  product      Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location     WarehouseLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@unique([postingId, lineNo])
+  @@index([organizationId, productId, postedAt])
+  @@index([locationId, productId])
+  @@map("stock_movements")
+}
+
+/// Fortgeschriebener Bestand je Artikel, Lagerplatz und Bestandsart. Wird ausschließlich durch den
+/// Ledger-Trigger geändert; direkte Änderungen werden abgewiesen. Jederzeit aus stock_movements rekonstruierbar.
+model StockBalance {
+  organizationId String      @map("organization_id") @db.Uuid
+  productId      String      @map("product_id") @db.Uuid
+  locationId     String      @map("location_id") @db.Uuid
+  bucket         StockBucket
+  quantity       Decimal     @default(0) @db.Decimal(14, 3)
+  updatedAt      DateTime    @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location     WarehouseLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@id([productId, locationId, bucket])
+  @@index([organizationId, productId])
+  @@index([locationId])
+  @@map("stock_balances")
+}
+
+enum ReservationStatus {
+  ACTIVE // Ware ist reserviert
+  RELEASED // aufgelöst, Ware wieder frei
+  CONSUMED // ausgegeben (Abholung / Verkauf)
+  EXPIRED // automatisch nach Ablauf aufgelöst
+}
+
+model StockReservation {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  productId      String            @map("product_id") @db.Uuid
+  locationId     String            @map("location_id") @db.Uuid
+  quantity       Decimal           @db.Decimal(14, 3)
+  status         ReservationStatus @default(ACTIVE)
+  /// Bezug, z. B. Kundenauftrag oder Kundenname (Kundenaufträge folgen in Phase 5)
+  reference      String
+  note           String?
+  expiresAt      DateTime?         @map("expires_at") @db.Timestamptz(3)
+  createdById    String            @map("created_by_id")
+  createdByName  String            @map("created_by_name")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  closedAt       DateTime?         @map("closed_at") @db.Timestamptz(3)
+  closedByName   String?           @map("closed_by_name")
+  closeReason    String?           @map("close_reason")
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location     WarehouseLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status, expiresAt])
+  @@index([organizationId, productId, status])
+  @@map("stock_reservations")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Wareneingang (Phase 3)
+// ─────────────────────────────────────────────────────────────
+
+enum GoodsReceiptStatus {
+  DRAFT // in Erfassung
+  POSTED // gebucht
+  CANCELLED // verworfen bzw. storniert
+}
+
+model GoodsReceipt {
+  id                     String             @id @default(uuid(7)) @db.Uuid
+  organizationId         String             @map("organization_id") @db.Uuid
+  /// Fortlaufende Belegnummer, z. B. "WE-2026-00001"
+  number                 String
+  supplierId             String             @map("supplier_id") @db.Uuid
+  deliveryNoteNumber     String             @map("delivery_note_number")
+  deliveryNoteDate       DateTime?          @map("delivery_note_date") @db.Date
+  /// Bestellbezug als Text, bis das Bestellwesen (Phase 4) den Abgleich übernimmt
+  purchaseOrderReference String?            @map("purchase_order_reference")
+  /// Vorgeschlagener Ziellagerplatz für neue Positionen
+  locationId             String             @map("location_id") @db.Uuid
+  status                 GoodsReceiptStatus @default(DRAFT)
+  note                   String?
+  /// Differenzprotokoll zum Buchungszeitpunkt: [{ productId, articleNumber, name, kind, expected, received, damaged, message }]
+  differences            Json               @default("[]")
+  postingId              String?            @map("posting_id") @db.Uuid
+  reversalPostingId      String?            @map("reversal_posting_id") @db.Uuid
+  labelJobId             String?            @map("label_job_id") @db.Uuid
+  version                Int                @default(1)
+  createdById            String             @map("created_by_id")
+  createdByName          String             @map("created_by_name")
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  postedAt               DateTime?          @map("posted_at") @db.Timestamptz(3)
+  postedByName           String?            @map("posted_by_name")
+  cancelledAt            DateTime?          @map("cancelled_at") @db.Timestamptz(3)
+  cancelledByName        String?            @map("cancelled_by_name")
+  cancelReason           String?            @map("cancel_reason")
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier     Supplier           @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  location     WarehouseLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  items        GoodsReceiptItem[]
+  putawayTasks PutawayTask[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status, createdAt])
+  @@map("goods_receipts")
+}
+
+model GoodsReceiptItem {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  receiptId        String   @map("receipt_id") @db.Uuid
+  productId        String   @map("product_id") @db.Uuid
+  locationId       String   @map("location_id") @db.Uuid
+  /// Menge laut Lieferschein (bzw. künftig laut Bestellung); leer = nicht angegeben
+  expectedQuantity Decimal? @map("expected_quantity") @db.Decimal(14, 3)
+  /// Einwandfrei erhaltene Menge (wird frei verfügbar eingebucht)
+  receivedQuantity Decimal  @default(0) @map("received_quantity") @db.Decimal(14, 3)
+  /// Beschädigt erhaltene Menge (wird als beschädigter Bestand eingebucht)
+  damagedQuantity  Decimal  @default(0) @map("damaged_quantity") @db.Decimal(14, 3)
+  /// Artikel gehört nicht zum Sortiment des Lieferanten bzw. stand nicht auf dem Lieferschein (Falschlieferung)
+  isUnexpected     Boolean  @default(false) @map("is_unexpected")
+  /// Zurückgewiesen: wird nicht eingebucht und im Differenzprotokoll geführt
+  rejected         Boolean  @default(false)
+  scanCount        Int      @default(0) @map("scan_count")
+  note             String?
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  receipt  GoodsReceipt      @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  product  Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location WarehouseLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@unique([receiptId, productId])
+  @@map("goods_receipt_items")
+}
+
+enum PutawayStatus {
+  OPEN
+  DONE
+}
+
+/// Einräumauftrag: Ware vom Wareneingang an den Lagerplatz bringen (Aufgabe, keine Bestandsbuchung)
+model PutawayTask {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  receiptId      String        @map("receipt_id") @db.Uuid
+  productId      String        @map("product_id") @db.Uuid
+  locationId     String        @map("location_id") @db.Uuid
+  quantity       Decimal       @db.Decimal(14, 3)
+  status         PutawayStatus @default(OPEN)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  doneAt         DateTime?     @map("done_at") @db.Timestamptz(3)
+  doneByName     String?       @map("done_by_name")
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  receipt      GoodsReceipt      @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  product      Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location     WarehouseLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status, createdAt])
+  @@map("putaway_tasks")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Inventur (Phase 3)
+// ─────────────────────────────────────────────────────────────
+
+enum InventoryKind {
+  FULL // Stichtagsinventur eines ganzen Lagers
+  PARTIAL // Teilinventur (einzelne Lagerplätze und/oder eine Warengruppe), z. B. permanente Inventur
+}
+
+enum InventorySessionStatus {
+  COUNTING // Zählung läuft, betroffene Bestände sind für Buchungen gesperrt
+  POSTED // Differenzen gebucht
+  CANCELLED // abgebrochen, Sperre aufgehoben, keine Buchung
+}
+
+model InventorySession {
+  id              String                 @id @default(uuid(7)) @db.Uuid
+  organizationId  String                 @map("organization_id") @db.Uuid
+  /// Fortlaufende Nummer, z. B. "INV-2026-0001"
+  number          String
+  title           String
+  kind            InventoryKind
+  warehouseId     String                 @map("warehouse_id") @db.Uuid
+  /// Optional: nur Artikel dieser Warengruppe (inkl. Untergruppen)
+  categoryId      String?                @map("category_id") @db.Uuid
+  /// Blindzählung: Zählende sehen den Buchbestand nicht
+  blind           Boolean                @default(true)
+  /// Stichtag/-zeitpunkt: Buchbestand wird zu diesem Zeitpunkt festgehalten
+  cutoffAt        DateTime               @map("cutoff_at") @db.Timestamptz(3)
+  status          InventorySessionStatus @default(COUNTING)
+  note            String?
+  /// Wert der Differenzen (Summe |Differenz| × Einstandspreis) beim Buchen
+  differenceValue Decimal?               @map("difference_value") @db.Decimal(14, 4)
+  postingId       String?                @map("posting_id") @db.Uuid
+  createdById     String                 @map("created_by_id")
+  createdByName   String                 @map("created_by_name")
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  postedAt        DateTime?              @map("posted_at") @db.Timestamptz(3)
+  postedById      String?                @map("posted_by_id")
+  postedByName    String?                @map("posted_by_name")
+  cancelledAt     DateTime?              @map("cancelled_at") @db.Timestamptz(3)
+  cancelledByName String?                @map("cancelled_by_name")
+
+  organization Organization               @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  warehouse    Warehouse                  @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  locations    InventorySessionLocation[]
+  items        InventoryItem[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status])
+  @@map("inventory_sessions")
+}
+
+/// Lagerplätze im Umfang einer Inventur (während der Zählung gesperrt)
+model InventorySessionLocation {
+  sessionId  String @map("session_id") @db.Uuid
+  locationId String @map("location_id") @db.Uuid
+
+  session  InventorySession  @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  location WarehouseLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@id([sessionId, locationId])
+  @@index([locationId])
+  @@map("inventory_session_locations")
+}
+
+model InventoryItem {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  sessionId        String   @map("session_id") @db.Uuid
+  productId        String   @map("product_id") @db.Uuid
+  locationId       String   @map("location_id") @db.Uuid
+  /// Buchbestand (alle Bestandsarten) zum Stichtag
+  bookQuantity     Decimal  @map("book_quantity") @db.Decimal(14, 3)
+  /// Einstandspreis je Basiseinheit zum Stichtag (für die Bewertung der Differenz)
+  unitCost         Decimal? @map("unit_cost") @db.Decimal(14, 4)
+  /// Zählrunde: 1 = Erstzählung, ab 2 = Nachzählung
+  countRound       Int      @default(1) @map("count_round")
+  /// Gezählte Menge der aktuellen Runde; leer = noch nicht gezählt
+  countedQuantity  Decimal? @map("counted_quantity") @db.Decimal(14, 3)
+  /// Während der Zählung gefunden (stand nicht im Buchbestand)
+  addedDuringCount Boolean  @default(false) @map("added_during_count")
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  session  InventorySession  @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  product  Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location WarehouseLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  counts   InventoryCount[]
+
+  @@unique([sessionId, productId, locationId])
+  @@map("inventory_items")
+}
+
+/// Einzelne Zählerfassungen (unveränderlich): wer hat wann was gezählt
+model InventoryCount {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  itemId         String   @map("item_id") @db.Uuid
+  round          Int
+  /// SET = Menge ersetzt, ADD = Menge addiert (Zählung in Teilmengen)
+  mode           String
+  quantity       Decimal  @db.Decimal(14, 3)
+  resultQuantity Decimal  @map("result_quantity") @db.Decimal(14, 3)
+  countedById    String   @map("counted_by_id")
+  countedByName  String   @map("counted_by_name")
+  countedAt      DateTime @default(now()) @map("counted_at") @db.Timestamptz(3)
+
+  item InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([itemId])
+  @@map("inventory_counts")
 }

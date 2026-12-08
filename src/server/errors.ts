@@ -45,3 +45,17 @@ export class ConflictError extends AppError {
     super("CONFLICT", message, 409, details);
   }
 }
+
+/** Bestandsregel verletzt, z. B. zu wenig freier oder reservierter Bestand */
+export class InsufficientStockError extends AppError {
+  constructor(message: string, details?: unknown) {
+    super("INSUFFICIENT_STOCK", message, 409, details);
+  }
+}
+
+/** Lagerplatz ist durch eine laufende Inventur für Buchungen gesperrt */
+export class StockLockedError extends AppError {
+  constructor(message: string, details?: unknown) {
+    super("STOCK_LOCKED", message, 409, details);
+  }
+}

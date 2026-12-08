@@ -88,3 +88,20 @@ export function productInput(org: TestOrg, overrides: Record<string, unknown> = 
     ...overrides,
   };
 }
+
+export type TestLocations = { storeId: string; warehouseId: string; outdoorId: string; A: string; B: string; C: string; OUT: string };
+
+/** Legt einen Markt mit Verkaufsfläche (Lagerplätze A, B, C) und Außenlager (OUT) an. */
+export async function createTestLocations(org: TestOrg): Promise<TestLocations> {
+  const store = await db.store.create({ data: { organizationId: org.id, code: "M01", name: "Testmarkt" } });
+  const wh = await db.warehouse.create({ data: { storeId: store.id, code: "VK", name: "Verkaufsfläche" } });
+  const out = await db.warehouse.create({ data: { storeId: store.id, code: "AL", name: "Außenlager" } });
+  const loc = async (warehouseId: string, code: string) => (await db.warehouseLocation.create({ data: { warehouseId, code } })).id;
+  return { storeId: store.id, warehouseId: wh.id, outdoorId: out.id, A: await loc(wh.id, "A-01"), B: await loc(wh.id, "B-01"), C: await loc(wh.id, "C-01"), OUT: await loc(out.id, "Außen-10") };
+}
+
+let keySerial = 0;
+/** Eindeutiger Idempotenzschlüssel für Tests */
+export function key(prefix = "k"): string {
+  return `${prefix}-${Date.now().toString(36)}-${(keySerial++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
