@@ -1,26 +1,126 @@
 @import "tailwindcss";
 
+/*
+ * MÜLLER ONE Designsystem – Farb- und Formtokens
+ * Anthrazit, Weiß und dezente Kupferakzente. Alle Textfarben erfüllen WCAG AA (≥ 4,5:1)
+ * auf ihrem vorgesehenen Hintergrund. Dokumentation: docs/07-designsystem.md
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #1d2024;
+  --surface: #f6f6f7;
+  --card: #ffffff;
+  --card-foreground: #1d2024;
+  --muted: #f1f1f3;
+  --muted-foreground: #5b616b;
+  --border: #e2e3e6;
+  --input: #d5d7db;
+  --primary: #2a2e34;
+  --primary-foreground: #ffffff;
+  --accent: #a75f2c; /* Kupfer, AA-konform auf Weiß */
+  --accent-soft: #f6ebe2;
+  --accent-foreground: #ffffff;
+  --ring: #b8733a;
+  --success: #1f7a4a;
+  --success-soft: #e6f4ec;
+  --warning: #8a5a00;
+  --warning-soft: #fdf3dc;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --sidebar: #1f2226;
+  --sidebar-foreground: #d7d9dd;
+  --sidebar-muted: #8b919a;
+  --sidebar-active: #2d3137;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: #141619;
+  --foreground: #e9eaec;
+  --surface: #191b1f;
+  --card: #1c1f23;
+  --card-foreground: #e9eaec;
+  --muted: #25282d;
+  --muted-foreground: #a2a7af;
+  --border: #2e3238;
+  --input: #3a3f46;
+  --primary: #e9eaec;
+  --primary-foreground: #17191c;
+  --accent: #d79563;
+  --accent-soft: #3a2a1e;
+  --accent-foreground: #17191c;
+  --ring: #d79563;
+  --success: #5cc48d;
+  --success-soft: #16301f;
+  --warning: #e8b34b;
+  --warning-soft: #33280f;
+  --danger: #f2877d;
+  --danger-soft: #3a1b18;
+  --sidebar: #101215;
+  --sidebar-foreground: #d7d9dd;
+  --sidebar-muted: #8b919a;
+  --sidebar-active: #1f2226;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    border-color: var(--border);
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--surface);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 1;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
 }

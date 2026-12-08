@@ -1,0 +1,47 @@
+/**
+ * Fachliche Fehlerklassen. Sie werden in der API-Schicht einheitlich in
+ * HTTP-Antworten mit verständlichen deutschen Fehlermeldungen übersetzt.
+ */
+export type FieldErrors = Record<string, string[]>;
+
+export class AppError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly status: number,
+    public readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = new.target.name;
+  }
+}
+
+export class ValidationError extends AppError {
+  constructor(message: string, public readonly fieldErrors: FieldErrors = {}) {
+    super("VALIDATION_FAILED", message, 422, { fieldErrors });
+  }
+}
+
+export class UnauthorizedError extends AppError {
+  constructor(message = "Bitte melden Sie sich an.") {
+    super("UNAUTHENTICATED", message, 401);
+  }
+}
+
+export class ForbiddenError extends AppError {
+  constructor(message = "Für diese Aktion fehlt Ihnen die Berechtigung.") {
+    super("FORBIDDEN", message, 403);
+  }
+}
+
+export class NotFoundError extends AppError {
+  constructor(message = "Der Datensatz wurde nicht gefunden.") {
+    super("NOT_FOUND", message, 404);
+  }
+}
+
+export class ConflictError extends AppError {
+  constructor(message: string, details?: unknown) {
+    super("CONFLICT", message, 409, details);
+  }
+}

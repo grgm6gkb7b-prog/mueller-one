@@ -1,0 +1,663 @@
+// MÜLLER ONE – Datenmodell (Phase 0/1)
+//
+// Konventionen
+// - Tabellen: snake_case im Plural (@@map), Spalten: snake_case (@map)
+// - Fachliche Primärschlüssel sind immer interne UUIDs (v7, zeitlich sortierbar).
+//   GTIN, Artikelnummern und Lieferantennummern sind nie alleiniger Primärschlüssel.
+// - Geldbeträge: Decimal(14,4), Mengen: Decimal(14,3), Faktoren: Decimal(18,6). Nie Float.
+// - Buchungs- und revisionsrelevante Daten werden nicht gelöscht (onDelete: Restrict,
+//   zusätzlich Datenbank-Trigger in der Migration "protect_records").
+// - Benutzer-, Sitzungs- und Kontotabellen folgen dem Schema von Better Auth (String-IDs).
+//
+// Die vollständige Zielarchitektur (Bestand, Einkauf, Preise, Inventur usw.) ist in
+// docs/03-datenmodell.md beschrieben und wird phasenweise per Migration ergänzt.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────────
+// Organisation und Standorte
+// ─────────────────────────────────────────────────────────────
+
+model Organization {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  /// Demodaten-Mandant: wird in der Oberfläche deutlich als DEMODATEN gekennzeichnet.
+  isDemo    Boolean  @default(false) @map("is_demo")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  stores        Store[]
+  users         User[]
+  roles         Role[]
+  taxCodes      TaxCode[]
+  units         ProductUnit[]
+  categories    ProductCategory[]
+  products      Product[]
+  barcodes      ProductBarcode[]
+  suppliers     Supplier[]
+  auditLogs     AuditLog[]
+  importBatches ImportBatch[]
+  documents     Document[]
+
+  @@map("organizations")
+}
+
+model Store {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  code           String
+  name           String
+  street         String?
+  postalCode     String?  @map("postal_code")
+  city           String?
+  country        String   @default("DE")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  warehouses   Warehouse[]
+
+  @@unique([organizationId, code])
+  @@map("stores")
+}
+
+model Warehouse {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  storeId   String   @map("store_id") @db.Uuid
+  code      String
+  name      String
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  store     Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  locations WarehouseLocation[]
+
+  @@unique([storeId, code])
+  @@map("warehouses")
+}
+
+model WarehouseLocation {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  warehouseId String   @map("warehouse_id") @db.Uuid
+  /// z. B. "A-03-02" (Gang-Regal-Fach)
+  code        String
+  zone        String?
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+
+  @@unique([warehouseId, code])
+  @@map("warehouse_locations")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Benutzer, Authentifizierung (Better Auth) und Rechte
+// ─────────────────────────────────────────────────────────────
+
+model User {
+  id             String   @id
+  name           String
+  email          String   @unique
+  emailVerified  Boolean  @default(false) @map("email_verified")
+  image          String?
+  organizationId String   @map("organization_id") @db.Uuid
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  sessions     Session[]
+  accounts     Account[]
+  roles        UserRole[]
+
+  @@index([organizationId])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?
+  /// Passwort-Hash (scrypt, durch Better Auth). Niemals im Klartext.
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+model Role {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  /// Technischer Schlüssel, z. B. "ADMIN", "EINKAUF"
+  key            String
+  name           String
+  description    String?
+  /// Systemrollen werden durch den Seed gepflegt und sind nicht löschbar.
+  isSystem       Boolean  @default(false) @map("is_system")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  permissions  RolePermission[]
+  users        UserRole[]
+
+  @@unique([organizationId, key])
+  @@map("roles")
+}
+
+model Permission {
+  id          String @id @default(uuid(7)) @db.Uuid
+  /// z. B. "product.update" – entspricht den Konstanten in src/server/authz/permissions.ts
+  key         String @unique
+  module      String
+  description String
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId    String   @map("user_id")
+  roleId    String   @map("role_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Stammdaten-Grundlagen
+// ─────────────────────────────────────────────────────────────
+
+model TaxCode {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  /// Steuerschlüssel, z. B. "1" (19 %), "2" (7 %)
+  key            String
+  description    String
+  ratePercent    Decimal  @map("rate_percent") @db.Decimal(5, 2)
+  validFrom      DateTime @default(now()) @map("valid_from") @db.Date
+  isActive       Boolean  @default(true) @map("is_active")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  products     Product[]
+
+  @@unique([organizationId, key])
+  @@map("tax_codes")
+}
+
+model ProductUnit {
+  id             String  @id @default(uuid(7)) @db.Uuid
+  organizationId String  @map("organization_id") @db.Uuid
+  /// Anzeigekürzel, z. B. "STK", "M", "KG"
+  code           String
+  name           String
+  /// UN/ECE Recommendation 20 Code (z. B. H87, MTR, KGM) für EDI-Schnittstellen
+  uneceCode      String? @map("unece_code")
+  /// Erlaubte Nachkommastellen bei Mengen in dieser Einheit
+  decimals       Int     @default(0)
+
+  organization         Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  baseUnitProducts     Product[]        @relation("ProductBaseUnit")
+  salesUnitProducts    Product[]        @relation("ProductSalesUnit")
+  purchaseUnitProducts Product[]        @relation("ProductPurchaseUnit")
+  conversionsFrom      UnitConversion[] @relation("ConversionFrom")
+  conversionsTo        UnitConversion[] @relation("ConversionTo")
+
+  @@unique([organizationId, code])
+  @@map("product_units")
+}
+
+model ProductCategory {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  parentId       String?  @map("parent_id") @db.Uuid
+  /// Warengruppennummer, z. B. "10" oder "1010"
+  code           String
+  name           String
+  /// Materialisierter Pfad der Codes, z. B. "10/1010" – für schnelle Teilbaumabfragen
+  path           String
+  level          Int      @default(0)
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  parent       ProductCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children     ProductCategory[] @relation("CategoryTree")
+  products     Product[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, path])
+  @@index([parentId])
+  @@map("product_categories")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Artikelstamm (Product Information Management)
+// ─────────────────────────────────────────────────────────────
+
+enum ProductStatus {
+  DRAFT // In Anlage
+  ACTIVE // Gelistet / aktiv
+  PHASE_OUT // Auslaufartikel
+  BLOCKED // Gesperrt
+  DELISTED // Ausgelistet (ersetzt das Löschen)
+}
+
+enum AssortmentType {
+  CORE // Kernsortiment
+  SUPPLEMENTARY // Ergänzungssortiment
+  SEASONAL // Saisonsortiment
+  SPECIAL_ORDER // Sonderbeschaffung / Bestellartikel
+}
+
+enum AbcClass {
+  A
+  B
+  C
+}
+
+enum XyzClass {
+  X
+  Y
+  Z
+}
+
+model Product {
+  id                        String          @id @default(uuid(7)) @db.Uuid
+  organizationId            String          @map("organization_id") @db.Uuid
+  /// Interne Artikelnummer (fachlich eindeutig je Organisation, nicht Primärschlüssel)
+  articleNumber             String          @map("article_number")
+  name                      String
+  shortDescription          String?         @map("short_description")
+  longDescription           String?         @map("long_description")
+  brand                     String?
+  manufacturer              String?
+  manufacturerArticleNumber String?         @map("manufacturer_article_number")
+  categoryId                String?         @map("category_id") @db.Uuid
+  taxCodeId                 String?         @map("tax_code_id") @db.Uuid
+  baseUnitId                String          @map("base_unit_id") @db.Uuid
+  salesUnitId               String?         @map("sales_unit_id") @db.Uuid
+  purchaseUnitId            String?         @map("purchase_unit_id") @db.Uuid
+  /// Menge je Verpackungseinheit in Basiseinheiten (z. B. 25 für Sack à 25 kg)
+  packagingQuantity         Decimal?        @map("packaging_quantity") @db.Decimal(14, 3)
+  status                    ProductStatus   @default(DRAFT)
+  assortmentType            AssortmentType  @default(CORE) @map("assortment_type")
+  /// Saisonkennzeichen, z. B. "Frühjahr", "Winter"
+  season                    String?
+  serialNumberRequired      Boolean         @default(false) @map("serial_number_required")
+  depositRequired           Boolean         @default(false) @map("deposit_required")
+  depositAmount             Decimal?        @map("deposit_amount") @db.Decimal(14, 4)
+  minStock                  Decimal?        @map("min_stock") @db.Decimal(14, 3)
+  safetyStock               Decimal?        @map("safety_stock") @db.Decimal(14, 3)
+  targetStock               Decimal?        @map("target_stock") @db.Decimal(14, 3)
+  replenishmentDays         Int?            @map("replenishment_days")
+  /// Standard-Lagerplatz als Text, bis Lagerplätze in Phase 3 zugeordnet werden
+  defaultLocation           String?         @map("default_location")
+  /// Manuell gepflegt. Automatische Berechnung folgt mit Absatzdaten (Phase 5).
+  abcClass                  AbcClass?       @map("abc_class")
+  xyzClass                  XyzClass?       @map("xyz_class")
+  /// Data Quality Score 0–100, bei jeder Speicherung serverseitig berechnet
+  qualityScore              Int             @default(0) @map("quality_score")
+  qualityIssues             Json            @default("[]") @map("quality_issues")
+  /// Optimistische Sperre gegen gleichzeitiges Überschreiben
+  version                   Int             @default(1)
+  createdAt                 DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                 DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById               String?         @map("created_by_id")
+  updatedById               String?         @map("updated_by_id")
+
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  category         ProductCategory?  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  taxCode          TaxCode?          @relation(fields: [taxCodeId], references: [id], onDelete: Restrict)
+  baseUnit         ProductUnit       @relation("ProductBaseUnit", fields: [baseUnitId], references: [id], onDelete: Restrict)
+  salesUnit        ProductUnit?      @relation("ProductSalesUnit", fields: [salesUnitId], references: [id], onDelete: Restrict)
+  purchaseUnit     ProductUnit?      @relation("ProductPurchaseUnit", fields: [purchaseUnitId], references: [id], onDelete: Restrict)
+  barcodes         ProductBarcode[]
+  unitConversions  UnitConversion[]
+  supplierProducts SupplierProduct[]
+  variantsAsParent ProductVariant[]  @relation("VariantParent")
+  variantOf        ProductVariant?   @relation("VariantChild")
+  relations        ProductRelation[] @relation("RelationSource")
+  relatedFrom      ProductRelation[] @relation("RelationTarget")
+
+  @@unique([organizationId, articleNumber])
+  @@index([organizationId, status])
+  @@index([organizationId, categoryId])
+  @@index([organizationId, qualityScore])
+  @@index([organizationId, updatedAt])
+  @@index([organizationId, manufacturerArticleNumber], map: "products_manufacturer_article_number_idx")
+  // Trigramm-Indizes für die unscharfe Suche (Extension pg_trgm, siehe Migration constraints_search_protection)
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_name_trgm_idx")
+  @@index([articleNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_article_number_trgm_idx")
+  @@index([brand(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_brand_trgm_idx")
+  @@map("products")
+}
+
+enum BarcodeType {
+  GTIN_8
+  GTIN_12
+  GTIN_13
+  GTIN_14
+  INTERNAL // Hausinterner Code (z. B. Präfix 2x für Instore-Codes)
+  OTHER
+}
+
+model ProductBarcode {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  productId      String      @map("product_id") @db.Uuid
+  code           String
+  type           BarcodeType
+  /// Genau ein Haupt-GTIN je Artikel (partieller Unique-Index in der Migration)
+  isPrimary      Boolean     @default(false) @map("is_primary")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  /// Ein Barcode darf je Organisation nur einem Artikel zugeordnet sein (Dublettenschutz)
+  @@unique([organizationId, code])
+  @@index([productId])
+  @@map("product_barcodes")
+}
+
+model UnitConversion {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  productId  String  @map("product_id") @db.Uuid
+  fromUnitId String  @map("from_unit_id") @db.Uuid
+  toUnitId   String  @map("to_unit_id") @db.Uuid
+  /// 1 fromUnit = factor × toUnit (z. B. 1 PAL = 40 SACK). factor > 0 (CHECK-Constraint)
+  factor     Decimal @db.Decimal(18, 6)
+
+  product  Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  fromUnit ProductUnit @relation("ConversionFrom", fields: [fromUnitId], references: [id], onDelete: Restrict)
+  toUnit   ProductUnit @relation("ConversionTo", fields: [toUnitId], references: [id], onDelete: Restrict)
+
+  @@unique([productId, fromUnitId, toUnitId])
+  @@map("unit_conversions")
+}
+
+model ProductVariant {
+  id              String @id @default(uuid(7)) @db.Uuid
+  parentProductId String @map("parent_product_id") @db.Uuid
+  /// Jede Variante ist selbst ein vollwertiger Artikel (eigene Nummer, eigener Bestand)
+  variantProductId String @unique @map("variant_product_id") @db.Uuid
+  /// Variantenmerkmale, z. B. {"Farbe": "Anthrazit", "Länge": "2,5 m"}
+  attributes      Json   @default("{}")
+
+  parent  Product @relation("VariantParent", fields: [parentProductId], references: [id], onDelete: Restrict)
+  variant Product @relation("VariantChild", fields: [variantProductId], references: [id], onDelete: Restrict)
+
+  @@index([parentProductId])
+  @@map("product_variants")
+}
+
+enum ProductRelationType {
+  REPLACEMENT // Ersatzartikel (Nachfolger)
+  ALTERNATIVE // Alternativartikel
+  ACCESSORY // Zubehör
+}
+
+model ProductRelation {
+  id               String              @id @default(uuid(7)) @db.Uuid
+  productId        String              @map("product_id") @db.Uuid
+  relatedProductId String              @map("related_product_id") @db.Uuid
+  type             ProductRelationType
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  product        Product @relation("RelationSource", fields: [productId], references: [id], onDelete: Restrict)
+  relatedProduct Product @relation("RelationTarget", fields: [relatedProductId], references: [id], onDelete: Restrict)
+
+  @@unique([productId, relatedProductId, type])
+  @@map("product_relations")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Lieferanten
+// ─────────────────────────────────────────────────────────────
+
+model Supplier {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  supplierNumber String   @map("supplier_number")
+  name           String
+  email          String?
+  phone          String?
+  street         String?
+  postalCode     String?  @map("postal_code")
+  city           String?
+  country        String   @default("DE")
+  /// Globale Lokationsnummer (GS1 GLN) für EDI
+  gln            String?
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  products     SupplierProduct[]
+
+  @@unique([organizationId, supplierNumber])
+  @@map("suppliers")
+}
+
+model SupplierProduct {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  supplierId            String    @map("supplier_id") @db.Uuid
+  productId             String    @map("product_id") @db.Uuid
+  supplierArticleNumber String?   @map("supplier_article_number")
+  isPreferred           Boolean   @default(false) @map("is_preferred")
+  /// Listen-Einkaufspreis je Einkaufseinheit (Konditionen folgen in Phase 2/4)
+  listPurchasePrice     Decimal?  @map("list_purchase_price") @db.Decimal(14, 4)
+  currency              String    @default("EUR")
+  minOrderQuantity      Decimal?  @map("min_order_quantity") @db.Decimal(14, 3)
+  leadTimeDays          Int?      @map("lead_time_days")
+  validFrom             DateTime? @map("valid_from") @db.Date
+  isActive              Boolean   @default(true) @map("is_active")
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([supplierId, productId])
+  @@index([productId])
+  @@map("supplier_products")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Querschnitt: Audit, Import, Dokumente
+// ─────────────────────────────────────────────────────────────
+
+/// Unveränderliches Änderungsprotokoll. UPDATE und DELETE werden per Trigger verhindert.
+model AuditLog {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  entityType     String   @map("entity_type")
+  entityId       String   @map("entity_id")
+  /// CREATE, UPDATE, STATUS_CHANGE, IMPORT_CREATE, IMPORT_UPDATE
+  action         String
+  /// Feldweise Änderungen: { feld: { old, new } } bzw. Anfangswerte bei CREATE
+  changes        Json     @default("{}")
+  userId         String?  @map("user_id")
+  userName       String?  @map("user_name")
+  importBatchId  String?  @map("import_batch_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, entityType, entityId, createdAt])
+  @@index([organizationId, createdAt])
+  @@map("audit_logs")
+}
+
+enum ImportStatus {
+  UPLOADED
+  VALIDATED
+  COMMITTING
+  COMMITTED
+  FAILED
+}
+
+enum ImportMode {
+  CREATE_ONLY // Nur neue Artikel anlegen, bestehende überspringen
+  UPSERT // Neue anlegen, bestehende (gleiche Artikelnummer) aktualisieren
+}
+
+model ImportBatch {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  /// Datenbereich, zunächst nur "PRODUCTS"
+  entityType     String       @default("PRODUCTS") @map("entity_type")
+  fileName       String       @map("file_name")
+  fileSha256     String       @map("file_sha256")
+  status         ImportStatus @default(UPLOADED)
+  mode           ImportMode   @default(UPSERT)
+  /// Spaltenzuordnung: { zielFeld: "Spaltenüberschrift" }
+  mapping        Json?
+  headers        Json         @default("[]")
+  totalRows      Int          @default(0) @map("total_rows")
+  validRows      Int          @default(0) @map("valid_rows")
+  errorRows      Int          @default(0) @map("error_rows")
+  createdCount   Int          @default(0) @map("created_count")
+  updatedCount   Int          @default(0) @map("updated_count")
+  skippedCount   Int          @default(0) @map("skipped_count")
+  errorMessage   String?      @map("error_message")
+  createdById    String       @map("created_by_id")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  validatedAt    DateTime?    @map("validated_at") @db.Timestamptz(3)
+  committedAt    DateTime?    @map("committed_at") @db.Timestamptz(3)
+  committedById  String?      @map("committed_by_id")
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  rows         ImportBatchRow[]
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, fileSha256])
+  @@map("import_batches")
+}
+
+enum ImportRowStatus {
+  PENDING
+  VALID
+  ERROR
+  CREATED
+  UPDATED
+  SKIPPED
+}
+
+model ImportBatchRow {
+  id        String          @id @default(uuid(7)) @db.Uuid
+  batchId   String          @map("batch_id") @db.Uuid
+  /// Zeilennummer in der Quelldatei (1 = erste Datenzeile nach der Kopfzeile)
+  rowNumber Int             @map("row_number")
+  raw       Json
+  status    ImportRowStatus @default(PENDING)
+  /// CREATE, UPDATE oder SKIP (Ergebnis der Prüfung)
+  action    String?
+  errors    Json            @default("[]")
+  warnings  Json            @default("[]")
+  productId String?         @map("product_id") @db.Uuid
+
+  batch ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, rowNumber])
+  @@map("import_batch_rows")
+}
+
+enum DocumentKind {
+  IMAGE
+  SAFETY_DATA_SHEET // Sicherheitsdatenblatt
+  MANUAL
+  CERTIFICATE
+  DELIVERY_NOTE
+  OTHER
+}
+
+/// Dokumentenablage (Metadaten). Upload-Funktion folgt im nächsten Schritt (siehe Backlog).
+model Document {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  entityType     String       @map("entity_type")
+  entityId       String       @map("entity_id")
+  kind           DocumentKind
+  fileName       String       @map("file_name")
+  mimeType       String       @map("mime_type")
+  sizeBytes      Int          @map("size_bytes")
+  storageKey     String       @map("storage_key")
+  sha256         String
+  uploadedById   String       @map("uploaded_by_id")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, entityType, entityId])
+  @@map("documents")
+}
