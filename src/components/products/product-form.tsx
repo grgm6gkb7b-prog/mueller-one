@@ -339,7 +339,7 @@ export function ProductForm({
                   <Input id={`sup-nr-${i}`} value={row.supplierArticleNumber} onChange={(e) => setSupplier(i, { supplierArticleNumber: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor={`sup-ek-${i}`}>Listen-EK (EUR)</Label>
+                  <Label htmlFor={`sup-ek-${i}`}>Listen-EK je Basiseinheit (EUR)</Label>
                   <Input id={`sup-ek-${i}`} inputMode="decimal" value={row.listPurchasePrice} onChange={(e) => setSupplier(i, { listPurchasePrice: e.target.value })} />
                 </div>
                 <div className="space-y-1">

@@ -36,10 +36,14 @@ Dokumentation vorliegen.
 - [ ] Lasttest Suche mit 500.000 Artikeln < 1 s (p95)
 
 ### Phase 2 – Preise
-- [ ] Kalkulation EK → Einstandspreis → VK mit korrekt getrennter Handelsspanne und Kalkulationsaufschlag
-- [ ] Zeitgesteuerte Preisänderung zum definierten Zeitpunkt (Test mit fester Uhr)
-- [ ] Warnung bei negativer Marge und fehlendem EK, Freigabe nach Vier-Augen-Prinzip
-- [ ] Preisschilddruck als PDF, Druckauftrag bei Preisänderung
+- [x] Kalkulation EK → Einstandspreis → VK mit korrekt getrennter Handelsspanne und Kalkulationsaufschlag
+- [x] Zeitgesteuerte Preisänderung zum definierten Zeitpunkt (Test mit fester Uhr)
+- [x] Warnung bei negativer Marge und fehlendem EK, Freigabe nach Vier-Augen-Prinzip
+- [x] Preisschilddruck als PDF, Druckauftrag bei Preisänderung
+- [ ] Echte Kassenanbindung (wartet auf E1; bis dahin CSV-Test-Adapter)
+- [ ] Anbindung elektronischer Preisschilder (wartet auf E11; Schnittstelle vorbereitet)
+
+Details: [13-preismanagement.md](13-preismanagement.md)
 
 ### Phase 3 – Bestand
 - [ ] Unveränderliches Stock Movement Ledger, Korrektur nur per Gegenbuchung

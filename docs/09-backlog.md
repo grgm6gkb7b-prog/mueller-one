@@ -64,8 +64,10 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 
 | ID | Epic | Prio | Phase |
 | --- | --- | :-: | :-: |
-| B-PRC-* | Preiskalkulation, Preishistorie, zeitgesteuerte Preise, Freigaben | M | 2 |
-| B-LBL-* | Label Studio, PDF-Druck, Druckwarteschlange | M | 2 |
+| B-PRC-* | Preiskalkulation, Preishistorie, zeitgesteuerte Preise, Freigaben – **umgesetzt** (Kasse nur Test-CSV) | M | 2 |
+| B-LBL-* | Label Studio, PDF-Druck, Druckwarteschlange – **umgesetzt** (ESL nur vorbereitet) | M | 2 |
+| B-PRC-10 | Umrechnung Einkaufs-/Preiseinheit in der Kalkulation (A13) | S | 4 |
+| B-PRC-11 | Kennzahlen im Control Center: offene Freigaben, negative Margen, überfällige Etiketten | S | 2/6 |
 | B-STK-* | Stock Movement Ledger, Bestände, Reservierungen | M | 3 |
 | B-GR-* | Wareneingang mit Scanner, Differenzen, Einräum- und Preisschildaufträge | M | 3 |
 | B-INV-* | Inventur (Stichtag, permanent, Blindzählung) | M | 3 |

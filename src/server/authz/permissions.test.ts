@@ -12,9 +12,17 @@ describe("Berechtigungskonzept", () => {
     expect([...permissionsForRoles(["ADMIN"])].sort()).toEqual([...ALL_PERMISSIONS].sort());
   });
 
-  it("erlaubt Lager und Verkauf nur das Lesen von Artikeln", () => {
-    expect([...permissionsForRoles(["LAGER"])]).toEqual(["product.read"]);
-    expect([...permissionsForRoles(["VERKAUF"])]).toEqual(["product.read"]);
+  it("erlaubt Lager und Verkauf nur Lesen sowie den Etikettendruck", () => {
+    expect([...permissionsForRoles(["LAGER"])].sort()).toEqual(["label.print", "price.read", "product.read"]);
+    expect([...permissionsForRoles(["VERKAUF"])].sort()).toEqual(["label.print", "price.read", "product.read"]);
+  });
+
+  it("trennt Preisantrag und Preisfreigabe (Vier-Augen-Prinzip)", () => {
+    const einkauf = permissionsForRoles(["EINKAUF"]);
+    expect(einkauf.has("price.manage")).toBe(true);
+    expect(einkauf.has("price.approve")).toBe(false);
+    expect(permissionsForRoles(["MARKTLEITUNG"]).has("price.approve")).toBe(true);
+    expect(permissionsForRoles(["STAMMDATEN"]).has("price.manage")).toBe(false);
   });
 
   it("erlaubt dem Einkauf Pflege, aber keine Statusänderung und keinen Import", () => {

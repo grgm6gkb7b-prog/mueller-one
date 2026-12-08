@@ -23,6 +23,12 @@
 | `product.export` | Artikellisten exportieren |
 | `product.history` | Änderungshistorie einsehen |
 | `supplier.read` | Lieferanten anzeigen |
+| `price.read` | Preise, Kalkulation und Preishistorie einsehen |
+| `price.manage` | Preisänderungen beantragen, Kalkulation pflegen |
+| `price.approve` | Preisänderungen freigeben oder ablehnen (Vier-Augen-Prinzip) |
+| `price.settings` | Preisregeln, Freigabeschwellen und Kassenexport verwalten |
+| `label.print` | Etiketten-Druckaufträge anlegen, drucken, bestätigen |
+| `label.design` | Etikettenvorlagen gestalten |
 | `admin.users` | Benutzer und Rollen einsehen |
 
 ## Rollenmatrix
@@ -37,7 +43,15 @@
 | product.export | ✓ | ✓ | ✓ | ✓ | – | – |
 | product.history | ✓ | ✓ | ✓ | ✓ | – | – |
 | supplier.read | ✓ | ✓ | ✓ | ✓ | – | – |
+| price.read | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| price.manage | ✓ | ✓ | – | ✓ | – | – |
+| price.approve | ✓ | ✓ | – | – | – | – |
+| price.settings | ✓ | ✓ | – | – | – | – |
+| label.print | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| label.design | ✓ | ✓ | ✓ | – | – | – |
 | admin.users | ✓ | – | – | – | – | – |
+
+Vier-Augen-Prinzip für Preise: Antragsteller ≠ Freigebender wird im Dienst und per CHECK-Constraint in der Datenbank erzwungen (siehe [13-preismanagement.md](13-preismanagement.md)).
 
 Quelle der Wahrheit ist `src/server/authz/permissions.ts`; der Seed gleicht Tabellen `permissions`, `roles` und
 `role_permissions` daraus ab. Die Seite *Administration* zeigt die tatsächlich in der Datenbank hinterlegte Matrix.
@@ -48,6 +62,6 @@ Quelle der Wahrheit ist `src/server/authz/permissions.ts`; der Seed gleicht Tabe
 | --- | --- |
 | MFA | TOTP über das Better-Auth-Plugin `twoFactor`, Pflicht für Administration und Marktleitung (Entscheidung E9) |
 | Standortbezogene Rechte | `user_roles` um `store_id` erweitern (Rolle gilt nur für einen Markt) |
-| Vier-Augen-Prinzip | `approval_requests`: kritische Änderungen (Preise, Auslistung, Inventurdifferenzen) werden beantragt und von einer zweiten Person mit Freigaberecht bestätigt; Antragsteller ≠ Freigebender wird serverseitig erzwungen |
+| Vier-Augen-Prinzip | Für Preise umgesetzt (Phase 2). Weitere kritische Änderungen (Auslistung, Inventurdifferenzen) werden beantragt und von einer zweiten Person mit Freigaberecht bestätigt; Antragsteller ≠ Freigebender wird serverseitig erzwungen |
 | Benutzerverwaltung | Anlegen, Sperren, Rollen zuweisen in der Oberfläche; jede Änderung im Audit Log |
 | Rechte je Phase | z. B. `price.update`, `price.approve`, `stock.post`, `stock.correct`, `inventory.approve`, `purchase.approve` |

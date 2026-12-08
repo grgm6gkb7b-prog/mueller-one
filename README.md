@@ -1,6 +1,6 @@
 # MÜLLER ONE
 
-Warenwirtschafts- und Steuerungssystem für einen Baumarkt. Stand: **Phase 0** – Grundgerüst und Artikelmanagement. Alle anderen Module sind in der Oberfläche als „geplant“ gekennzeichnet und noch nicht funktionsfähig.
+Warenwirtschafts- und Steuerungssystem für einen Baumarkt. Stand: **Phase 2** – Artikelmanagement, Preiskalkulation mit Vier-Augen-Freigabe und Label Studio (Preisschilder als PDF). Die Kassenübergabe gibt es nur als Test-CSV. Alle anderen Module sind in der Oberfläche als „geplant“ gekennzeichnet und noch nicht funktionsfähig.
 
 ## Schnellstart
 

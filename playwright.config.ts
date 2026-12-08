@@ -39,6 +39,8 @@ export default defineConfig({
       BETTER_AUTH_URL: `http://localhost:${PORT}`,
       BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "",
       NODE_ENV: "production",
+      // Die Suite meldet sich öfter als 10-mal pro Minute an (mehrere Rollen).
+      AUTH_SIGNIN_RATE_LIMIT: "50",
     },
   },
 });

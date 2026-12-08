@@ -24,6 +24,9 @@ Demo-Anmeldungen (alle Passwort `Demo-Passwort-2026!`, änderbar über `SEED_DEM
 | stammdaten@demo.mueller-one.local | Stammdatenpflege |
 | einkauf@demo.mueller-one.local | Einkauf |
 | lager@demo.mueller-one.local | Lager |
+| marktleitung@demo.mueller-one.local | Marktleitung (darf Preise freigeben) |
+
+Der Seed legt für alle aktiven Demo-Artikel Startpreise an, dazu eine geplante Preisänderung (Zement 500001, in 7 Tagen), eine Aktion (Bohrschrauber 100001, 14 Tage) und einen offenen Freigabeantrag (Gartenschlauch 400002 unter Einstand). Alles ist als DEMODATEN gekennzeichnet.
 
 Der Seed verweigert die Ausführung bei `NODE_ENV=production`, außer `SEED_ALLOW_PRODUCTION=1` ist gesetzt.
 
@@ -50,11 +53,25 @@ Dienste: `db` (PostgreSQL), `migrate` (einmalig `prisma migrate deploy`), `app` 
 ## Teststrategie
 
 - **Unit-Tests** (`src/**/*.test.ts`): GTIN-Prüfziffern, Validierungsschemas, Qualitätsbewertung, Rechte-Matrix, Importzuordnung und -parser, Änderungsdiff.
-- **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes.
-- **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, automatisierte Barrierefreiheitsprüfung mit axe.
+- **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes; ab Phase 2 zusätzlich Kalkulation, zeitgesteuerte Preise mit fester Uhr, Vier-Augen-Prinzip (auch per Datenbank-Constraint), idempotente Kassenübergabe, Druckaufträge und Etiketten-PDF.
+- **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute).
 - Die Test-Setups brechen ab, wenn der Datenbankname nicht „test“ enthält, damit keine Entwicklungsdaten gelöscht werden.
 
-## Tatsächliche Ergebnisse (Stand 08.12.2026)
+## Tatsächliche Ergebnisse Phase 2 (Stand 08.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESLint | ohne Befund |
+| TypeScript | ohne Fehler |
+| `next build` | erfolgreich |
+| Unit-Tests | 81 bestanden |
+| Integrationstests | 68 bestanden (PostgreSQL 16) |
+| E2E (Playwright, Chrome, inkl. axe) | 11 bestanden (Desktop und Tablet) |
+| Migrationen | `prisma migrate deploy` auf der Testdatenbank erfolgreich |
+
+**Nicht geprüft in Phase 2:** Docker-Image, echte Drucker und Etikettenpapier (nur PDF-Ausgabe geprüft), Lasttests, Safari/Firefox.
+
+## Ergebnisse Phase 0/1 (Stand 08.12.2026)
 
 | Prüfung | Ergebnis |
 |---|---|
