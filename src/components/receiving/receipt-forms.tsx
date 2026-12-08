@@ -9,7 +9,6 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/feedback";
 import { Checkbox, Input, NativeSelect } from "@/components/ui/input";
 import { apiCall } from "@/lib/api-client";
-import { fmtQty } from "@/modules/inventory/labels";
 import type { ReceiptItemView } from "@/modules/receiving/service";
 
 /** Neuen Wareneingang zu einem Lieferschein anlegen */
@@ -282,4 +281,3 @@ export function PrintButton() {
   );
 }
 
-export const qtyText = (v: string | null, unit: string) => (v === null ? "–" : `${fmtQty(v)} ${unit}`);

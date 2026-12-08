@@ -131,3 +131,6 @@ export function fmtEuro(v: string | number | null | undefined): string {
   if (v === null || v === undefined || v === "") return "–";
   return Number(v).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 }
+
+/** Menge mit Einheit, "–" wenn unbekannt */
+export const qtyText = (v: string | null, unit: string) => (v === null ? "–" : `${fmtQty(v)} ${unit}`);
