@@ -12,7 +12,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Für das Docker-Image wird ein eigenständiger Server gebaut (siehe Dockerfile)
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
   serverExternalPackages: ["exceljs"],
   turbopack: {

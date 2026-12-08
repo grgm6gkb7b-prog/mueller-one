@@ -2,7 +2,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import { requirePermission, type AuthContext } from "@/server/authz/guard";
 import { ConflictError, NotFoundError, ValidationError, type FieldErrors } from "@/server/errors";
-import { classifyBarcode } from "./gtin";
+import { classifyBarcode, normalizeBarcode } from "./gtin";
 import { computeQuality, type QualityIssue } from "./quality";
 import {
   crossFieldErrors,
@@ -332,7 +332,7 @@ export async function buildProductWhere(
   let exactMatchId: string | null = null;
   if (query.q) {
     const q = query.q;
-    const compact = q.replace(/[\s-]/g, "");
+    const compact = normalizeBarcode(q);
     // Exakter Treffer per Barcode oder Artikelnummer hat Vorrang (Barcode-Scanner-Eingabe)
     const exact = await db.product.findFirst({
       where: {

@@ -96,7 +96,7 @@ export function AppShell({ user, org, children }: { user: ShellUser; org: ShellO
 
   const brand = (isCollapsed: boolean) => (
     <Link href="/control-center" className={cn("flex h-14 items-center gap-2 border-b border-white/10 px-4 text-white", isCollapsed && "justify-center px-0")}>
-      <span className="grid size-7 place-items-center rounded-md bg-[var(--ring)] text-xs font-bold text-white" aria-hidden>
+      <span className="grid size-7 place-items-center rounded-md bg-[#a75f2c] text-xs font-bold text-white" aria-hidden>
         M1
       </span>
       {!isCollapsed && (
@@ -177,7 +177,7 @@ export function AppShell({ user, org, children }: { user: ShellUser; org: ShellO
               <Kbd>/</Kbd>
             </span>
           </form>
-          <Button variant="outline" size="sm" className="hidden gap-1 sm:inline-flex" onClick={() => setPaletteOpen(true)} aria-label="Befehlspalette öffnen">
+          <Button variant="outline" size="sm" className="hidden gap-1 sm:inline-flex" onClick={() => setPaletteOpen(true)} title="Befehlspalette öffnen">
             Befehle <Kbd>Strg K</Kbd>
           </Button>
           <div className="ml-auto flex items-center gap-1">

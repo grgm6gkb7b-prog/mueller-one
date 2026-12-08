@@ -1,0 +1,22 @@
+# MÜLLER ONE – Projektdokumentation
+
+MÜLLER ONE ist eine modulare Warenwirtschaft für Bau-, Garten- und Fachmärkte. Diese Dokumentation beschreibt den
+Stand nach dem ersten Arbeitsauftrag (Phase 0 und erste vertikale Funktion aus Phase 1).
+
+| Nr. | Dokument | Inhalt |
+| --- | --- | --- |
+| 00 | [Annahmen und offene Entscheidungen](00-annahmen-und-entscheidungen.md) | Was angenommen wurde und was fachlich zu klären ist |
+| 01 | [Ausgangslage](01-ausgangslage.md) | Prüfung von Repository und Entwicklungsumgebung |
+| 02 | [Systemarchitektur](02-architektur.md) | Modularer Monolith, Schichten, Technologien, Betrieb |
+| 03 | [Datenmodell und ER-Diagramm](03-datenmodell.md) | Implementierte Tabellen, Zielmodell, Constraints |
+| 04 | [Roadmap](04-roadmap.md) | Phasen 0–7 mit Abnahmekriterien |
+| 05 | [Berechtigungskonzept](05-berechtigungskonzept.md) | Rollen, Rechte, Mandantentrennung |
+| 06 | [Technisches Risikoregister](06-risikoregister.md) | Risiken, Bewertung, Gegenmaßnahmen |
+| 07 | [Designsystem](07-designsystem.md) | Farben, Komponenten, Bedienmuster, Barrierefreiheit |
+| 08 | [Artikelmanagement](08-artikelmanagement.md) | Fachliche und technische Beschreibung der ersten Funktion |
+| 09 | [Product Backlog](09-backlog.md) | Priorisierte Epics und User Stories |
+| 10 | [Domänenstruktur](10-domaenen.md) | Fachliche Domänen und ihre Grenzen |
+| 11 | [Entwicklung und Tests](11-entwicklung-und-tests.md) | Einrichtung, Befehle, Teststrategie, Testergebnisse |
+| 12 | [Sicherheitskonzept](12-sicherheitskonzept.md) | Security by Design, Datenschutz, GoBD-Bezug |
+
+Die maschinenlesbare API-Beschreibung (OpenAPI 3.1) liefert die laufende Anwendung unter `/api/v1/openapi.json`.

@@ -23,14 +23,27 @@ services:
       timeout: 5s
       retries: 20
 
+  migrate:
+    profiles: ["app"]
+    build:
+      context: .
+      target: migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mueller}:${POSTGRES_PASSWORD:-mueller_dev_only}@db:5432/${POSTGRES_DB:-mueller_one}
+
   app:
     profiles: ["app"]
     build:
       context: .
-      dockerfile: Dockerfile
+      target: runner
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-mueller}:${POSTGRES_PASSWORD:-mueller_dev_only}@db:5432/${POSTGRES_DB:-mueller_one}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET muss gesetzt sein}

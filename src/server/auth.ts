@@ -43,7 +43,6 @@ export const auth = betterAuth({
     },
   },
   advanced: {
-    database: { generateId: "uuid" },
     useSecureCookies: process.env.NODE_ENV === "production",
   },
   telemetry: { enabled: false },

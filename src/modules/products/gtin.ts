@@ -6,9 +6,13 @@ export type GtinType = "GTIN_8" | "GTIN_12" | "GTIN_13" | "GTIN_14";
 
 const LENGTH_TO_TYPE: Record<number, GtinType> = { 8: "GTIN_8", 12: "GTIN_12", 13: "GTIN_13", 14: "GTIN_14" };
 
-/** Entfernt Leerzeichen und Bindestriche, wie sie in Excel-Listen häufig vorkommen. */
+/**
+ * Entfernt Leerzeichen; Bindestriche nur bei rein numerischen Codes (z. B. "4006-381-333931"
+ * aus Excel-Listen). Bei alphanumerischen Hauscodes bleiben Bindestriche erhalten.
+ */
 export function normalizeBarcode(value: string): string {
-  return value.replace(/[\s-]/g, "");
+  const compact = value.replace(/\s/g, "");
+  return /^[\d-]+$/.test(compact) ? compact.replace(/-/g, "") : compact;
 }
 
 export function calculateGtinCheckDigit(bodyWithoutCheckDigit: string): number {

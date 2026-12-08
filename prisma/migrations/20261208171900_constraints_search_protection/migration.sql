@@ -50,8 +50,7 @@ CREATE UNIQUE INDEX "product_barcodes_one_primary_per_product"
 -- 3) Unveränderliches Änderungsprotokoll (Audit Log)
 CREATE OR REPLACE FUNCTION mueller_prevent_modification() RETURNS trigger AS $$
 BEGIN
-  RAISE EXCEPTION 'Tabelle % ist schreibgeschützt: % ist nicht erlaubt', TG_TABLE_NAME, TG_OP
-    USING ERRCODE = 'restrict_violation';
+  RAISE EXCEPTION 'Tabelle % ist schreibgeschützt: % ist nicht erlaubt', TG_TABLE_NAME, TG_OP;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -62,8 +61,7 @@ CREATE TRIGGER "audit_logs_no_update"
 -- 4) Löschschutz für Artikelstamm: Artikel werden ausgelistet (status = DELISTED), nicht gelöscht.
 CREATE OR REPLACE FUNCTION mueller_prevent_delete() RETURNS trigger AS $$
 BEGIN
-  RAISE EXCEPTION 'Löschen in % ist nicht erlaubt. Bitte Status auf "ausgelistet" setzen.', TG_TABLE_NAME
-    USING ERRCODE = 'restrict_violation';
+  RAISE EXCEPTION 'Löschen in % ist nicht erlaubt. Bitte Status auf "ausgelistet" setzen.', TG_TABLE_NAME;
 END;
 $$ LANGUAGE plpgsql;
 

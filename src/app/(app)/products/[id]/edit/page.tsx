@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Forbidden } from "@/components/forbidden";
-import { ProductForm, toFormValues } from "@/components/products/product-form";
+import { ProductForm } from "@/components/products/product-form";
+import { toFormValues } from "@/components/products/product-form-values";
 import { PageHeader } from "@/components/ui/feedback";
 import { getProduct, loadLookups } from "@/modules/products/service";
 import { hasPermission } from "@/server/authz/guard";
