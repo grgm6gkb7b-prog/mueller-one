@@ -4,7 +4,7 @@ import { requirePermission } from "@/server/authz/guard";
 import { parse, type InventoryContext } from "@/modules/inventory/context";
 import { purchasingSettingsSchema } from "./schema";
 
-/** Einkaufsregeln je Organisation. Vorgaben bis zur Entscheidung E12: Freigabe ab 2.500 € netto, Bedarf aus 90 Tagen. */
+/** Einkaufsregeln je Organisation. Freigabe ab 2.500 € netto (entschieden, E12), Bedarf aus 90 Tagen (Vorgabe A22). */
 export type PurchasingSettingsValues = { approvalThreshold: string; demandWindowDays: number };
 
 export const DEFAULT_PURCHASING_SETTINGS: PurchasingSettingsValues = { approvalThreshold: "2500.00", demandWindowDays: 90 };
