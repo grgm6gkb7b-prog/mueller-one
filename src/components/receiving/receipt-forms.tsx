@@ -11,10 +11,14 @@ import { Checkbox, Input, NativeSelect } from "@/components/ui/input";
 import { apiCall } from "@/lib/api-client";
 import type { ReceiptItemView } from "@/modules/receiving/service";
 
-/** Neuen Wareneingang zu einem Lieferschein anlegen */
-export function ReceiptCreateForm({ suppliers, locations }: { suppliers: Option[]; locations: Option[] }) {
+export type ReceivableOrder = { id: string; label: string; supplierId: string; deliveryLocationId: string };
+
+/** Neuen Wareneingang zu einem Lieferschein anlegen – mit Bestellbezug übernimmt er Positionen und Sollmengen */
+export function ReceiptCreateForm({ suppliers, locations, orders = [], preselectOrderId }: { suppliers: Option[]; locations: Option[]; orders?: ReceivableOrder[]; preselectOrderId?: string }) {
   const router = useRouter();
-  const [values, setValues] = React.useState({ supplierId: "", deliveryNoteNumber: "", deliveryNoteDate: "", purchaseOrderReference: "", locationId: locations[0]?.id ?? "", note: "" });
+  const pre = orders.find((o) => o.id === preselectOrderId);
+  const [values, setValues] = React.useState({ supplierId: pre?.supplierId ?? "", purchaseOrderId: pre?.id ?? "", deliveryNoteNumber: "", deliveryNoteDate: "", purchaseOrderReference: "", locationId: pre?.deliveryLocationId ?? locations[0]?.id ?? "", note: "" });
+  const supplierOrders = orders.filter((o) => o.supplierId === values.supplierId);
   const [busy, setBusy] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string[]>>({});
   const [error, setError] = React.useState<string | null>(null);
@@ -37,12 +41,28 @@ export function ReceiptCreateForm({ suppliers, locations }: { suppliers: Option[
   return (
     <form onSubmit={submit} className="space-y-3" aria-label="Wareneingang anlegen">
       <Field label="Lieferant" htmlFor="gr-supplier">
-        <NativeSelect id="gr-supplier" value={values.supplierId} onChange={set("supplierId")}>
+        <NativeSelect id="gr-supplier" value={values.supplierId} onChange={(e) => setValues((v) => ({ ...v, supplierId: e.target.value, purchaseOrderId: "" }))}>
           <option value="">Bitte wählen</option>
           {suppliers.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </NativeSelect>
         <FieldError errors={errors} name="supplierId" />
       </Field>
+      {supplierOrders.length > 0 && (
+        <Field label="Bestellung" htmlFor="gr-order" hint="Mit Bestellbezug werden die offenen Bestellpositionen als Sollmengen übernommen und die Lieferung in der Bestellung verbucht.">
+          <NativeSelect
+            id="gr-order"
+            value={values.purchaseOrderId}
+            onChange={(e) => {
+              const o = supplierOrders.find((x) => x.id === e.target.value);
+              setValues((v) => ({ ...v, purchaseOrderId: e.target.value, locationId: o?.deliveryLocationId ?? v.locationId }));
+            }}
+          >
+            <option value="">ohne Bestellbezug</option>
+            {supplierOrders.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </NativeSelect>
+          <FieldError errors={errors} name="purchaseOrderId" />
+        </Field>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Lieferscheinnummer" htmlFor="gr-dn">
           <Input id="gr-dn" value={values.deliveryNoteNumber} onChange={set("deliveryNoteNumber")} maxLength={60} />
@@ -53,9 +73,11 @@ export function ReceiptCreateForm({ suppliers, locations }: { suppliers: Option[
           <FieldError errors={errors} name="deliveryNoteDate" />
         </Field>
       </div>
-      <Field label="Bestellnummer (optional)" htmlFor="gr-po" hint="Wird gespeichert; der automatische Abgleich mit Bestellungen folgt mit dem Bestellwesen.">
-        <Input id="gr-po" value={values.purchaseOrderReference} onChange={set("purchaseOrderReference")} maxLength={60} />
-      </Field>
+      {!values.purchaseOrderId && (
+        <Field label="Fremde Bestellnummer (optional)" htmlFor="gr-po" hint="Freitext, z. B. Bestellnummer des Lieferanten, wenn keine Bestellung in MÜLLER ONE vorliegt.">
+          <Input id="gr-po" value={values.purchaseOrderReference} onChange={set("purchaseOrderReference")} maxLength={60} />
+        </Field>
+      )}
       <Field label="Ziellagerplatz" htmlFor="gr-loc" hint="Artikel mit eigenem Standardlagerplatz werden dort eingebucht.">
         <NativeSelect id="gr-loc" value={values.locationId} onChange={set("locationId")}>
           {locations.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}

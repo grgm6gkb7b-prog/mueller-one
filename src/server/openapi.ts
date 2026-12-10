@@ -22,6 +22,20 @@ import {
   stockListQuerySchema,
   structureCreateSchema,
 } from "@/modules/inventory/schema";
+import {
+  orderCloseSchema,
+  orderConfirmSchema,
+  orderCreateSchema,
+  orderDecisionSchema,
+  orderItemCreateSchema,
+  orderItemUpdateSchema,
+  orderListQuerySchema,
+  orderUpdateSchema,
+  purchasingSettingsSchema,
+  suggestionAcceptSchema,
+  supplierFieldsSchema,
+  supplierUpdateSchema,
+} from "@/modules/purchasing/schema";
 
 /**
  * OpenAPI-3.1-Beschreibung der REST-API. Die Schemas werden direkt aus den Zod-Validierungen
@@ -62,7 +76,7 @@ export function buildOpenApiDocument() {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.3.0",
+      version: "0.4.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -99,6 +113,17 @@ export function buildOpenApiDocument() {
         StocktakingCount: schema(countSchema),
         StocktakingRecount: schema(recountSchema),
         StocktakingPost: schema(sessionPostSchema),
+        SupplierInput: schema(supplierFieldsSchema),
+        SupplierUpdate: schema(supplierUpdateSchema),
+        PurchaseOrderInput: schema(orderCreateSchema),
+        PurchaseOrderUpdate: schema(orderUpdateSchema),
+        PurchaseOrderItemInput: schema(orderItemCreateSchema),
+        PurchaseOrderItemUpdate: schema(orderItemUpdateSchema),
+        PurchaseOrderDecision: schema(orderDecisionSchema),
+        PurchaseOrderConfirm: schema(orderConfirmSchema),
+        PurchaseOrderCancel: schema(orderCloseSchema),
+        SuggestionAccept: schema(suggestionAcceptSchema),
+        PurchasingSettings: schema(purchasingSettingsSchema),
       },
     },
     security: [{ session: [] }],
@@ -322,6 +347,44 @@ export function buildOpenApiDocument() {
       "/api/v1/stocktaking/{id}/recount": { post: { summary: "Nachzählung anfordern", parameters: [idParam], requestBody: body("StocktakingRecount"), responses: ok("Angefordert") } },
       "/api/v1/stocktaking/{id}/post": {
         post: { summary: "Differenzen buchen und abschließen", description: "Vier-Augen-Prinzip ab Differenzwert laut Bestandsregeln.", parameters: [idParam], requestBody: body("StocktakingPost"), responses: { ...ok("Gebucht"), "422": { description: "Nicht gezählte Positionen" } } },
+      },
+      "/api/v1/suppliers": {
+        get: { summary: "Lieferanten", description: "Benötigt supplier.read.", parameters: [{ name: "q", in: "query", schema: { type: "string" } }, { name: "status", in: "query", schema: { type: "string", enum: ["ACTIVE", "INACTIVE", "ALL"] } }], responses: ok("Liste") },
+        post: { summary: "Lieferant anlegen", description: "Benötigt supplier.manage. Lieferantennummer je Organisation eindeutig (409).", requestBody: body("SupplierInput"), responses: { "201": { description: "Angelegt" }, "409": { description: "Nummer bereits vergeben" }, ...errResponses } },
+      },
+      "/api/v1/suppliers/{id}": {
+        get: { summary: "Lieferant mit Artikeln, Bestellungen und Änderungshistorie", parameters: [idParam], responses: ok("Lieferant") },
+        patch: { summary: "Lieferant ändern oder deaktivieren", description: "Benötigt supplier.manage. Optimistische Sperre über version. Deaktivieren ist bei offenen Bestellungen nicht möglich.", parameters: [idParam], requestBody: body("SupplierUpdate"), responses: { ...ok("Gespeichert"), "409": { description: "Version veraltet" } } },
+      },
+      "/api/v1/purchase-orders": {
+        get: { summary: "Bestellungen mit Zählern je Filter", description: "Benötigt purchase.read.", parameters: Object.keys((schema(orderListQuerySchema) as { properties: Record<string, object> }).properties).map((name) => ({ name, in: "query", required: false, schema: { type: "string" } })), responses: ok("Liste") },
+        post: { summary: "Bestellentwurf anlegen", description: "Benötigt purchase.order.", requestBody: body("PurchaseOrderInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },
+      },
+      "/api/v1/purchase-orders/{id}": {
+        get: { summary: "Bestellung mit Positionen, Wareneingängen und Verlauf", parameters: [idParam], responses: ok("Bestellung") },
+        patch: { summary: "Kopfdaten eines Entwurfs ändern", parameters: [idParam], requestBody: body("PurchaseOrderUpdate"), responses: { ...ok("Gespeichert"), "409": { description: "Version veraltet oder kein Entwurf" } } },
+      },
+      "/api/v1/purchase-orders/{id}/items": {
+        post: { summary: "Position hinzufügen", description: "Menge in Bestell- oder Basiseinheit; ohne Preis wird der Netto-EK aus den Lieferantenkonditionen übernommen.", parameters: [idParam], requestBody: body("PurchaseOrderItemInput"), responses: { "201": { description: "Hinzugefügt" }, ...errResponses } },
+      },
+      "/api/v1/purchase-orders/{id}/items/{itemId}": {
+        patch: { summary: "Position ändern", parameters: [idParam, { name: "itemId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], requestBody: body("PurchaseOrderItemUpdate"), responses: ok("Bestellung") },
+        delete: { summary: "Position entfernen", parameters: [idParam, { name: "itemId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: ok("Bestellung") },
+      },
+      "/api/v1/purchase-orders/{id}/submit": { post: { summary: "Zur Freigabe senden", description: "Unter der Freigabeschwelle wird automatisch freigegeben, sonst wartet die Bestellung auf eine zweite Person.", parameters: [idParam], responses: ok("Bestellung") } },
+      "/api/v1/purchase-orders/{id}/decision": { post: { summary: "Freigeben oder ablehnen", description: "Benötigt purchase.approve. Nicht durch die einreichende Person (Vier-Augen-Prinzip, 403). Ablehnen setzt die Bestellung mit Kommentar auf Entwurf zurück.", parameters: [idParam], requestBody: body("PurchaseOrderDecision"), responses: ok("Bestellung") } },
+      "/api/v1/purchase-orders/{id}/reopen": { post: { summary: "Freigabeanfrage zurückziehen", parameters: [idParam], responses: ok("Bestellung") } },
+      "/api/v1/purchase-orders/{id}/ordered": { post: { summary: "Als an den Lieferanten übermittelt markieren", parameters: [idParam], responses: ok("Bestellung") } },
+      "/api/v1/purchase-orders/{id}/confirm": { post: { summary: "Auftragsbestätigung erfassen", parameters: [idParam], requestBody: body("PurchaseOrderConfirm"), responses: ok("Bestellung") } },
+      "/api/v1/purchase-orders/{id}/cancel": { post: { summary: "Stornieren oder Rest schließen", description: "Ohne Wareneingang wird storniert, sonst wird der offene Rest geschlossen.", parameters: [idParam], requestBody: body("PurchaseOrderCancel"), responses: { ...ok("Bestellung"), "409": { description: "Wareneingang in Erfassung" } } } },
+      "/api/v1/purchase-orders/{id}/pdf": { get: { summary: "Bestellschein als PDF", parameters: [idParam], responses: { "200": { description: "PDF" }, ...errResponses } } },
+      "/api/v1/purchase-suggestions": {
+        get: { summary: "Bestellvorschlag nach Bestellpunktverfahren, gruppiert nach Lieferant", description: "Benötigt purchase.read.", parameters: [{ name: "supplierId", in: "query", schema: { type: "string", format: "uuid" } }], responses: ok("Vorschlag mit Rechenweg je Artikel") },
+        post: { summary: "Vorschlagszeilen als Bestellentwürfe übernehmen (je Lieferant ein Entwurf)", description: "Benötigt purchase.order. Artikel, die bereits in einem Entwurf oder einer Freigabe stehen, werden abgewiesen (409 ALREADY_PLANNED).", requestBody: body("SuggestionAccept"), responses: { "201": { description: "Entwürfe angelegt" }, "409": { description: "Bereits geplant" }, ...errResponses } },
+      },
+      "/api/v1/purchasing/settings": {
+        get: { summary: "Einkaufsregeln", responses: ok("Einstellungen") },
+        put: { summary: "Einkaufsregeln ändern", description: "Benötigt purchase.settings.", requestBody: body("PurchasingSettings"), responses: ok("Gespeichert") },
       },
       "/api/health": { get: { summary: "Health-Check", security: [], responses: { "200": { description: "OK" }, "503": { description: "Datenbank nicht erreichbar" } } } },
     },

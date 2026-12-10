@@ -37,7 +37,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       <PageHeader
         eyebrow={<Link href="/goods-receipts" className="hover:underline print:hidden">← Wareneingang</Link>}
         title={`${r.number} · ${r.supplierLabel}`}
-        description={`Lieferschein ${r.deliveryNoteNumber}${r.deliveryNoteDate ? ` vom ${new Date(r.deliveryNoteDate).toLocaleDateString("de-DE")}` : ""}${r.purchaseOrderReference ? ` · Bestellung ${r.purchaseOrderReference}` : ""} · Ziel ${r.locationLabel}`}
+        description={`Lieferschein ${r.deliveryNoteNumber}${r.deliveryNoteDate ? ` vom ${new Date(r.deliveryNoteDate).toLocaleDateString("de-DE")}` : ""}${r.purchaseOrderReference && !r.purchaseOrder ? ` · Bestellung ${r.purchaseOrderReference}` : ""} · Ziel ${r.locationLabel}`}
         actions={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <Badge variant={RECEIPT_STATUS_VARIANT[r.status]}>{RECEIPT_STATUS_LABELS[r.status]}</Badge>
@@ -46,6 +46,13 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           </div>
         }
       />
+      {r.purchaseOrder && (
+        <p className="text-sm print:block">
+          Lieferung zur Bestellung{" "}
+          {hasPermission(ctx, "purchase.read") ? <Link className="font-mono underline" href={`/purchasing/${r.purchaseOrder.id}`}>{r.purchaseOrder.number}</Link> : <span className="font-mono">{r.purchaseOrder.number}</span>}
+          {draft ? " – Sollmengen sind die offenen Bestellmengen. Beim Buchen wird die Lieferung in der Bestellung verbucht." : ""}
+        </p>
+      )}
       {r.status === "POSTED" && (
         <Alert variant="success" title={`Gebucht am ${formatDateTime(r.postedAt!)} von ${r.postedByName}`}>
           {r.labelJob ? (
@@ -64,17 +71,17 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         <Card>
           <CardHeader><CardTitle>Positionen ({r.totals.lines})</CardTitle></CardHeader>
           {r.items.length === 0 ? (
-            <EmptyState title="Noch nichts erfasst" description="Scanne den ersten Artikel. Jeder Scan zählt die Menge um 1 hoch." />
+            <EmptyState title="Noch nichts erfasst" description={r.purchaseOrder ? "Die Bestellung hat keine offenen Positionen mehr. Gescannte Artikel werden als nicht bestellt markiert." : "Scanne den ersten Artikel. Jeder Scan zählt die Menge um 1 hoch."} />
           ) : (
             <Table>
-              <THead><tr><TH>Artikel</TH><TH>Lagerplatz</TH><TH className="text-right">Lieferschein</TH><TH className="text-right">Geliefert</TH><TH className="text-right">Beschädigt</TH><TH>Abweichung</TH>{draft && <TH />}</tr></THead>
+              <THead><tr><TH>Artikel</TH><TH>Lagerplatz</TH><TH className="text-right">{r.purchaseOrder ? "Bestellt (offen)" : "Lieferschein"}</TH><TH className="text-right">Geliefert</TH><TH className="text-right">Beschädigt</TH><TH>Abweichung</TH>{draft && <TH />}</tr></THead>
               <TBody>
                 {r.items.map((i) => (
                   <TR key={i.id} className={i.rejected ? "opacity-60" : undefined}>
                     <TD>
                       <span className="font-mono text-xs">{i.articleNumber}</span> {i.name}
                       <div className="flex flex-wrap gap-1 pt-0.5">
-                        {i.isUnexpected && <Badge variant="warning">nicht vom Lieferanten gelistet</Badge>}
+                        {i.isUnexpected && <Badge variant="warning">{r.purchaseOrder ? "nicht bestellt" : "nicht vom Lieferanten gelistet"}</Badge>}
                         {i.rejected && <Badge variant="danger">zurückgewiesen</Badge>}
                         {i.note && <span className="text-xs text-muted-foreground">{i.note}</span>}
                       </div>

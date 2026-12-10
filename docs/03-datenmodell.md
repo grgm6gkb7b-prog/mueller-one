@@ -121,7 +121,7 @@ Status: ✅ implementiert · 🟡 Struktur angelegt, Funktion folgt · ⏳ gepla
 | organizations, stores, warehouses, warehouse_locations | ✅ / 🟡 | Standortstruktur; Pflege-UI folgt |
 | users, roles, permissions (+ user_roles, role_permissions) | ✅ | Rechte je Rolle, Rollen je Organisation |
 | products, product_variants, product_barcodes, product_categories, product_units, unit_conversions | ✅ / 🟡 (Varianten-UI) | siehe oben |
-| suppliers, supplier_products | ✅ / 🟡 (Lieferantenpflege-UI) | mehrere Lieferanten je Artikel |
+| suppliers, supplier_products | ✅ (4) | mehrere Lieferanten je Artikel; Lieferant mit Bestellkonditionen (Mindestbestellwert, frachtfrei ab, Lieferzeit, Zahlungsbedingungen), Versionsnummer, `CHECK` Beträge ≥ 0, Lieferzeit 0–365 |
 | supplier_conditions | ⏳ (4) | Rabatte, Staffeln, Boni je `supplier_products`, Gültigkeitszeitraum |
 | price_lists, price_history, pricing_settings, product_pricing | ✅ (2) | Zentrale und Marktpreislisten, unveränderliche Preishistorie mit `valid_from/valid_to/effective_from` und Freigabestatus (Trigger), Preisregeln, Kalkulationsvorgaben je Artikel |
 | approval_requests | ✅ (2, Preise) | Vier-Augen-Prinzip, `CHECK decided_by_id <> requested_by_id`, nicht löschbar |
@@ -131,12 +131,12 @@ Status: ✅ implementiert · 🟡 Struktur angelegt, Funktion folgt · ⏳ gepla
 | stock_balances | ✅ (3) | je Artikel × Lagerplatz × Bestandsart (frei, reserviert, gesperrt, beschädigt); nur per Trigger aus dem Ledger fortgeschrieben, direkte Änderungen werden abgewiesen; `CHECK` reserviert/gesperrt/beschädigt ≥ 0 |
 | stock_movements | ✅ (3) | **unveränderliches Ledger** (vorzeichenbehaftete Menge je Bestandsart), Storno nur als Gegenbuchung, Trigger gegen UPDATE/DELETE |
 | stock_reservations | ✅ (3) | Bezug (Freitext, Kundenauftrag ab Phase 5), Ablaufdatum, Status aktiv/aufgelöst/ausgegeben/abgelaufen |
-| purchase_orders, purchase_order_items | ⏳ (4) | Statusworkflow, Teillieferungen, Rückstände |
-| goods_receipts, goods_receipt_items, putaway_tasks | ✅ (3) | Lieferschein je Lieferant eindeutig (partieller Unique-Index außer verworfen), Bestellnummer vorbereitet, Differenzprotokoll, Einräumaufgaben; Positionen nur im Entwurf änderbar (Trigger) |
+| purchase_orders, purchase_order_items, purchasing_settings | ✅ (4) | Statusworkflow per Trigger (erlaubte Übergänge, nie löschen, Lieferant/Nummer ab Freigabe fest), Vier-Augen-`CHECK` `approved_by_id <> submitted_by_id`, Positionen nur im Entwurf änderbar (Trigger), `CHECK quantity = order_quantity × order_unit_factor`, `UNIQUE(order_id, product_id)`; gelieferte Menge aus dem Wareneingang fortgeschrieben |
+| goods_receipts, goods_receipt_items, putaway_tasks | ✅ (3/4) | Lieferschein je Lieferant eindeutig (partieller Unique-Index außer verworfen), optionaler Bezug auf Bestellung und Bestellposition (Phase 4), Differenzprotokoll, Einräumaufgaben; Positionen nur im Entwurf änderbar (Trigger) |
 | sales_transactions, sales_transaction_items | ⏳ (5/6) | Import aus externer Kasse, keine eigene TSE |
 | customers, customer_orders, customer_order_items | ⏳ (5) | Privat-/Gewerbekunden, Reservierungen |
 | inventory_sessions, inventory_session_locations, inventory_items, inventory_counts, inventory_settings | ✅ (3) | Stichtag mit Buchbestands-Schnappschuss, Blind- und Mehrfachzählung, Sperre der Lagerplätze, unveränderliche Einzelzählungen, Bestandsregeln je Mandant |
-| number_sequences | ✅ (3) | lückenlose Belegnummern (WE-2026-00001, INV-2026-0001) |
+| number_sequences | ✅ (3) | lückenlose Belegnummern (WE-2026-00001, INV-2026-0001, BE-2026-00001) |
 | promotions | ⏳ (5) | Aktionspreise mit Zeitraum |
 | tasks | ⏳ (6) | Workflow-Aufgaben (Freigaben für Preise siehe approval_requests) |
 | audit_logs | ✅ | für alle Domänen |

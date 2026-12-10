@@ -20,6 +20,7 @@ describe("Berechtigungskonzept", () => {
       "label.print",
       "price.read",
       "product.read",
+      "purchase.read",
       "receiving.process",
       "stocktaking.count",
     ]);
@@ -38,6 +39,17 @@ describe("Berechtigungskonzept", () => {
     expect(einkauf.has("price.approve")).toBe(false);
     expect(permissionsForRoles(["MARKTLEITUNG"]).has("price.approve")).toBe(true);
     expect(permissionsForRoles(["STAMMDATEN"]).has("price.manage")).toBe(false);
+  });
+
+  it("trennt Bestellung und Bestellfreigabe (Vier-Augen-Prinzip)", () => {
+    const einkauf = permissionsForRoles(["EINKAUF"]);
+    expect(einkauf.has("purchase.order")).toBe(true);
+    expect(einkauf.has("supplier.manage")).toBe(true);
+    expect(einkauf.has("purchase.approve")).toBe(false);
+    expect(einkauf.has("purchase.settings")).toBe(false);
+    expect(permissionsForRoles(["MARKTLEITUNG"]).has("purchase.approve")).toBe(true);
+    expect(permissionsForRoles(["LAGER"]).has("purchase.order")).toBe(false);
+    expect(permissionsForRoles(["VERKAUF"]).has("purchase.read")).toBe(false);
   });
 
   it("erlaubt dem Einkauf Pflege, aber keine Statusänderung und keinen Import", () => {

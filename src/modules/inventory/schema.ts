@@ -137,10 +137,12 @@ export const receiptCreateSchema = z.object({
   deliveryNoteNumber: requiredText(60, "Bitte die Lieferscheinnummer angeben."),
   deliveryNoteDate: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.iso.date({ error: "Bitte ein gültiges Datum angeben." }).nullable()),
   purchaseOrderReference: text(60),
+  /** Bestellung, gegen die geliefert wird: Positionen und Sollmengen kommen dann aus der Bestellung */
+  purchaseOrderId: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.uuid("Bitte eine gültige Bestellung wählen.").nullable()).default(null),
   locationId: uuid("Bitte einen Ziellagerplatz wählen."),
   note: text(500),
 });
-export const receiptUpdateSchema = receiptCreateSchema.omit({ supplierId: true }).extend({ version: z.int().min(1) });
+export const receiptUpdateSchema = receiptCreateSchema.omit({ supplierId: true, purchaseOrderId: true }).extend({ version: z.int().min(1) });
 
 export const receiptScanSchema = z
   .object({

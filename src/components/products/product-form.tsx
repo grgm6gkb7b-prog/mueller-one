@@ -323,7 +323,7 @@ export function ProductForm({
             )}
             {values.suppliers.length === 0 && <p className="text-sm text-muted-foreground">Noch kein Lieferant zugeordnet.</p>}
             {values.suppliers.map((row, i) => (
-              <fieldset key={i} className="grid gap-3 rounded-md border p-3 sm:grid-cols-6">
+              <fieldset key={i} className="grid gap-3 rounded-md border p-3 sm:grid-cols-4 lg:grid-cols-7">
                 <legend className="sr-only">Lieferant {i + 1}</legend>
                 <div className="space-y-1 sm:col-span-2">
                   <Label htmlFor={`sup-${i}`}>Lieferant</Label>
@@ -341,6 +341,10 @@ export function ProductForm({
                 <div className="space-y-1">
                   <Label htmlFor={`sup-ek-${i}`}>Listen-EK je Basiseinheit (EUR)</Label>
                   <Input id={`sup-ek-${i}`} inputMode="decimal" value={row.listPurchasePrice} onChange={(e) => setSupplier(i, { listPurchasePrice: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor={`sup-moq-${i}`}>Mindestbestellmenge</Label>
+                  <Input id={`sup-moq-${i}`} inputMode="decimal" value={row.minOrderQuantity} onChange={(e) => setSupplier(i, { minOrderQuantity: e.target.value })} />
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor={`sup-wbz-${i}`}>Lieferzeit (Tage)</Label>

@@ -10,6 +10,7 @@ import { cn, formatDateTime } from "@/lib/utils";
 import { fmtQty, RECEIPT_STATUS_LABELS, RECEIPT_STATUS_VARIANT } from "@/modules/inventory/labels";
 import { loadLocationOptions } from "@/modules/inventory/settings";
 import { listOpenPutaway, listReceipts } from "@/modules/receiving/service";
+import { receivableOrders } from "@/modules/purchasing/orders";
 import { hasPermission } from "@/server/authz/guard";
 import { db } from "@/server/db";
 import { pageContext } from "@/server/page-context";
@@ -23,23 +24,24 @@ const FILTERS = [
   { key: "ALL", label: "Alle" },
 ] as const;
 
-export default async function GoodsReceiptsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function GoodsReceiptsPage({ searchParams }: { searchParams: Promise<{ status?: string; order?: string }> }) {
   const ctx = await pageContext();
   if (!hasPermission(ctx, "receiving.process")) return <Forbidden />;
   const sp = await searchParams;
   const status = FILTERS.find((f) => f.key === sp.status)?.key ?? "DRAFT";
-  const [rows, putaway, suppliers, locations] = await Promise.all([
+  const [rows, putaway, suppliers, locations, orders] = await Promise.all([
     listReceipts(ctx, { status }),
     listOpenPutaway(ctx),
     db.supplier.findMany({ where: { organizationId: ctx.organizationId, isActive: true }, orderBy: { name: "asc" }, select: { id: true, supplierNumber: true, name: true } }),
     loadLocationOptions(ctx.organizationId),
+    receivableOrders(ctx.organizationId),
   ]);
   return (
     <div className="space-y-5">
       <PageHeader
         eyebrow="Goods Receiving"
         title="Wareneingang"
-        description="Lieferschein anlegen, Ware scannen, Abweichungen festhalten und buchen. Preisschilder und Einräumaufgaben entstehen dabei automatisch."
+        description="Lieferschein anlegen (mit Bestellbezug werden die bestellten Mengen übernommen), Ware scannen, Abweichungen festhalten und buchen. Preisschilder und Einräumaufgaben entstehen dabei automatisch."
       />
       <div className="grid gap-5 lg:grid-cols-[1fr_24rem]">
         <div className="space-y-5">
@@ -99,7 +101,12 @@ export default async function GoodsReceiptsPage({ searchParams }: { searchParams
         <Card className="h-fit">
           <CardHeader><CardTitle>Neuer Wareneingang</CardTitle></CardHeader>
           <CardContent>
-            <ReceiptCreateForm suppliers={suppliers.map((s) => ({ id: s.id, label: `${s.supplierNumber} · ${s.name}` }))} locations={locations.map((l) => ({ id: l.id, label: l.label }))} />
+            <ReceiptCreateForm
+              suppliers={suppliers.map((s) => ({ id: s.id, label: `${s.supplierNumber} · ${s.name}` }))}
+              locations={locations.map((l) => ({ id: l.id, label: l.label }))}
+              orders={orders}
+              preselectOrderId={sp.order}
+            />
           </CardContent>
         </Card>
       </div>
