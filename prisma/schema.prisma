@@ -65,6 +65,9 @@ model Organization {
   putawayTasks      PutawayTask[]
   inventorySessions InventorySession[]
 
+  purchasingSettings PurchasingSettings?
+  purchaseOrders     PurchaseOrder[]
+
   @@map("organizations")
 }
 
@@ -126,6 +129,7 @@ model WarehouseLocation {
   putawayTasks      PutawayTask[]
   inventoryItems    InventoryItem[]
   inventorySessions InventorySessionLocation[]
+  purchaseOrders    PurchaseOrder[]
 
   @@unique([warehouseId, code])
   @@map("warehouse_locations")
@@ -298,6 +302,7 @@ model ProductUnit {
   purchaseUnitProducts Product[]        @relation("ProductPurchaseUnit")
   conversionsFrom      UnitConversion[] @relation("ConversionFrom")
   conversionsTo        UnitConversion[] @relation("ConversionTo")
+  purchaseOrderItems   PurchaseOrderItem[]
 
   @@unique([organizationId, code])
   @@map("product_units")
@@ -425,6 +430,7 @@ model Product {
   receiptItems     GoodsReceiptItem[]
   putawayTasks     PutawayTask[]
   inventoryItems   InventoryItem[]
+  purchaseItems    PurchaseOrderItem[]
 
   @@unique([organizationId, articleNumber])
   @@index([organizationId, status])
@@ -535,13 +541,31 @@ model Supplier {
   country        String   @default("DE")
   /// Globale Lokationsnummer (GS1 GLN) für EDI
   gln            String?
+  /// Ansprechpartner beim Lieferanten
+  contactPerson  String?  @map("contact_person")
+  /// E-Mail-Adresse für Bestellungen (falls abweichend von der allgemeinen Adresse)
+  orderEmail     String?  @map("order_email")
+  /// Unsere Kundennummer beim Lieferanten (steht auf der Bestellung)
+  customerNumber String?  @map("customer_number")
+  /// Mindestbestellwert netto; darunter warnt das Bestellwesen
+  minOrderValue  Decimal? @map("min_order_value") @db.Decimal(14, 4)
+  /// Frachtfrei ab Bestellwert netto
+  freeFreightFrom Decimal? @map("free_freight_from") @db.Decimal(14, 4)
+  /// Standard-Lieferzeit in Tagen, wenn am Artikel keine hinterlegt ist
+  leadTimeDays   Int?     @map("lead_time_days")
+  /// Zahlungsbedingungen als Text, z. B. "30 Tage netto, 14 Tage 2 % Skonto"
+  paymentTerms   String?  @map("payment_terms")
+  note           String?
+  /// Optimistische Sperre gegen gleichzeitiges Überschreiben
+  version        Int      @default(1)
   isActive       Boolean  @default(true) @map("is_active")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization  Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  products      SupplierProduct[]
-  goodsReceipts GoodsReceipt[]
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  products       SupplierProduct[]
+  goodsReceipts  GoodsReceipt[]
+  purchaseOrders PurchaseOrder[]
 
   @@unique([organizationId, supplierNumber])
   @@map("suppliers")
@@ -1246,8 +1270,10 @@ model GoodsReceipt {
   supplierId             String             @map("supplier_id") @db.Uuid
   deliveryNoteNumber     String             @map("delivery_note_number")
   deliveryNoteDate       DateTime?          @map("delivery_note_date") @db.Date
-  /// Bestellbezug als Text, bis das Bestellwesen (Phase 4) den Abgleich übernimmt
+  /// Bestellbezug als Text (Bestellnummer des Lieferanten oder Fremdbeleg)
   purchaseOrderReference String?            @map("purchase_order_reference")
+  /// Bestellung, gegen die geliefert wird (Phase 4); Sollmengen kommen dann aus der Bestellung
+  purchaseOrderId        String?            @map("purchase_order_id") @db.Uuid
   /// Vorgeschlagener Ziellagerplatz für neue Positionen
   locationId             String             @map("location_id") @db.Uuid
   status                 GoodsReceiptStatus @default(DRAFT)
@@ -1270,12 +1296,14 @@ model GoodsReceipt {
 
   organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   supplier     Supplier           @relation(fields: [supplierId], references: [id], onDelete: Restrict)
-  location     WarehouseLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
-  items        GoodsReceiptItem[]
-  putawayTasks PutawayTask[]
+  location      WarehouseLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  purchaseOrder PurchaseOrder?     @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  items         GoodsReceiptItem[]
+  putawayTasks  PutawayTask[]
 
   @@unique([organizationId, number])
   @@index([organizationId, status, createdAt])
+  @@index([purchaseOrderId])
   @@map("goods_receipts")
 }
 
@@ -1284,8 +1312,10 @@ model GoodsReceiptItem {
   receiptId        String   @map("receipt_id") @db.Uuid
   productId        String   @map("product_id") @db.Uuid
   locationId       String   @map("location_id") @db.Uuid
-  /// Menge laut Lieferschein (bzw. künftig laut Bestellung); leer = nicht angegeben
+  /// Sollmenge: offene Bestellmenge (bei Bestellbezug) bzw. Menge laut Lieferschein; leer = nicht angegeben
   expectedQuantity Decimal? @map("expected_quantity") @db.Decimal(14, 3)
+  /// Bestellposition, gegen die geliefert wird (Phase 4)
+  purchaseOrderItemId String? @map("purchase_order_item_id") @db.Uuid
   /// Einwandfrei erhaltene Menge (wird frei verfügbar eingebucht)
   receivedQuantity Decimal  @default(0) @map("received_quantity") @db.Decimal(14, 3)
   /// Beschädigt erhaltene Menge (wird als beschädigter Bestand eingebucht)
@@ -1299,11 +1329,13 @@ model GoodsReceiptItem {
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  receipt  GoodsReceipt      @relation(fields: [receiptId], references: [id], onDelete: Restrict)
-  product  Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
-  location WarehouseLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  receipt           GoodsReceipt       @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  product           Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location          WarehouseLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  purchaseOrderItem PurchaseOrderItem? @relation(fields: [purchaseOrderItemId], references: [id], onDelete: Restrict)
 
   @@unique([receiptId, productId])
+  @@index([purchaseOrderItemId])
   @@map("goods_receipt_items")
 }
 
@@ -1443,4 +1475,121 @@ model InventoryCount {
 
   @@index([itemId])
   @@map("inventory_counts")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Einkauf und Bestellwesen (Phase 4)
+// ─────────────────────────────────────────────────────────────
+
+/// Einkaufsregeln je Organisation (docs/15-einkauf-bestellwesen.md)
+model PurchasingSettings {
+  organizationId    String   @id @map("organization_id") @db.Uuid
+  /// Bestellungen ab diesem Nettowert gibt eine zweite Person frei (Vier-Augen-Prinzip, Annahme A21)
+  approvalThreshold Decimal  @default(2500) @map("approval_threshold") @db.Decimal(14, 4)
+  /// Bestellvorschlag: Absatz der letzten n Tage ergibt den Tagesbedarf
+  demandWindowDays  Int      @default(90) @map("demand_window_days")
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById       String?  @map("updated_by_id")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("purchasing_settings")
+}
+
+enum PurchaseOrderStatus {
+  DRAFT // in Bearbeitung
+  PENDING_APPROVAL // wartet auf Freigabe (Bestellwert über Schwelle)
+  APPROVED // freigegeben, noch nicht an den Lieferanten übermittelt
+  ORDERED // an den Lieferanten übermittelt
+  PARTIALLY_RECEIVED // teilweise geliefert
+  RECEIVED // vollständig geliefert
+  CLOSED // mit Restmenge abgeschlossen (Rückstand storniert)
+  CANCELLED // storniert, ohne Lieferung
+}
+
+/// Bestellung beim Lieferanten. Mengen in Basiseinheit des Artikels, Preise netto je Basiseinheit.
+model PurchaseOrder {
+  id                    String              @id @default(uuid(7)) @db.Uuid
+  organizationId        String              @map("organization_id") @db.Uuid
+  /// Fortlaufende Bestellnummer, z. B. "BE-2026-00001"
+  number                String
+  supplierId            String              @map("supplier_id") @db.Uuid
+  /// Lieferort und vorgeschlagener Ziellagerplatz für den Wareneingang
+  deliveryLocationId    String              @map("delivery_location_id") @db.Uuid
+  status                PurchaseOrderStatus @default(DRAFT)
+  /// MANUAL oder SUGGESTION (aus dem Bestellvorschlag)
+  source                String              @default("MANUAL")
+  /// Gewünschter Liefertermin
+  expectedDeliveryDate  DateTime?           @map("expected_delivery_date") @db.Date
+  /// Auftragsbestätigung des Lieferanten
+  confirmationNumber    String?             @map("confirmation_number")
+  confirmedDeliveryDate DateTime?           @map("confirmed_delivery_date") @db.Date
+  note                  String?
+  version               Int                 @default(1)
+  createdById           String              @map("created_by_id")
+  createdByName         String              @map("created_by_name")
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  submittedAt           DateTime?           @map("submitted_at") @db.Timestamptz(3)
+  submittedById         String?             @map("submitted_by_id")
+  submittedByName       String?             @map("submitted_by_name")
+  /// Bestellwert lag beim Übermitteln über der Freigabeschwelle: eine zweite Person muss freigeben
+  approvalRequired      Boolean             @default(false) @map("approval_required")
+  approvedAt            DateTime?           @map("approved_at") @db.Timestamptz(3)
+  /// Freigebende Person; leer bei automatischer Freigabe unter der Schwelle (CHECK: ≠ übermittelnde Person)
+  approvedById          String?             @map("approved_by_id")
+  approvedByName        String?             @map("approved_by_name")
+  /// Begründung der letzten Ablehnung (Bestellung geht zurück in den Entwurf)
+  rejectionComment      String?             @map("rejection_comment")
+  orderedAt             DateTime?           @map("ordered_at") @db.Timestamptz(3)
+  orderedByName         String?             @map("ordered_by_name")
+  closedAt              DateTime?           @map("closed_at") @db.Timestamptz(3)
+  closedByName          String?             @map("closed_by_name")
+  /// Grund für Abschluss mit Restmenge bzw. Storno
+  closeReason           String?             @map("close_reason")
+
+  organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier         Supplier            @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  deliveryLocation WarehouseLocation   @relation(fields: [deliveryLocationId], references: [id], onDelete: Restrict)
+  items            PurchaseOrderItem[]
+  goodsReceipts    GoodsReceipt[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, supplierId, status])
+  @@map("purchase_orders")
+}
+
+/// Bestellposition. Je Bestellung höchstens eine Position je Artikel.
+model PurchaseOrderItem {
+  id                    String   @id @default(uuid(7)) @db.Uuid
+  orderId               String   @map("order_id") @db.Uuid
+  lineNo                Int      @map("line_no")
+  productId             String   @map("product_id") @db.Uuid
+  /// Lieferanten-Artikelnummer zum Bestellzeitpunkt
+  supplierArticleNumber String?  @map("supplier_article_number")
+  /// Bestelleinheit (z. B. Palette) und Umrechnung in die Basiseinheit (1 Palette = 40 Sack)
+  orderUnitId           String   @map("order_unit_id") @db.Uuid
+  orderUnitFactor       Decimal  @map("order_unit_factor") @db.Decimal(18, 6)
+  /// Menge in Bestelleinheiten
+  orderQuantity         Decimal  @map("order_quantity") @db.Decimal(14, 3)
+  /// Menge in Basiseinheiten (= Bestellmenge × Faktor); Grundlage für Zulauf und Wareneingang
+  quantity              Decimal  @db.Decimal(14, 3)
+  /// Netto-Einkaufspreis je Basiseinheit (Listen-EK abzüglich Sofortrabatt)
+  unitPrice             Decimal  @map("unit_price") @db.Decimal(14, 4)
+  /// Gelieferte Menge in Basiseinheiten (einwandfrei + beschädigt, ohne Zurückweisungen); fortgeschrieben beim Buchen
+  receivedQuantity      Decimal  @default(0) @map("received_quantity") @db.Decimal(14, 3)
+  note                  String?
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order        PurchaseOrder      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  product      Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orderUnit    ProductUnit        @relation(fields: [orderUnitId], references: [id], onDelete: Restrict)
+  receiptItems GoodsReceiptItem[]
+
+  @@unique([orderId, productId])
+  @@unique([orderId, lineNo])
+  @@index([productId])
+  @@map("purchase_order_items")
 }

@@ -23,8 +23,8 @@ aus dem Bestandsbuch nachrechnen.
 | gesperrt (`BLOCKED`) | z. B. Qualitätsprüfung, Rückruf | nein |
 | beschädigt (`DAMAGED`) | nicht verkaufbar | nein |
 
-**Buchbestand** = Summe aller vier Arten. **Verfügbar** = frei. Offene Bestellmenge und Zulauf folgen mit dem
-Bestellwesen (Phase 4).
+**Buchbestand** = Summe aller vier Arten. **Verfügbar** = frei. Der **Zulauf** (offene Menge aus freigegebenen und
+bestellten Bestellungen) steht seit Phase 4 in der Artikelansicht, siehe [15-einkauf-bestellwesen.md](15-einkauf-bestellwesen.md).
 
 ### Buchungsarten
 
@@ -57,7 +57,9 @@ folgen in Phase 5.
 ## Wareneingang
 
 1. **Anlegen:** Lieferant, Lieferscheinnummer (je Lieferant eindeutig, doppelte Erfassung wird abgewiesen), optional
-   Lieferscheindatum und Bestellnummer, Ziellagerplatz.
+   Lieferscheindatum, Ziellagerplatz und eine offene **Bestellung** des Lieferanten (seit Phase 4: offene Bestellmengen
+   werden Sollmengen, die Lieferung wird beim Buchen in der Bestellung fortgeschrieben, siehe
+   [15-einkauf-bestellwesen.md](15-einkauf-bestellwesen.md)). Ohne Bestellung kann eine fremde Bestellnummer als Text erfasst werden.
 2. **Scannen:** Barcode, Artikelnummer oder Lieferanten-Artikelnummer, Abschluss mit Enter. Jeder Scan zählt die
    Menge hoch. Mit dem Schalter „Beschädigt“ geht die Menge in den beschädigten Bestand. Artikel, die der Lieferant
    laut Stammdaten nicht führt, werden als Falschlieferung markiert. Artikel mit eigenem Standardlagerplatz werden
@@ -71,8 +73,8 @@ folgen in Phase 5.
 6. **Storno:** ein Entwurf wird verworfen; ein gebuchter Wareneingang wird per Gegenbuchung storniert
    (Recht `inventory.reverse`), offene Einräumaufgaben und ein noch nicht gedruckter Etikettenauftrag werden geschlossen.
 
-**Noch nicht enthalten:** Abgleich mit Bestellung und Rechnung (Phase 4; die Bestellnummer wird schon gespeichert),
-Umrechnung von Einkaufsgebinden, Upload des Lieferscheins (wartet auf E7).
+**Noch nicht enthalten:** Rechnungsprüfung, Scannen von Einkaufsgebinden (Palette) mit automatischer Umrechnung im
+Wareneingang (die Bestellung selbst rechnet um), Upload des Lieferscheins (wartet auf E7).
 
 ## Inventur
 

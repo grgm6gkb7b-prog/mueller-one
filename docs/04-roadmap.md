@@ -7,10 +7,10 @@ Dokumentation vorliegen.
 | Phase | Inhalt | Status |
 | --- | --- | --- |
 | 0 | Architektur, Anforderungen, Datenmodell, Projektstruktur, Sicherheitskonzept, Entwicklungsumgebung | ✅ abgeschlossen (dieser Stand) |
-| 1 | Authentifizierung, Benutzerrechte, Artikelstamm, Lieferanten, Standortstruktur, Artikelsuche, Import | 🟡 teilweise (Artikelstamm, Suche, Import, Rechte, Anmeldung fertig) |
+| 1 | Authentifizierung, Benutzerrechte, Artikelstamm, Lieferanten, Standortstruktur, Artikelsuche, Import | 🟡 teilweise (Artikelstamm, Suche, Import, Rechte, Anmeldung, Lieferantenstamm fertig; Benutzerpflege und MFA offen) |
 | 2 | Preismanagement, Kalkulation, Preishistorie, Label Studio, Freigabeprozesse | ✅ abgeschlossen (Kasse nur Test-CSV) |
-| 3 | Bestandsbuchungen, Warenbewegungen, Reservierungen, Wareneingang, Inventur | ✅ abgeschlossen (Bestellabgleich folgt mit Phase 4) |
-| 4 | Einkauf, Bestellwesen, Disposition, Lieferantenprozesse | ⏳ |
+| 3 | Bestandsbuchungen, Warenbewegungen, Reservierungen, Wareneingang, Inventur | ✅ abgeschlossen (Lieferschein-Upload wartet auf E7) |
+| 4 | Einkauf, Bestellwesen, Disposition, Lieferantenprozesse | ✅ abgeschlossen (ohne Konditionsstaffeln, Rechnungsprüfung und elektronischen Versand) |
 | 5 | Sortiment, Kundenaufträge, Retouren, Flächenmanagement | ⏳ |
 | 6 | Schnittstellen, Business Intelligence, Prozessautomatisierung, KI | ⏳ |
 | 7 | Migration, Sicherheits- und Lasttests, Parallelbetrieb, produktive Freigabe | ⏳ |
@@ -52,14 +52,25 @@ Details: [13-preismanagement.md](13-preismanagement.md)
 - [x] Wareneingang mit Teil-/Über-/Unter-/Falschlieferung und Beschädigung, Preisschilder und Einräumaufgaben automatisch
 - [x] Inventur mit Stichtag, Blindzählung, Nachzählung, Buchungssperre und Vier-Augen-Prinzip ab Schwellenwert
 - [x] Reservierungen mit Ablaufdatum
-- [ ] Abgleich Wareneingang ↔ Bestellung ↔ Rechnung (folgt mit dem Bestellwesen, Phase 4; Bestellnummer wird schon erfasst)
+- [x] Abgleich Wareneingang ↔ Bestellung (Phase 4); Rechnungsprüfung offen (siehe Phase 4)
 - [ ] Lieferschein-Foto/-PDF hochladen (wartet auf E7, Dokumentenablage)
-- [ ] Offene Bestellmenge / Zulauf (folgt mit Phase 4)
+- [x] Offene Bestellmenge / Zulauf (Phase 4)
 
 Details: [14-bestand-wareneingang-inventur.md](14-bestand-wareneingang-inventur.md)
 
 ### Phase 4 – Einkauf und Disposition
-- [ ] Bestellworkflow mit Freigabe, Bestellvorschlag nach Bestellpunktverfahren, Rundung auf VE/MOQ
+- [x] Lieferantenstamm (Supplier Center) mit Konditionen, Lieferzeit, Deaktivierung und Änderungshistorie
+- [x] Bestellworkflow mit Statusprüfung in der Datenbank, Vier-Augen-Freigabe ab Wertgrenze (auch per CHECK-Constraint)
+- [x] Bestellvorschlag nach Bestellpunktverfahren mit Zulauf, Absatz und Lieferzeit; Rundung auf VE/MOQ; Übernahme je Lieferant
+- [x] Bestellung in Einkaufseinheiten mit Umrechnung, Netto-EK aus Konditionen, Bestellschein als PDF
+- [x] Wareneingang gegen Bestellung: offene Mengen als Soll, Teillieferungen und Rückstände, Storno nimmt Menge zurück
+- [x] Zulauf je Artikel in der Bestandsansicht
+- [ ] Konditionsstaffeln, Boni, befristete EK (B-SUP-03)
+- [ ] Rechnungsprüfung (Bestellung ↔ Wareneingang ↔ Rechnung)
+- [ ] Elektronischer Versand (E-Mail, EDI ORDERS) – Phase 6
+- [ ] Lieferantenbewertung (B-SUP-04)
+
+Details: [15-einkauf-bestellwesen.md](15-einkauf-bestellwesen.md)
 
 ### Phase 5 – Sortiment und Kunden
 - [ ] ABC/XYZ aus Absatzdaten, Kundenaufträge mit Reservierung, Retouren

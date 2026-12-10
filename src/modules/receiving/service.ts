@@ -12,13 +12,15 @@ import { checkQuantity, receiptDeviation } from "@/modules/inventory/quantity";
 import { findProductByCode, type ScannedProduct } from "@/modules/inventory/service";
 import { loadInventorySettings } from "@/modules/inventory/settings";
 import { receiptCancelSchema, receiptCreateSchema, receiptItemUpdateSchema, receiptScanSchema, receiptUpdateSchema } from "@/modules/inventory/schema";
+import { applyReceiptToOrderTx, orderForReceipt } from "@/modules/purchasing/orders";
 
 /**
  * Digitaler Wareneingang: Lieferschein erfassen, Ware scannen, Mengen und Differenzen prüfen, buchen.
  * Beim Buchen entstehen in einer Transaktion: Bestandsbuchung (idempotent über "GR:<id>"),
  * Differenzprotokoll, Einräumaufträge und – je nach Einstellung – ein Preisschild-Druckauftrag.
- * Der Abgleich mit Bestellungen folgt mit dem Bestellwesen (Phase 4); bis dahin dient die
- * Lieferscheinmenge als Sollmenge.
+ * Mit Bestellbezug (Phase 4) kommen Positionen und Sollmengen aus der offenen Bestellmenge; beim
+ * Buchen und beim Storno wird die gelieferte Menge in der Bestellung fortgeschrieben. Ohne
+ * Bestellbezug dient die Lieferscheinmenge als Sollmenge.
  */
 
 export type DifferenceKind = keyof typeof DIFFERENCE_KIND_LABELS;
@@ -41,6 +43,8 @@ export type ReceiptItemView = {
   rejected: boolean;
   scanCount: number;
   note: string | null;
+  /** Position gehört zu einer Bestellposition (Sollmenge = offene Bestellmenge) */
+  onOrder: boolean;
   deviation: { kind: "OVER" | "UNDER" | null; quantity: string };
 };
 
@@ -53,6 +57,7 @@ export type ReceiptView = {
   deliveryNoteNumber: string;
   deliveryNoteDate: string | null;
   purchaseOrderReference: string | null;
+  purchaseOrder: { id: string; number: string; status: string } | null;
   locationId: string;
   locationLabel: string;
   storeId: string;
@@ -75,6 +80,7 @@ export type ReceiptView = {
 
 const receiptInclude = {
   supplier: true,
+  purchaseOrder: true,
   location: { include: { warehouse: { include: { store: true } } } },
   items: { orderBy: { createdAt: "asc" }, include: { product: { include: { baseUnit: true, barcodes: { where: { isPrimary: true } } } }, location: true } },
   putawayTasks: { orderBy: { createdAt: "asc" }, include: { product: true, location: true } },
@@ -106,13 +112,18 @@ function itemView(i: ReceiptRow["items"][number]): ReceiptItemView {
     rejected: i.rejected,
     scanCount: i.scanCount,
     note: i.note,
+    onOrder: i.purchaseOrderItemId !== null,
     deviation: { kind: dev.kind, quantity: dev.quantity.toFixed(3) },
   };
 }
 
-/** Differenzprotokoll: Über-/Unterlieferung, Beschädigung, Falschlieferung, Zurückweisung */
-export function computeDifferences(items: ReceiptItemView[]): Difference[] {
+/**
+ * Differenzprotokoll: Über-/Unterlieferung, Beschädigung, Falschlieferung, Zurückweisung.
+ * basis "ORDER": Sollmenge ist die offene Bestellmenge; sonst die Menge laut Lieferschein.
+ */
+export function computeDifferences(items: ReceiptItemView[], basis: "ORDER" | "DELIVERY_NOTE" = "DELIVERY_NOTE"): Difference[] {
   const out: Difference[] = [];
+  const ref = basis === "ORDER" ? "bestellt" : "auf dem Lieferschein";
   for (const i of items) {
     const base = { productId: i.productId, articleNumber: i.articleNumber, name: i.name, expected: i.expectedQuantity, received: i.receivedQuantity, damaged: i.damagedQuantity };
     const total = new Decimal(i.receivedQuantity).plus(i.damagedQuantity);
@@ -120,9 +131,15 @@ export function computeDifferences(items: ReceiptItemView[]): Difference[] {
       out.push({ ...base, kind: "REJECTED", quantity: total.toFixed(3), message: `${fmt(total.toFixed(3))} ${i.unit} zurückgewiesen, nicht eingebucht${i.note ? ` (${i.note})` : ""}.` });
       continue;
     }
-    if (i.isUnexpected) out.push({ ...base, kind: "UNEXPECTED", quantity: total.toFixed(3), message: `Artikel ist nicht im Sortiment dieses Lieferanten bzw. stand nicht auf dem Lieferschein.` });
-    if (i.deviation.kind === "OVER") out.push({ ...base, kind: "OVER", quantity: i.deviation.quantity, message: `${fmt(i.deviation.quantity)} ${i.unit} mehr geliefert als auf dem Lieferschein (${fmt(i.expectedQuantity)}).` });
-    if (i.deviation.kind === "UNDER") out.push({ ...base, kind: "UNDER", quantity: i.deviation.quantity, message: `${fmt(i.deviation.quantity)} ${i.unit} weniger geliefert als auf dem Lieferschein (${fmt(i.expectedQuantity)}).` });
+    if (i.isUnexpected) {
+      const msg = basis === "ORDER" ? "Artikel steht nicht auf der Bestellung." : "Artikel ist nicht im Sortiment dieses Lieferanten bzw. stand nicht auf dem Lieferschein.";
+      out.push({ ...base, kind: "UNEXPECTED", quantity: total.toFixed(3), message: msg });
+    }
+    if (i.deviation.kind === "OVER") out.push({ ...base, kind: "OVER", quantity: i.deviation.quantity, message: `${fmt(i.deviation.quantity)} ${i.unit} mehr geliefert als ${ref} (${fmt(i.expectedQuantity)}).` });
+    if (i.deviation.kind === "UNDER") {
+      const rest = basis === "ORDER" && i.onOrder ? " Rest bleibt in der Bestellung offen." : "";
+      out.push({ ...base, kind: "UNDER", quantity: i.deviation.quantity, message: `${fmt(i.deviation.quantity)} ${i.unit} weniger geliefert als ${ref} (${fmt(i.expectedQuantity)}).${rest}` });
+    }
     if (new Decimal(i.damagedQuantity).gt(0)) out.push({ ...base, kind: "DAMAGED", quantity: i.damagedQuantity, message: `${fmt(i.damagedQuantity)} ${i.unit} beschädigt, als beschädigter Bestand eingebucht.` });
   }
   return out;
@@ -131,7 +148,7 @@ export function computeDifferences(items: ReceiptItemView[]): Difference[] {
 async function toView(r: ReceiptRow): Promise<ReceiptView> {
   const items = r.items.map(itemView);
   const job = r.labelJobId ? await db.labelPrintJob.findUnique({ where: { id: r.labelJobId }, include: { items: { select: { quantity: true } } } }) : null;
-  const differences = r.status === "DRAFT" ? computeDifferences(items) : (r.differences as unknown as Difference[]);
+  const differences = r.status === "DRAFT" ? computeDifferences(items, r.purchaseOrderId ? "ORDER" : "DELIVERY_NOTE") : (r.differences as unknown as Difference[]);
   const l = r.location;
   return {
     id: r.id,
@@ -142,6 +159,7 @@ async function toView(r: ReceiptRow): Promise<ReceiptView> {
     deliveryNoteNumber: r.deliveryNoteNumber,
     deliveryNoteDate: r.deliveryNoteDate?.toISOString().slice(0, 10) ?? null,
     purchaseOrderReference: r.purchaseOrderReference,
+    purchaseOrder: r.purchaseOrder ? { id: r.purchaseOrder.id, number: r.purchaseOrder.number, status: r.purchaseOrder.status } : null,
     locationId: r.locationId,
     locationLabel: `${l.warehouse.store.code} · ${l.warehouse.code} · ${l.code}`,
     storeId: l.warehouse.storeId,
@@ -236,6 +254,13 @@ export async function createReceipt(ctx: InventoryContext, input: unknown, clock
   let id: string;
   try {
     id = await db.$transaction(async (tx) => {
+      const order = v.purchaseOrderId ? await orderForReceipt(tx, ctx.organizationId, v.purchaseOrderId, v.supplierId) : null;
+      if (order) {
+        // Eine Bestellung wird immer nur in einem Wareneingang gleichzeitig erfasst (Sollmengen eindeutig)
+        await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${order.id}::uuid FOR UPDATE`;
+        const open = await tx.goodsReceipt.findFirst({ where: { purchaseOrderId: order.id, status: "DRAFT" } });
+        if (open) throw new ConflictError(`Zu dieser Bestellung ist bereits ein Wareneingang in Erfassung (${open.number}).`, { reason: "OPEN_RECEIPT", receiptId: open.id });
+      }
       const number = await nextDocumentNumber(tx, ctx.organizationId, "WE", now);
       const r = await tx.goodsReceipt.create({
         data: {
@@ -244,7 +269,8 @@ export async function createReceipt(ctx: InventoryContext, input: unknown, clock
           supplierId: v.supplierId,
           deliveryNoteNumber: v.deliveryNoteNumber,
           deliveryNoteDate: v.deliveryNoteDate ? new Date(`${v.deliveryNoteDate}T00:00:00.000Z`) : null,
-          purchaseOrderReference: v.purchaseOrderReference,
+          purchaseOrderReference: v.purchaseOrderReference ?? order?.number ?? null,
+          purchaseOrderId: order?.id ?? null,
           locationId: v.locationId,
           note: v.note,
           createdById: ctx.userId,
@@ -252,7 +278,26 @@ export async function createReceipt(ctx: InventoryContext, input: unknown, clock
           createdAt: now,
         },
       });
-      await tx.auditLog.create({ data: { organizationId: ctx.organizationId, entityType: "GoodsReceipt", entityId: r.id, action: "CREATE", changes: { number, supplierId: v.supplierId, deliveryNoteNumber: v.deliveryNoteNumber }, userId: ctx.userId, userName: ctx.userName } });
+      if (order) {
+        // Offene Bestellpositionen als Sollmengen übernehmen; Artikel mit Standardlagerplatz dort einbuchen
+        const open = order.items.filter((i) => i.quantity.gt(i.receivedQuantity));
+        const codes = [...new Set(open.map((i) => i.product.defaultLocation).filter((c): c is string => Boolean(c)))];
+        const locs = codes.length ? await tx.warehouseLocation.findMany({ where: { code: { in: codes }, isActive: true, warehouse: { store: { organizationId: ctx.organizationId } } }, orderBy: { createdAt: "asc" } }) : [];
+        if (open.length) {
+          await tx.goodsReceiptItem.createMany({
+            data: open.map((i) => ({
+              receiptId: r.id,
+              productId: i.productId,
+              purchaseOrderItemId: i.id,
+              locationId: locs.find((l) => l.code === i.product.defaultLocation)?.id ?? v.locationId,
+              expectedQuantity: i.quantity.minus(i.receivedQuantity).toFixed(3),
+              receivedQuantity: 0,
+              damagedQuantity: 0,
+            })),
+          });
+        }
+      }
+      await tx.auditLog.create({ data: { organizationId: ctx.organizationId, entityType: "GoodsReceipt", entityId: r.id, action: "CREATE", changes: { number, supplierId: v.supplierId, deliveryNoteNumber: v.deliveryNoteNumber, purchaseOrderId: order?.id ?? null }, userId: ctx.userId, userName: ctx.userName } });
       return r.id;
     });
   } catch (e) {
@@ -325,13 +370,15 @@ export async function scanReceiptItem(ctx: InventoryContext, id: string, input: 
     const match = await db.warehouseLocation.findFirst({ where: { code: product.defaultLocation, isActive: true, warehouse: { store: { organizationId: ctx.organizationId } } }, orderBy: { createdAt: "asc" } });
     if (match) locationId = match.id;
   }
-  const known = await db.supplierProduct.findFirst({ where: { supplierId: r.supplierId, productId: product.id } });
+  // Mit Bestellbezug: erwartet ist, was auf der Bestellung steht; sonst, was der Lieferant laut Stammdaten führt
+  const orderItem = r.purchaseOrderId ? await db.purchaseOrderItem.findFirst({ where: { orderId: r.purchaseOrderId, productId: product.id } }) : null;
+  const known = r.purchaseOrderId ? orderItem : await db.supplierProduct.findFirst({ where: { supplierId: r.supplierId, productId: product.id } });
   const received = v.damaged ? "0" : v.quantity;
   const damaged = v.damaged ? v.quantity : "0";
   // Atomar hochzählen: gleichzeitige Scans desselben Artikels gehen nicht verloren
   await db.$executeRaw`
-    INSERT INTO goods_receipt_items (id, receipt_id, product_id, location_id, received_quantity, damaged_quantity, is_unexpected, scan_count, created_at, updated_at)
-    VALUES (gen_random_uuid(), ${r.id}::uuid, ${product.id}::uuid, ${locationId}::uuid, ${received}::numeric, ${damaged}::numeric, ${!known}, 1, now(), now())
+    INSERT INTO goods_receipt_items (id, receipt_id, product_id, location_id, purchase_order_item_id, received_quantity, damaged_quantity, is_unexpected, scan_count, created_at, updated_at)
+    VALUES (gen_random_uuid(), ${r.id}::uuid, ${product.id}::uuid, ${locationId}::uuid, ${orderItem?.id ?? null}::uuid, ${received}::numeric, ${damaged}::numeric, ${!known}, 1, now(), now())
     ON CONFLICT (receipt_id, product_id) DO UPDATE SET
       received_quantity = goods_receipt_items.received_quantity + EXCLUDED.received_quantity,
       damaged_quantity = goods_receipt_items.damaged_quantity + EXCLUDED.damaged_quantity,
@@ -344,7 +391,7 @@ export async function scanReceiptItem(ctx: InventoryContext, id: string, input: 
     item,
     product,
     created: !existing,
-    message: `${product.articleNumber} ${product.name}: ${v.damaged ? "beschädigt " : ""}+${fmt(v.quantity)} → ${total} ${product.unit}${item.isUnexpected ? " (nicht im Sortiment des Lieferanten)" : ""}`,
+    message: `${product.articleNumber} ${product.name}: ${v.damaged ? "beschädigt " : ""}+${fmt(v.quantity)} → ${total} ${product.unit}${item.isUnexpected ? (r.purchaseOrderId ? " (nicht bestellt)" : " (nicht im Sortiment des Lieferanten)") : ""}`,
   };
 }
 
@@ -374,6 +421,14 @@ export async function removeReceiptItem(ctx: InventoryContext, id: string, itemI
 }
 
 export type PostReceiptResult = ReceiptView & { replayed: boolean; warnings: StockIssue[] };
+
+/** Gelieferte Mengen je Bestellposition (einwandfrei + beschädigt, ohne Zurückweisungen) */
+function orderLines(items: ReceiptRow["items"]): { purchaseOrderItemId: string; quantity: string }[] {
+  return items
+    .filter((i) => i.purchaseOrderItemId && !i.rejected)
+    .map((i) => ({ purchaseOrderItemId: i.purchaseOrderItemId!, quantity: i.receivedQuantity.plus(i.damagedQuantity).toFixed(3) }))
+    .filter((l) => Number(l.quantity) > 0);
+}
 
 /**
  * Bucht den Wareneingang. Wiederholte oder gleichzeitige Aufrufe buchen genau einmal: der
@@ -425,7 +480,7 @@ export async function postReceipt(ctx: InventoryContext, id: string, clock: Cloc
     }
     const labels = await enqueueReceiptLabels(tx, { organizationId: ctx.organizationId, receiptId: id, receiptNumber: r.number, storeId: r.location.warehouse.storeId, productIds: labelIds, actor, now });
 
-    const differences = computeDifferences(items);
+    const differences = computeDifferences(items, r.purchaseOrderId ? "ORDER" : "DELIVERY_NOTE");
     for (const pid of labels.withoutPrice) {
       const i = items.find((x) => x.productId === pid)!;
       differences.push({ productId: pid, articleNumber: i.articleNumber, name: i.name, kind: "NO_LABEL", expected: i.expectedQuantity, received: i.receivedQuantity, damaged: i.damagedQuantity, quantity: "0.000", message: "Kein gültiger Verkaufspreis – kein Preisschild erzeugt. Bitte Preis anlegen." });
@@ -439,6 +494,10 @@ export async function postReceipt(ctx: InventoryContext, id: string, clock: Cloc
       where: { id },
       data: { status: "POSTED", postingId: posting.postingId, postedAt: now, postedByName: ctx.userName, differences: differences as unknown as Prisma.InputJsonValue, labelJobId: labels.jobId },
     });
+    // Gelieferte Mengen in der Bestellung fortschreiben (Status: teilweise bzw. vollständig geliefert)
+    if (r.purchaseOrderId) {
+      await applyReceiptToOrderTx(tx, { organizationId: ctx.organizationId, orderId: r.purchaseOrderId, receiptNumber: r.number, lines: orderLines(r.items), sign: 1, actor });
+    }
     await tx.auditLog.create({
       data: {
         organizationId: ctx.organizationId,
@@ -492,6 +551,9 @@ export async function cancelReceipt(ctx: InventoryContext, id: string, input: un
       now,
     });
     await tx.putawayTask.updateMany({ where: { receiptId: id, status: "OPEN" }, data: { status: "DONE", doneAt: now, doneByName: `Storniert (${ctx.userName})` } });
+    if (r.purchaseOrderId) {
+      await applyReceiptToOrderTx(tx, { organizationId: ctx.organizationId, orderId: r.purchaseOrderId, receiptNumber: r.number, lines: orderLines(r.items), sign: -1, actor: actorOf(ctx) });
+    }
     if (r.labelJobId) await tx.labelPrintJob.updateMany({ where: { id: r.labelJobId, status: "OPEN" }, data: { status: "CANCELLED", cancelledAt: now, cancelledByName: ctx.userName } });
     await tx.goodsReceipt.update({ where: { id }, data: { status: "CANCELLED", reversalPostingId: rev.postingId, cancelledAt: now, cancelledByName: ctx.userName, cancelReason: v.reason } });
     await tx.auditLog.create({ data: { organizationId: ctx.organizationId, entityType: "GoodsReceipt", entityId: id, action: "REVERSE", changes: { reason: v.reason, reversalPostingId: rev.postingId }, userId: ctx.userId, userName: ctx.userName } });

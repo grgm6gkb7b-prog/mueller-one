@@ -54,8 +54,22 @@ Dienste: `db` (PostgreSQL), `migrate` (einmalig `prisma migrate deploy`), `app` 
 
 - **Unit-Tests** (`src/**/*.test.ts`): GTIN-Prüfziffern, Validierungsschemas, Qualitätsbewertung, Rechte-Matrix, Importzuordnung und -parser, Änderungsdiff.
 - **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes; ab Phase 2 zusätzlich Kalkulation, zeitgesteuerte Preise mit fester Uhr, Vier-Augen-Prinzip (auch per Datenbank-Constraint), idempotente Kassenübergabe, Druckaufträge und Etiketten-PDF.
-- **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute).
+- **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute).
 - Die Test-Setups brechen ab, wenn der Datenbankname nicht „test“ enthält, damit keine Entwicklungsdaten gelöscht werden.
+
+## Tatsächliche Ergebnisse Phase 4 (Stand 10.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESLint | ohne Befund |
+| TypeScript | ohne Fehler |
+| `next build` | erfolgreich |
+| Unit-Tests | 112 bestanden, neu: Bestellpunktverfahren, Rundung auf Mindestmenge/VE/Nachkommastellen, Positionshinweise, Trennung Bestellung/Freigabe in der Rechte-Matrix |
+| Integrationstests | 96 bestanden (PostgreSQL 16), neu: Lieferantenpflege mit Versionsprüfung und Deaktivierungssperre, Bestellworkflow mit automatischer und Vier-Augen-Freigabe (auch per Datenbank-Constraint), Statusprüfung per Trigger, Einkaufseinheiten, Bestellvorschlag mit Zulauf und Absatz, Schutz gegen doppelte Übernahme, Wareneingang gegen Bestellung mit Teillieferung und Storno |
+| E2E (Playwright, Chrome, inkl. axe) | 20 bestanden (Desktop und Tablet), neu: Bestellvorschlag und Lieferanten, Bestellung anlegen und übermitteln, Freigabe durch die Marktleitung, Teillieferung gegen die Bestellung buchen |
+| Migrationen | `prisma migrate deploy` auf leerer Datenbank erfolgreich, Demodaten zweimal hintereinander eingespielt (idempotent) |
+
+**Nicht geprüft in Phase 4:** Lasttest des Bestellvorschlags mit großem Sortiment (berechnet derzeit alle aktiven Artikel bei jedem Aufruf), Druckbild des Bestellscheins auf echten Druckern, Safari/Firefox.
 
 ## Tatsächliche Ergebnisse Phase 3 (Stand 08.12.2026)
 

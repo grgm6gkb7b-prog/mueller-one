@@ -21,6 +21,8 @@ import { ensureDefaultTemplate } from "../src/modules/labels/service";
 import { createManualPosting } from "../src/modules/inventory/service";
 import { createReservation } from "../src/modules/inventory/reservations";
 import { createReceipt, scanReceiptItem } from "../src/modules/receiving/service";
+import { addOrderItem, confirmOrder, createOrder, markOrdered, submitOrder } from "../src/modules/purchasing/orders";
+import { buildSuggestions, createOrdersFromSuggestion } from "../src/modules/purchasing/suggestions";
 
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "Demo-Passwort-2026!";
 
@@ -117,11 +119,13 @@ async function main() {
     const added = await ensureDemoUsers(existing.id);
     const priced = await seedPricing(existing.id);
     const stocked = await seedInventory(existing.id);
+    const ordered = await seedPurchasing(existing.id);
     console.log(
       `Demo-Mandant „${existing.name}“ ist bereits vorhanden – Artikel bleiben unverändert, Rollen abgeglichen` +
         (added ? `, ${added} Benutzer ergänzt` : "") +
         (priced ? `, Demopreise für ${priced} Artikel angelegt` : "") +
         (stocked ? `, Anfangsbestände für ${stocked} Artikel gebucht` : "") +
+        (ordered ? `, ${ordered} Demobestellungen angelegt` : "") +
         ".",
     );
     return;
@@ -237,7 +241,8 @@ async function main() {
 
   const priced = await seedPricing(orgId);
   const stocked = await seedInventory(orgId);
-  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel.`);
+  const ordered = await seedPurchasing(orgId);
+  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen.`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
 
@@ -358,6 +363,94 @@ async function seedInventory(orgId: string): Promise<number> {
     const receipt = await createReceipt(ctx, { supplierId: supplier.id, deliveryNoteNumber: "LS-DEMO-4711", deliveryNoteDate: null, purchaseOrderReference: "B-DEMO-0815", locationId: locId("A-01-03"), note: "Demodaten" });
     for (const [nr, qty, damaged] of [["100010", "12", false], ["100020", "24", false], ["100011", "1", true]] as const) {
       await scanReceiptItem(ctx, receipt.id, { code: nr, quantity: qty, damaged });
+    }
+  }
+  return n;
+}
+
+const SUPPLIER_CONDITIONS: Record<string, { contactPerson: string; orderEmail: string; customerNumber: string; minOrderValue: string; freeFreightFrom: string; leadTimeDays: number; paymentTerms: string }> = {
+  L1001: { contactPerson: "Frau Beispiel", orderEmail: "bestellung@werkzeug-nord.example", customerNumber: "K-20417", minOrderValue: "150.00", freeFreightFrom: "500.00", leadTimeDays: 5, paymentTerms: "30 Tage netto, 14 Tage 2 % Skonto" },
+  L1002: { contactPerson: "Herr Muster", orderEmail: "auftrag@sanitaer-sued.example", customerNumber: "4711-08", minOrderValue: "100.00", freeFreightFrom: "400.00", leadTimeDays: 7, paymentTerms: "30 Tage netto" },
+  L1003: { contactPerson: "Frau Probe", orderEmail: "order@elektro-west.example", customerNumber: "EW-1203", minOrderValue: "75.00", freeFreightFrom: "300.00", leadTimeDays: 4, paymentTerms: "14 Tage netto" },
+  L1004: { contactPerson: "Herr Test", orderEmail: "bestellung@garten-ost.example", customerNumber: "GO-55", minOrderValue: "250.00", freeFreightFrom: "750.00", leadTimeDays: 10, paymentTerms: "Valuta 60 Tage" },
+  L1005: { contactPerson: "Frau Demo", orderEmail: "dispo@baustoff-mitte.example", customerNumber: "BM-9001", minOrderValue: "300.00", freeFreightFrom: "1000.00", leadTimeDays: 3, paymentTerms: "30 Tage netto, 10 Tage 3 % Skonto" },
+};
+
+/**
+ * DEMODATEN Einkauf: Lieferantenkonditionen, Mindestbestellmengen, etwas Absatz für den
+ * Tagesbedarf und drei Bestellungen (in Lieferung mit Auftragsbestätigung, wartet auf Freigabe
+ * durch die Marktleitung, Entwurf aus dem Bestellvorschlag). Läuft nur ohne vorhandene Bestellungen.
+ */
+async function seedPurchasing(orgId: string): Promise<number> {
+  if (await db.purchaseOrder.count({ where: { organizationId: orgId } })) return 0;
+  const users = await db.user.findMany({ where: { organizationId: orgId }, include: { roles: { include: { role: true } } } });
+  const buyer = users.find((u) => u.roles.some((r) => r.role.key === "EINKAUF")) ?? users[0];
+  const ctx: ServiceContext = { userId: buyer.id, userName: buyer.name, organizationId: orgId, permissions: new Set(ALL_PERMISSIONS) };
+
+  const suppliers = await db.supplier.findMany({ where: { organizationId: orgId } });
+  const sup = (nr: string) => suppliers.find((s) => s.supplierNumber === nr);
+  for (const s of suppliers) {
+    const c = SUPPLIER_CONDITIONS[s.supplierNumber];
+    if (c && s.leadTimeDays === null) await db.supplier.update({ where: { id: s.id }, data: { ...c, version: { increment: 1 } } });
+  }
+  const products = await db.product.findMany({ where: { organizationId: orgId }, include: { supplierProducts: true } });
+  const find = (nr: string) => products.find((p) => p.articleNumber === nr);
+  for (const [nr, moq] of [["500001", "40"], ["300010", "100"], ["400010", "20"]] as const) {
+    const link = find(nr)?.supplierProducts.find((sp) => sp.isPreferred);
+    if (link && link.minOrderQuantity === null) await db.supplierProduct.update({ where: { id: link.id }, data: { minOrderQuantity: moq } });
+  }
+
+  // Etwas Absatz der A-Artikel, damit der Bestellvorschlag einen Tagesbedarf zeigt
+  const balances = await db.stockBalance.findMany({ where: { organizationId: orgId, bucket: "UNRESTRICTED", quantity: { gt: 0 } } });
+  for (const nr of ["100010", "100020", "300010", "400010", "500001"]) {
+    const p = find(nr);
+    const b = p && balances.find((x) => x.productId === p.id);
+    if (!p || !b) continue;
+    const qty = Math.floor(Number(b.quantity) * 0.3);
+    if (qty < 1) continue;
+    await createManualPosting(ctx, { type: "SALE", idempotencyKey: `seed-sale-${p.id}`, productId: p.id, locationId: b.locationId, quantity: String(qty), reason: "Verkauf (Demodaten)" });
+  }
+
+  let n = 0;
+  const location = await db.warehouseLocation.findFirst({ where: { warehouse: { store: { organizationId: orgId } }, code: "WE-01" } })
+    ?? (await db.warehouseLocation.findFirst({ where: { warehouse: { store: { organizationId: orgId } }, isActive: true }, orderBy: { createdAt: "asc" } }));
+  if (!location) return 0;
+  const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
+
+  // 1) Elektro: aus dem Bestellvorschlag, unter der Freigabeschwelle → automatisch freigegeben, übermittelt, bestätigt
+  const elektro = sup("L1003");
+  if (elektro) {
+    const s = await buildSuggestions(ctx, { supplierId: elektro.id });
+    const lines = s.groups.flatMap((g) => g.lines.map((l) => ({ productId: l.productId, supplierId: elektro.id, quantity: l.quantity })));
+    if (lines.length) {
+      const [created] = await createOrdersFromSuggestion(ctx, { lines, deliveryLocationId: location.id });
+      const submitted = await submitOrder(ctx, created.id);
+      if (submitted.status === "APPROVED") {
+        await markOrdered(ctx, created.id);
+        await confirmOrder(ctx, created.id, { confirmationNumber: "AB-DEMO-2207", confirmedDeliveryDate: inDays(3) });
+      }
+      n++;
+    }
+  }
+  // 2) Baustoffe: Holzbestellung über der Freigabeschwelle → wartet auf die Marktleitung
+  const bau = sup("L1005");
+  const osb = find("500010");
+  const kvh = find("500011");
+  if (bau && osb && kvh) {
+    const order = await createOrder(ctx, { supplierId: bau.id, deliveryLocationId: location.id, expectedDeliveryDate: inDays(7), note: "Bitte mit Ladekran anliefern (Demodaten)" });
+    await addOrderItem(ctx, order.id, { productId: osb.id, orderQuantity: "100", orderUnitId: null, unitPrice: null, note: null });
+    await addOrderItem(ctx, order.id, { productId: kvh.id, orderQuantity: "60", orderUnitId: null, unitPrice: null, note: null });
+    await submitOrder(ctx, order.id);
+    n++;
+  }
+  // 3) Garten: Entwurf aus dem Bestellvorschlag zur weiteren Bearbeitung
+  const garten = sup("L1004");
+  if (garten) {
+    const s = await buildSuggestions(ctx, { supplierId: garten.id });
+    const lines = s.groups.flatMap((g) => g.lines.slice(0, 2).map((l) => ({ productId: l.productId, supplierId: garten.id, quantity: l.quantity })));
+    if (lines.length) {
+      await createOrdersFromSuggestion(ctx, { lines, deliveryLocationId: location.id });
+      n++;
     }
   }
   return n;

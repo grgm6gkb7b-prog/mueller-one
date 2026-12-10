@@ -11,7 +11,7 @@
   Datensätze anderer Organisationen liefern „nicht gefunden“ (keine Informationspreisgabe, getestet).
 - **Minimalprinzip:** Lesende Rollen (Lager, Verkauf) erhalten nur `product.read`.
 
-## Rechte (Stand Phase 1)
+## Rechte (Stand Phase 4)
 
 | Recht | Beschreibung |
 | --- | --- |
@@ -23,6 +23,11 @@
 | `product.export` | Artikellisten exportieren |
 | `product.history` | Änderungshistorie einsehen |
 | `supplier.read` | Lieferanten anzeigen |
+| `supplier.manage` | Lieferanten anlegen, ändern, deaktivieren |
+| `purchase.read` | Bestellungen, Bestellvorschlag und Zulauf einsehen |
+| `purchase.order` | Bestellungen anlegen, ändern, absenden, als übermittelt kennzeichnen, stornieren |
+| `purchase.approve` | Bestellungen ab der Freigabeschwelle freigeben oder ablehnen (Vier-Augen-Prinzip) |
+| `purchase.settings` | Einkaufsregeln (Freigabeschwelle, Absatzzeitraum) ändern |
 | `price.read` | Preise, Kalkulation und Preishistorie einsehen |
 | `price.manage` | Preisänderungen beantragen, Kalkulation pflegen |
 | `price.approve` | Preisänderungen freigeben oder ablehnen (Vier-Augen-Prinzip) |
@@ -51,6 +56,11 @@
 | product.export | ✓ | ✓ | ✓ | ✓ | – | – |
 | product.history | ✓ | ✓ | ✓ | ✓ | – | – |
 | supplier.read | ✓ | ✓ | ✓ | ✓ | – | – |
+| supplier.manage | ✓ | ✓ | ✓ | ✓ | – | – |
+| purchase.read | ✓ | ✓ | – | ✓ | ✓ | – |
+| purchase.order | ✓ | ✓ | – | ✓ | – | – |
+| purchase.approve | ✓ | ✓ | – | – | – | – |
+| purchase.settings | ✓ | ✓ | – | – | – | – |
 | price.read | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | price.manage | ✓ | ✓ | – | ✓ | – | – |
 | price.approve | ✓ | ✓ | – | – | – | – |
@@ -67,7 +77,7 @@
 | stocktaking.count | ✓ | ✓ | – | – | ✓ | – |
 | stocktaking.manage | ✓ | ✓ | – | – | – | – |
 
-Vier-Augen-Prinzip für Preise: Antragsteller ≠ Freigebender wird im Dienst und per CHECK-Constraint in der Datenbank erzwungen (siehe [13-preismanagement.md](13-preismanagement.md)).
+Vier-Augen-Prinzip für Preise: Antragsteller ≠ Freigebender wird im Dienst und per CHECK-Constraint in der Datenbank erzwungen (siehe [13-preismanagement.md](13-preismanagement.md)). Für Bestellungen gilt dasselbe ab der Freigabeschwelle (`purchase_orders_four_eyes`, siehe [15-einkauf-bestellwesen.md](15-einkauf-bestellwesen.md)); die Rolle Einkauf kann bestellen, aber nicht freigeben.
 
 Quelle der Wahrheit ist `src/server/authz/permissions.ts`; der Seed gleicht Tabellen `permissions`, `roles` und
 `role_permissions` daraus ab. Die Seite *Administration* zeigt die tatsächlich in der Datenbank hinterlegte Matrix.
@@ -78,6 +88,6 @@ Quelle der Wahrheit ist `src/server/authz/permissions.ts`; der Seed gleicht Tabe
 | --- | --- |
 | MFA | TOTP über das Better-Auth-Plugin `twoFactor`, Pflicht für Administration und Marktleitung (Entscheidung E9) |
 | Standortbezogene Rechte | `user_roles` um `store_id` erweitern (Rolle gilt nur für einen Markt) |
-| Vier-Augen-Prinzip | Für Preise (Phase 2) und Inventurdifferenzen ab Schwellenwert (Phase 3) umgesetzt. Weitere kritische Änderungen (Auslistung, Inventurdifferenzen) werden beantragt und von einer zweiten Person mit Freigaberecht bestätigt; Antragsteller ≠ Freigebender wird serverseitig erzwungen |
+| Vier-Augen-Prinzip | Für Preise (Phase 2), Inventurdifferenzen ab Schwellenwert (Phase 3) und Bestellungen ab Wertgrenze (Phase 4) umgesetzt. Weitere kritische Änderungen (Auslistung, Inventurdifferenzen) werden beantragt und von einer zweiten Person mit Freigaberecht bestätigt; Antragsteller ≠ Freigebender wird serverseitig erzwungen |
 | Benutzerverwaltung | Anlegen, Sperren, Rollen zuweisen in der Oberfläche; jede Änderung im Audit Log |
 | Rechte je Phase | z. B. `price.update`, `price.approve`, `stock.post`, `stock.correct`, `inventory.approve`, `purchase.approve` |

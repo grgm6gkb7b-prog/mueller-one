@@ -14,6 +14,7 @@ export const PERMISSIONS = {
   "product.export": { module: "products", description: "Artikellisten exportieren" },
   "product.history": { module: "products", description: "Änderungshistorie von Artikeln einsehen" },
   "supplier.read": { module: "suppliers", description: "Lieferanten anzeigen" },
+  "supplier.manage": { module: "suppliers", description: "Lieferanten anlegen und pflegen (Kontakt, Konditionen, Lieferzeiten)" },
   "price.read": { module: "pricing", description: "Preise, Kalkulation und Preishistorie einsehen" },
   "price.manage": { module: "pricing", description: "Preisänderungen beantragen, Kalkulation und Einkaufskonditionen pflegen" },
   "price.approve": { module: "pricing", description: "Preisänderungen freigeben oder ablehnen (Vier-Augen-Prinzip)" },
@@ -28,6 +29,10 @@ export const PERMISSIONS = {
   "receiving.process": { module: "receiving", description: "Wareneingänge erfassen, scannen und buchen" },
   "stocktaking.count": { module: "stocktaking", description: "Inventur zählen (Blindzählung)" },
   "stocktaking.manage": { module: "stocktaking", description: "Inventuren anlegen, auswerten, Nachzählung anfordern und Differenzen buchen" },
+  "purchase.read": { module: "purchasing", description: "Bestellungen, Ware im Zulauf und Bestellvorschläge einsehen" },
+  "purchase.order": { module: "purchasing", description: "Bestellungen anlegen, bearbeiten, übermitteln und abschließen" },
+  "purchase.approve": { module: "purchasing", description: "Bestellungen über der Freigabeschwelle freigeben oder ablehnen (Vier-Augen-Prinzip)" },
+  "purchase.settings": { module: "purchasing", description: "Einkaufsregeln verwalten (Freigabeschwelle, Bedarfszeitraum)" },
   "admin.users": { module: "administration", description: "Benutzer und Rollen einsehen" },
 } as const;
 
@@ -77,6 +82,11 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       "receiving.process",
       "stocktaking.count",
       "stocktaking.manage",
+      "supplier.manage",
+      "purchase.read",
+      "purchase.order",
+      "purchase.approve",
+      "purchase.settings",
     ],
   },
   {
@@ -91,6 +101,7 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       "product.export",
       "product.history",
       "supplier.read",
+      "supplier.manage",
       "price.read",
       "label.print",
       "label.design",
@@ -100,14 +111,14 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
   {
     key: "EINKAUF",
     name: "Einkauf",
-    description: "Sieht Artikel und Lieferanten, pflegt Einkaufsdaten und kalkuliert Preise",
-    permissions: ["product.read", "product.update", "product.export", "product.history", "supplier.read", "price.read", "price.manage", "inventory.read", "receiving.process"],
+    description: "Pflegt Lieferanten und Einkaufsdaten, bestellt, kalkuliert Preise",
+    permissions: ["product.read", "product.update", "product.export", "product.history", "supplier.read", "supplier.manage", "price.read", "price.manage", "inventory.read", "receiving.process", "purchase.read", "purchase.order"],
   },
   {
     key: "LAGER",
     name: "Lager / Wareneingang",
     description: "Bucht Wareneingänge und Lagerbewegungen, zählt Inventuren, druckt Preisschilder",
-    permissions: ["product.read", "price.read", "label.print", "inventory.read", "inventory.post", "inventory.reserve", "receiving.process", "stocktaking.count"],
+    permissions: ["product.read", "price.read", "label.print", "inventory.read", "inventory.post", "inventory.reserve", "receiving.process", "stocktaking.count", "purchase.read"],
   },
   {
     key: "VERKAUF",

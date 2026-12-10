@@ -35,6 +35,7 @@ export default async function ProductStockPage({ params }: { params: Promise<{ p
     throw e;
   });
   const canReverse = hasPermission(ctx, "inventory.reverse");
+  const canSeeOrders = hasPermission(ctx, "purchase.read");
   const u = s.product.unit;
   const tiles: [string, string][] = [["Buchbestand", s.totals.book], ...BUCKETS.map((b) => [BUCKET_LABELS[b], s.totals[b]] as [string, string])];
 
@@ -85,7 +86,20 @@ export default async function ProductStockPage({ params }: { params: Promise<{ p
             <p className="flex justify-between"><span className="text-muted-foreground">Mindestbestand</span>{s.product.minStock ? <Qty value={s.product.minStock} unit={u} /> : "–"}</p>
             <p className="flex justify-between"><span className="text-muted-foreground">Sicherheitsbestand</span>{s.product.safetyStock ? <Qty value={s.product.safetyStock} unit={u} /> : "–"}</p>
             <p className="flex justify-between"><span className="text-muted-foreground">Zielbestand</span>{s.product.targetStock ? <Qty value={s.product.targetStock} unit={u} /> : "–"}</p>
-            <p className="flex justify-between"><span className="text-muted-foreground">Offene Bestellmenge / Zulauf</span><span className="text-muted-foreground">ab Phase 4</span></p>
+            <div className="flex justify-between gap-2">
+              <span className="text-muted-foreground">Offene Bestellmenge / Zulauf</span>
+              {s.incoming ? (
+                <span className="text-right">
+                  <Qty value={s.incoming.quantity} unit={u} />
+                  {s.incoming.nextDate && <span className="block text-xs text-muted-foreground">nächste Lieferung {new Date(s.incoming.nextDate).toLocaleDateString("de-DE")}</span>}
+                  {s.incoming.orders.map((o) => (
+                    <span key={o.id} className="block text-xs">
+                      {canSeeOrders ? <Link className="font-mono hover:underline" href={`/purchasing/${o.id}`}>{o.number}</Link> : <span className="font-mono">{o.number}</span>}: <Qty value={o.open} />
+                    </span>
+                  ))}
+                </span>
+              ) : "–"}
+            </div>
             <p className="flex justify-between gap-2 border-t pt-2">
               <span className="text-muted-foreground">Zuletzt gezählt</span>
               {s.lastCount ? (

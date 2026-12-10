@@ -34,7 +34,7 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 | ID | User Story | Prio | Status |
 | --- | --- | :-: | :-: |
 | B-SUP-01 | Mehrere Lieferanten mit Lieferantenartikelnummer und Listen-EK je Artikel | M | ✅ |
-| B-SUP-02 | Lieferantenstamm anlegen und pflegen (Supplier Center) | M | ⏳ |
+| B-SUP-02 | Lieferantenstamm anlegen und pflegen (Supplier Center) | M | ✅ |
 | B-SUP-03 | Konditionen, Staffeln, Boni | M | ⏳ (Phase 4) |
 | B-SUP-04 | Lieferantenbewertung | C | ⏳ |
 
@@ -71,7 +71,10 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 | B-STK-* | Stock Movement Ledger, Bestände, Reservierungen | M | 3 |
 | B-GR-* | Wareneingang mit Scanner, Differenzen, Einräum- und Preisschildaufträge | M | 3 |
 | B-INV-* | Inventur (Stichtag, permanent, Blindzählung) | M | 3 |
-| B-PO-* | Bestellwesen, Disposition | M | 4 |
+| B-PO-* | Bestellwesen, Bestellvorschlag, Freigabe, Bestellschein, Wareneingang gegen Bestellung – **umgesetzt** | M | 4 |
+| B-PO-10 | Rechnungsprüfung Bestellung ↔ Wareneingang ↔ Rechnung | M | 4/6 |
+| B-PO-11 | Bestellschein per E-Mail versenden, EDI ORDERS/ORDRSP | S | 6 |
+| B-PO-12 | Lieferantenretoure aus Bestellung/Wareneingang | S | 5 |
 | B-CUS-* | Kunden, Aufträge, Retouren, Click & Collect | S | 5 |
 | B-BI-* | KPI-Katalog, Analysen, Drill-down | S | 6 |
 | B-INT-* | Kasse, EANCOM, DATANORM, BMEcat, DATEV | M | 6 |

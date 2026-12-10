@@ -88,9 +88,9 @@ test.describe("Artikelmanagement (vertikaler Durchstich)", () => {
 
   test("Geplante Module sind gekennzeichnet und ohne Scheinfunktionen", async ({ page }) => {
     await login(page);
-    await page.getByRole("link", { name: /Procurement/ }).click();
+    await page.getByRole("link", { name: /Customer Center/ }).click();
     await expect(page.getByText("Dieses Modul ist noch nicht verfügbar")).toBeVisible();
-    await expect(page.getByText(/Geplant · Phase 4/)).toBeVisible();
+    await expect(page.getByText(/Geplant · Phase 5/)).toBeVisible();
     await expect(page.locator("main").getByRole("button")).toHaveCount(0);
   });
 

@@ -21,8 +21,12 @@
 | A16 | Vorgabe bis zur Entscheidung E5: negativer **freier** Bestand ist erlaubt, erzeugt aber eine Warnung (Regel „Warnen“). Reservierter, gesperrter und beschädigter Bestand kann nie negativ werden. | Unter *Inventory Management → Lagerstruktur und Regeln* auf „Erlauben“ oder „Sperren“ umstellbar (protokolliert). Eine Regel je Warengruppe ist vorbereitet, aber nicht umgesetzt. |
 | A17 | Vorgabe bis zur Entscheidung E6 für Inventuren: Ab einem Differenzwert von 500 € (Summe der Beträge × Einstandspreis) muss eine andere Person buchen als die, die die Inventur angelegt hat. | Schwelle unter *Lagerstruktur und Regeln* änderbar. |
 | A18 | Beim Wareneingang entstehen Preisschilder standardmäßig nur für Artikel, die am Ziellagerplatz bisher keinen Bestand hatten („Nur neue Artikel“). | Umstellbar auf „Alle Artikel“ oder „Keine“. Artikel ohne gültigen Verkaufspreis erscheinen im Differenzprotokoll. |
-| A19 | Bis zum Bestellwesen (Phase 4) gilt die Lieferscheinmenge als Sollmenge für Über- und Unterlieferung. | Die Bestellnummer wird bereits mitgespeichert, damit der Abgleich später ohne Datenmigration möglich ist. |
+| A19 | Ohne Bestellbezug gilt die Lieferscheinmenge als Sollmenge für Über- und Unterlieferung; mit Bestellbezug (ab Phase 4) die offene Bestellmenge. | Wareneingänge ohne Bestellung bleiben möglich (z. B. Streckengeschäft, Nachlieferung). |
 | A20 | Mengen werden in der Basiseinheit mit höchstens drei Nachkommastellen geführt; Eingaben mit mehr Stellen als die Einheit erlaubt (z. B. 1,5 Stück) werden abgelehnt, nie gerundet. | Gebinde- und Verpackungsumrechnung beim Wareneingang folgt mit Phase 4. |
+| A21 | Vorgabe bis zur Entscheidung E12: Bestellungen ab 2.500 € netto brauchen eine Freigabe durch eine zweite Person (Marktleitung); darunter gibt das System beim Absenden automatisch frei. | Schwelle unter *Procurement → Einkaufsregeln* änderbar (0 = jede Bestellung), protokolliert. |
+| A22 | Der Tagesbedarf für den Bestellvorschlag ist der Durchschnitt der Verkaufsbuchungen der letzten 90 Tage. | Zeitraum (7–730 Tage) unter *Einkaufsregeln* änderbar. Saison- und Prognoseverfahren folgen mit Phase 6. |
+| A23 | Der Bestellvorschlag nutzt den Hauptlieferanten (sonst den ersten aktiven) und rundet auf Mindestbestellmenge und ganze Verpackungseinheiten auf, nie ab. | Mengen sind vor der Übernahme änderbar; Mindestbestellwert und Frachtfreigrenze werden nur als Hinweis angezeigt. |
+| A24 | Der Bestellschein wird als PDF erzeugt und vom Einkauf selbst versendet; danach wird die Bestellung manuell als übermittelt gekennzeichnet. | E-Mail-Versand und EDI (ORDERS/ORDRSP) folgen mit dem Integration Hub (Phase 6). |
 | A15 | Bis zur Entscheidung E1 werden Preisänderungen für die Kasse nur als CSV-Datei (Test-Adapter) bereitgestellt. | Jede Änderung wird genau einmal exportiert; eine echte Kassenanbindung fehlt. |
 
 ## Offene fachliche Entscheidungen
@@ -39,6 +43,7 @@
 | E8 | Werden mehrere Organisationen (z. B. Schwesterunternehmen) in einer Instanz betrieben? | Phase 1 (Ende) | Geschäftsführung |
 | E9 | Ist MFA für alle Benutzer oder nur für privilegierte Rollen verpflichtend? | Phase 1 (Ende) | IT-Sicherheit |
 | E11 | Werden elektronische Preisschilder (ESL) eingesetzt, und welches System? | Phase 6 | Marktleitung / IT |
+| E12 | Ab welchem Bestellwert ist eine Freigabe nötig, und wer gibt frei (Marktleitung, Geschäftsführung, je Warengruppe)? – Vorgabe siehe A21 | Phase 4 | Geschäftsführung / Marktleitung |
 | E10 | Rechtliche Prüfung GoBD/DSGVO (Verfahrensdokumentation, Löschkonzept) durch Steuerberatung/Datenschutzbeauftragte. | vor Produktivstart | extern |
 
 Rechtliche Konformität (GoBD, DSGVO, KassenSichV) wird **nicht** behauptet. Die technischen Vorkehrungen sind in

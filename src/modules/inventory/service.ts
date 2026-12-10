@@ -8,6 +8,7 @@ import { actorOf, isUuid, parse, type Clock, type InventoryContext } from "./con
 import { POSTING_TYPES, type Bucket, type PostingType } from "./labels";
 import { postStock, type LedgerLine, type PostingResult, type StockIssue } from "./ledger";
 import { manualPostingSchema, movementQuerySchema, reversalSchema, stockListQuerySchema, type ManualPostingInput, type StockListQuery } from "./schema";
+import { incomingByProduct, type IncomingInfo } from "@/modules/purchasing/orders";
 
 // ─────────────────────────────────────────────────────────────
 // Manuelle Buchungen und Storno
@@ -294,8 +295,8 @@ export type ProductStock = {
   reservations: { id: string; locationLabel: string; quantity: string; reference: string; expiresAt: string | null; createdAt: string; createdByName: string }[];
   lastCount: { sessionId: string; number: string; countedQuantity: string; bookQuantity: string; locationCode: string; postedAt: string } | null;
   movements: (PostingDetail["lines"][number] & { postingId: string; type: PostingType; reason: string | null; postedAt: string; createdByName: string; sourceType: string; sourceId: string | null; reversible: boolean; reversed: boolean })[];
-  /** Offene Bestellmenge und Ware im Zulauf: erst mit dem Bestellwesen (Phase 4) verfügbar */
-  incoming: null;
+  /** Offene Bestellmenge (Zulauf) aus freigegebenen und übermittelten Bestellungen */
+  incoming: IncomingInfo | null;
 };
 
 const ZERO = "0.000";
@@ -378,7 +379,7 @@ export async function getProductStock(ctx: InventoryContext, productId: string):
       bucket: m.bucket,
       quantity: m.quantity.toFixed(3),
     })),
-    incoming: null,
+    incoming: (await incomingByProduct(ctx.organizationId, [product.id])).get(product.id) ?? null,
   };
 }
 
