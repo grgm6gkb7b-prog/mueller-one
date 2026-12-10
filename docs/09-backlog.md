@@ -75,7 +75,14 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 | B-PO-10 | Rechnungsprüfung Bestellung ↔ Wareneingang ↔ Rechnung | M | 4/6 |
 | B-PO-11 | Bestellschein per E-Mail versenden, EDI ORDERS/ORDRSP | S | 6 |
 | B-PO-12 | Lieferantenretoure aus Bestellung/Wareneingang | S | 5 |
-| B-CUS-* | Kunden, Aufträge, Retouren, Click & Collect | S | 5 |
+| B-CUS-* | Kunden, Angebote, Kundenaufträge mit Reservierung, Fehlware bestellen, Ausgabe – **umgesetzt** | S | 5 |
+| B-CUS-10 | Kundenretouren mit Gutschrift und Bestandsbuchung | S | 5 |
+| B-CUS-11 | Click & Collect (Online-Bestellung, Abholbenachrichtigung per E-Mail/SMS) | C | 5/6 |
+| B-CUS-12 | Bezahlung, Anzahlung und Rechnung über die Kasse bzw. Kundenkonto (wartet auf E1) | M | 6 |
+| B-CUS-13 | Frist für nicht abgeholte Ware mit Erinnerung (A27) | C | 5 |
+| B-CUS-14 | Freigabe von Rabatten ab Schwellenwert | C | 5 |
+| B-CUS-15 | Löschung bzw. Anonymisierung von Kundendaten (E10) | M | vor Produktivstart |
+| B-ASM-* | Sortimentssteuerung ABC/XYZ aus Absatzdaten, Langsamdreher | S | 5 |
 | B-BI-* | KPI-Katalog, Analysen, Drill-down | S | 6 |
 | B-INT-* | Kasse, EANCOM, DATANORM, BMEcat, DATEV | M | 6 |
 | B-AI-* | Retail AI mit kontrollierten Analysefunktionen | C | 6 |

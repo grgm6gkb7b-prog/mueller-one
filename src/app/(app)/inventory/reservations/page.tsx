@@ -50,12 +50,12 @@ export default async function ReservationsPage({ searchParams }: { searchParams:
                 {rows.map((r) => (
                   <TR key={r.id}>
                     <TD><Link className="hover:underline" href={`/inventory/${r.productId}`}><span className="font-mono text-xs">{r.articleNumber}</span> {r.productName}</Link></TD>
-                    <TD>{r.reference}<div className="text-xs text-muted-foreground">{formatDateTime(r.createdAt)} · {r.createdByName}</div></TD>
+                    <TD>{r.customerOrder ? <Link className="hover:underline" href={`/orders/${r.customerOrder.id}`}>{r.reference}</Link> : r.reference}<div className="text-xs text-muted-foreground">{formatDateTime(r.createdAt)} · {r.createdByName}</div></TD>
                     <TD>{r.locationCode}</TD>
                     <TD className="text-right"><Qty value={r.quantity} unit={r.unit} /></TD>
                     <TD>{r.expiresAt ? formatDateTime(r.expiresAt) : "–"}{r.expired && <Badge variant="warning" className="ml-1.5">abgelaufen</Badge>}</TD>
                     <TD><Badge variant={r.status === "ACTIVE" ? "accent" : "outline"}>{RESERVATION_STATUS_LABELS[r.status]}</Badge>{r.closedByName && <div className="text-xs text-muted-foreground">{r.closedByName}</div>}</TD>
-                    <TD>{canReserve && r.status === "ACTIVE" && <ReservationActions id={r.id} />}</TD>
+                    <TD>{canReserve && r.status === "ACTIVE" && (r.customerOrder ? <span className="text-xs text-muted-foreground">über den Auftrag</span> : <ReservationActions id={r.id} />)}</TD>
                   </TR>
                 ))}
               </TBody>

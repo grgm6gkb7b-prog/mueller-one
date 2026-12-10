@@ -32,16 +32,18 @@ export type ReservationView = {
   closedAt: string | null;
   closedByName: string | null;
   closeReason: string | null;
+  /** Kundenauftrag, für den reserviert ist (Phase 5) */
+  customerOrder: { id: string; number: string } | null;
 };
 
 async function loadReservation(organizationId: string, id: string, now: Date): Promise<ReservationView> {
-  const r = await db.stockReservation.findFirst({ where: { id, organizationId }, include: { product: { include: { baseUnit: true } }, location: true } });
+  const r = await db.stockReservation.findFirst({ where: { id, organizationId }, include: { product: { include: { baseUnit: true } }, location: true, customerOrder: { select: { id: true, number: true } } } });
   if (!r) throw new NotFoundError("Reservierung nicht gefunden.");
   return toView(r, now);
 }
 
 function toView(
-  r: { id: string; productId: string; locationId: string; quantity: { toFixed: (n: number) => string }; status: ReservationView["status"]; reference: string; note: string | null; expiresAt: Date | null; createdAt: Date; createdByName: string; closedAt: Date | null; closedByName: string | null; closeReason: string | null; product: { articleNumber: string; name: string; baseUnit: { code: string } }; location: { code: string } },
+  r: { id: string; productId: string; locationId: string; quantity: { toFixed: (n: number) => string }; status: ReservationView["status"]; reference: string; note: string | null; expiresAt: Date | null; createdAt: Date; createdByName: string; closedAt: Date | null; closedByName: string | null; closeReason: string | null; product: { articleNumber: string; name: string; baseUnit: { code: string } }; location: { code: string }; customerOrder: { id: string; number: string } | null },
   now: Date,
 ): ReservationView {
   return {
@@ -63,6 +65,7 @@ function toView(
     closedAt: r.closedAt?.toISOString() ?? null,
     closedByName: r.closedByName,
     closeReason: r.closeReason,
+    customerOrder: r.customerOrder ? { id: r.customerOrder.id, number: r.customerOrder.number } : null,
   };
 }
 
@@ -124,8 +127,13 @@ export function deterministicUuid(seed: string): string {
 }
 
 async function closeReservationInternal(organizationId: string, id: string, action: "RELEASE" | "CONSUME" | "EXPIRE", actor: Actor, reason: string | null, now: Date) {
-  const r = await db.stockReservation.findFirst({ where: { id, organizationId } });
+  const r = await db.stockReservation.findFirst({ where: { id, organizationId }, include: { customerOrder: { select: { number: true } } } });
   if (!r) throw new NotFoundError("Reservierung nicht gefunden.");
+  // Reservierungen aus Kundenaufträgen werden nur über den Auftrag ausgegeben oder aufgelöst (Ausgabemenge, Auftragsstatus)
+  if (r.customerOrder && r.status === "ACTIVE") {
+    const hint = action === "CONSUME" ? "Bitte die Ware dort ausgeben." : "Bitte den Auftrag dort zur Bearbeitung öffnen oder stornieren.";
+    throw new ConflictError(`Diese Reservierung gehört zum Kundenauftrag ${r.customerOrder.number}. ${hint}`, { reason: "CUSTOMER_ORDER_RESERVATION" });
+  }
   const keyPrefix = action === "CONSUME" ? "RES-OUT" : "RES-REL";
   if (r.status !== "ACTIVE") {
     // Wiederholung derselben Aktion ist unschädlich
@@ -176,7 +184,7 @@ export async function listReservations(ctx: InventoryContext, query: { status?: 
   const status = query.status === "ALL" ? undefined : query.status === "CLOSED" ? { in: ["RELEASED", "CONSUMED", "EXPIRED"] as ("RELEASED" | "CONSUMED" | "EXPIRED")[] } : ("ACTIVE" as const);
   const rows = await db.stockReservation.findMany({
     where: { organizationId: ctx.organizationId, ...(status ? { status } : {}), ...(query.productId && isUuid(query.productId) ? { productId: query.productId } : {}) },
-    include: { product: { include: { baseUnit: true } }, location: true },
+    include: { product: { include: { baseUnit: true } }, location: true, customerOrder: { select: { id: true, number: true } } },
     orderBy: [{ createdAt: "desc" }],
     take: 300,
   });

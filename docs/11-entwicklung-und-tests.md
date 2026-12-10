@@ -53,9 +53,23 @@ Dienste: `db` (PostgreSQL), `migrate` (einmalig `prisma migrate deploy`), `app` 
 ## Teststrategie
 
 - **Unit-Tests** (`src/**/*.test.ts`): GTIN-Prüfziffern, Validierungsschemas, Qualitätsbewertung, Rechte-Matrix, Importzuordnung und -parser, Änderungsdiff.
-- **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes; ab Phase 2 zusätzlich Kalkulation, zeitgesteuerte Preise mit fester Uhr, Vier-Augen-Prinzip (auch per Datenbank-Constraint), idempotente Kassenübergabe, Druckaufträge und Etiketten-PDF.
-- **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute).
+- **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes; ab Phase 2 zusätzlich Kalkulation, zeitgesteuerte Preise mit fester Uhr, Vier-Augen-Prinzip (auch per Datenbank-Constraint), idempotente Kassenübergabe, Druckaufträge und Etiketten-PDF; ab Phase 5 Kundenaufträge mit Reservierung, gleichzeitiger Bestätigung knapper Ware, Ausgabe und Fehlware über den Wareneingang.
+- **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, Kundenauftrag mit Reservierung und Ausgabe, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute).
 - Die Test-Setups brechen ab, wenn der Datenbankname nicht „test“ enthält, damit keine Entwicklungsdaten gelöscht werden.
+
+## Tatsächliche Ergebnisse Phase 5, Kundenaufträge (Stand 10.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESLint | ohne Befund |
+| TypeScript | ohne Fehler |
+| `next build` | erfolgreich |
+| Unit-Tests | 122 bestanden, neu: Positionssumme mit Rabatt und Rundung, Netto/MwSt je Steuersatz, Fehl- und Bestellmengen, Auftragsstatus aus Ausgabe und Reservierung, Verteilung auf Lagerplätze, Verbrauch von Reservierungen, Positionshinweise, Rechte des Verkaufs |
+| Integrationstests | 106 bestanden (PostgreSQL 16), neu: Kundenpflege mit Versionsprüfung und Deaktivierungssperre, Angebot mit Regalpreis, Rabatt und Summen, Positionsschutz nach Bestätigung (Trigger), Reservierung aus dem größten freien Bestand, Teil- und Restausgabe mit idempotenter Buchung, Öffnen und Storno mit Auflösung, keine Überreservierung bei vier gleichzeitigen Bestätigungen, Fehlware bestellen, Reservierung beim Wareneingang und Auflösung beim Storno, Kundenbestellungen nicht im Zulauf des Bestellvorschlags |
+| E2E (Playwright, Chromium, inkl. axe) | 23 bestanden (Desktop und Tablet), neu: Aufträge, Angebot und Kundenstamm ansehen, Auftrag anlegen, bestätigen und reservieren, Ware durch das Lager ausgeben. Lokal mit dem vorinstallierten Chromium statt Google Chrome ausgeführt (eigene Konfiguration mit `executablePath`, nicht eingecheckt). |
+| Migrationen | `prisma migrate deploy` auf leerer Testdatenbank erfolgreich (E2E-Setup), Demodaten zweimal hintereinander eingespielt (idempotent) |
+
+**Nicht geprüft in Phase 5:** Druckbild von Angebot, Auftragsbestätigung und Abholschein auf echten Druckern, Lasttest mit vielen gleichzeitigen Ausgaben, Safari/Firefox.
 
 ## Tatsächliche Ergebnisse Phase 4 (Stand 10.12.2026)
 

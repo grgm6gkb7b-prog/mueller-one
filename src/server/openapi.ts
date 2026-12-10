@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { customerFieldsSchema, customerListQuerySchema, customerUpdateSchema, salesCloseSchema, salesHandoverSchema, salesItemCreateSchema, salesItemUpdateSchema, salesListQuerySchema, salesOrderCreateSchema, salesOrderUpdateSchema, salesProcureSchema } from "@/modules/sales/schema";
 import { productFieldsSchema, productListQuerySchema, productUpdateSchema } from "@/modules/products/schema";
 import { validateRequestSchema } from "@/modules/products/import/service";
 import { approvalDecisionSchema, priceProposalSchema, pricingListQuerySchema, pricingParamsSchema, pricingSettingsSchema } from "@/modules/pricing/schema";
@@ -70,13 +71,15 @@ export function buildOpenApiDocument() {
   const stockQuery = schema(stockListQuerySchema) as { properties: Record<string, object> };
   const idem = { name: "Idempotency-Key", in: "header", required: false, schema: { type: "string" }, description: "Alternativ zum Feld idempotencyKey im Body. Gleicher Schlüssel und Inhalt → genau eine Buchung (Antwort 200 mit replayed=true)." };
   const conflict = { "409": { description: "Konflikt: zu wenig Bestand (INSUFFICIENT_STOCK), Inventursperre (STOCK_LOCKED) oder abweichender Inhalt bei gleichem Idempotenzschlüssel (CONFLICT)" } };
+  const itemParam = { name: "itemId", in: "path", required: true, schema: { type: "string", format: "uuid" } };
+  const queryParams = (q: z.ZodType) => Object.keys((schema(q) as { properties: Record<string, object> }).properties).map((name) => ({ name, in: "query", required: false, schema: { type: "string" } }));
   const body = (ref: string) => ({ required: true, content: { "application/json": { schema: { $ref: `#/components/schemas/${ref}` } } } });
   const ok = (description: string) => ({ "200": { description }, ...errResponses });
   return {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.4.0",
+      version: "0.5.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -124,6 +127,15 @@ export function buildOpenApiDocument() {
         PurchaseOrderCancel: schema(orderCloseSchema),
         SuggestionAccept: schema(suggestionAcceptSchema),
         PurchasingSettings: schema(purchasingSettingsSchema),
+        CustomerInput: schema(customerFieldsSchema),
+        CustomerUpdate: schema(customerUpdateSchema),
+        CustomerOrderInput: schema(salesOrderCreateSchema),
+        CustomerOrderUpdate: schema(salesOrderUpdateSchema),
+        CustomerOrderItemInput: schema(salesItemCreateSchema),
+        CustomerOrderItemUpdate: schema(salesItemUpdateSchema),
+        CustomerOrderCancel: schema(salesCloseSchema),
+        CustomerOrderHandover: schema(salesHandoverSchema),
+        CustomerOrderProcure: schema(salesProcureSchema),
       },
     },
     security: [{ session: [] }],
@@ -386,6 +398,36 @@ export function buildOpenApiDocument() {
         get: { summary: "Einkaufsregeln", responses: ok("Einstellungen") },
         put: { summary: "Einkaufsregeln ändern", description: "Benötigt purchase.settings.", requestBody: body("PurchasingSettings"), responses: ok("Gespeichert") },
       },
+      "/api/v1/customers": {
+        get: { summary: "Kunden suchen", description: "Benötigt customer.read. Suche über Name, Kundennummer, Telefon, E-Mail und Ort.", parameters: queryParams(customerListQuerySchema), responses: ok("Liste") },
+        post: { summary: "Kunden anlegen", description: "Benötigt customer.manage. Die Kundennummer (KD-xxxxx) wird vergeben.", requestBody: body("CustomerInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },
+      },
+      "/api/v1/customers/{id}": {
+        get: { summary: "Kunde mit Aufträgen und Änderungshistorie", description: "Aufträge nur mit order.read.", parameters: [idParam], responses: ok("Kunde") },
+        patch: { summary: "Kunden ändern oder deaktivieren", description: "Benötigt customer.manage. Optimistische Sperre über version. Deaktivieren ist bei offenen Angeboten oder Aufträgen nicht möglich.", parameters: [idParam], requestBody: body("CustomerUpdate"), responses: { ...ok("Gespeichert"), "409": { description: "Version veraltet oder offene Aufträge" } } },
+      },
+      "/api/v1/customer-orders": {
+        get: { summary: "Angebote und Kundenaufträge mit Zählern je Filter", description: "Benötigt order.read.", parameters: queryParams(salesListQuerySchema), responses: ok("Liste") },
+        post: { summary: "Angebot oder Auftrag anlegen", description: "Benötigt order.manage. kind=QUOTE legt ein Angebot an (gültig 14 Tage, wenn nichts angegeben).", requestBody: body("CustomerOrderInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },
+      },
+      "/api/v1/customer-orders/{id}": {
+        get: { summary: "Beleg mit Positionen, Verfügbarkeit, Reservierungen, Bestellungen, Ausgaben und Verlauf", parameters: [idParam], responses: ok("Beleg") },
+        patch: { summary: "Kopfdaten ändern", description: "Benötigt order.manage. Optimistische Sperre über version. Der Kunde ist nach der Bestätigung nicht mehr änderbar.", parameters: [idParam], requestBody: body("CustomerOrderUpdate"), responses: { ...ok("Gespeichert"), "409": { description: "Version veraltet" } } },
+      },
+      "/api/v1/customer-orders/{id}/items": {
+        post: { summary: "Position hinzufügen", description: "Menge in Basiseinheit. Ohne Preis wird der aktuelle Verkaufspreis (Markt, sonst zentral) brutto übernommen.", parameters: [idParam], requestBody: body("CustomerOrderItemInput"), responses: { "201": { description: "Hinzugefügt" }, ...errResponses } },
+      },
+      "/api/v1/customer-orders/{id}/items/{itemId}": {
+        patch: { summary: "Position ändern (nur Angebot oder Auftrag in Erfassung)", parameters: [idParam, itemParam], requestBody: body("CustomerOrderItemUpdate"), responses: ok("Beleg") },
+        delete: { summary: "Position entfernen", parameters: [idParam, itemParam], responses: ok("Beleg") },
+      },
+      "/api/v1/customer-orders/{id}/confirm": { post: { summary: "Bestätigen und reservieren", description: "Benötigt order.manage. Reserviert freien Bestand des Marktes (größter freier Bestand zuerst). Fehlmengen bleiben offen. Optionales Feld version.", parameters: [idParam], responses: ok("Beleg mit Hinweisen") } },
+      "/api/v1/customer-orders/{id}/reserve": { post: { summary: "Fehlmengen aus inzwischen freiem Bestand nachreservieren", parameters: [idParam], responses: ok("Beleg") } },
+      "/api/v1/customer-orders/{id}/reopen": { post: { summary: "Zur Bearbeitung öffnen", description: "Nur ohne Ausgabe. Reservierungen werden aufgelöst.", parameters: [idParam], responses: ok("Beleg") } },
+      "/api/v1/customer-orders/{id}/cancel": { post: { summary: "Stornieren bzw. Rest stornieren", description: "Löst Reservierungen auf. Bestellungen beim Lieferanten bleiben bestehen (Hinweis im Beleg).", parameters: [idParam], requestBody: body("CustomerOrderCancel"), responses: ok("Beleg") } },
+      "/api/v1/customer-orders/{id}/handover": { post: { summary: "Ware an den Kunden ausgeben", description: "Benötigt order.fulfill. Bucht einen Verkauf aus dem reservierten Bestand (fehlende Reservierung wird aus freiem Bestand ergänzt). Idempotent über idempotencyKey bzw. Header Idempotency-Key (200 bei Wiederholung).", parameters: [idParam], requestBody: body("CustomerOrderHandover"), responses: { "201": { description: "Gebucht" }, "200": { description: "Wiederholung, nichts gebucht" }, ...errResponses } } },
+      "/api/v1/customer-orders/{id}/procure": { post: { summary: "Fehlware beim Lieferanten bestellen", description: "Benötigt order.read und purchase.order. Legt je Vorzugslieferant einen Bestellentwurf mit Kundenbezug an. Die Ware wird beim Wareneingang für den Auftrag reserviert und zählt nicht als Zulauf für die Disposition.", parameters: [idParam], requestBody: body("CustomerOrderProcure"), responses: { "201": { description: "Bestellentwürfe angelegt" }, "409": { description: "Bereits bestellt" }, ...errResponses } } },
+      "/api/v1/customer-orders/{id}/pdf": { get: { summary: "Angebot, Auftragsbestätigung oder Abholschein als PDF", parameters: [idParam, { name: "type", in: "query", schema: { type: "string", enum: ["quote", "confirmation", "pickup"] } }], responses: { "200": { description: "PDF" }, ...errResponses } } },
       "/api/health": { get: { summary: "Health-Check", security: [], responses: { "200": { description: "OK" }, "503": { description: "Datenbank nicht erreichbar" } } } },
     },
   };

@@ -9,9 +9,9 @@
   geladen. Gesperrte Benutzer (`is_active = false`) verlieren sofort den Zugriff (getestet).
 - **Mandantentrennung:** Die Organisation stammt aus dem Benutzerkonto, nie aus Anfrageparametern. Zugriffe auf
   Datensätze anderer Organisationen liefern „nicht gefunden“ (keine Informationspreisgabe, getestet).
-- **Minimalprinzip:** Lesende Rollen (Lager, Verkauf) erhalten nur `product.read`.
+- **Minimalprinzip:** Jede Rolle erhält nur die Rechte ihres Arbeitsbereichs. Der Verkauf führt Kundenaufträge, kann aber nicht beim Lieferanten bestellen; das Lager gibt Ware aus, legt aber keine Aufträge an.
 
-## Rechte (Stand Phase 4)
+## Rechte (Stand Phase 5)
 
 | Recht | Beschreibung |
 | --- | --- |
@@ -43,6 +43,11 @@
 | `receiving.process` | Wareneingänge erfassen, buchen, einräumen |
 | `stocktaking.count` | In laufenden Inventuren zählen (bei Blindzählung ohne Buchbestand) |
 | `stocktaking.manage` | Inventuren anlegen, auswerten, Nachzählung anfordern, buchen, abbrechen |
+| `customer.read` | Kunden anzeigen und suchen |
+| `customer.manage` | Kunden anlegen, ändern, deaktivieren |
+| `order.read` | Angebote und Kundenaufträge einsehen, Belege drucken |
+| `order.manage` | Angebote und Aufträge anlegen, ändern, bestätigen, reservieren, stornieren |
+| `order.fulfill` | Ware aus Kundenaufträgen an den Kunden ausgeben |
 
 ## Rollenmatrix
 
@@ -76,8 +81,13 @@
 | receiving.process | ✓ | ✓ | – | ✓ | ✓ | – |
 | stocktaking.count | ✓ | ✓ | – | – | ✓ | – |
 | stocktaking.manage | ✓ | ✓ | – | – | – | – |
+| customer.read | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| customer.manage | ✓ | ✓ | – | – | – | ✓ |
+| order.read | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| order.manage | ✓ | ✓ | – | – | – | ✓ |
+| order.fulfill | ✓ | ✓ | – | – | ✓ | ✓ |
 
-Vier-Augen-Prinzip für Preise: Antragsteller ≠ Freigebender wird im Dienst und per CHECK-Constraint in der Datenbank erzwungen (siehe [13-preismanagement.md](13-preismanagement.md)). Für Bestellungen gilt dasselbe ab der Freigabeschwelle (`purchase_orders_four_eyes`, siehe [15-einkauf-bestellwesen.md](15-einkauf-bestellwesen.md)); die Rolle Einkauf kann bestellen, aber nicht freigeben.
+Vier-Augen-Prinzip für Preise: Antragsteller ≠ Freigebender wird im Dienst und per CHECK-Constraint in der Datenbank erzwungen (siehe [13-preismanagement.md](13-preismanagement.md)). Für Bestellungen gilt dasselbe ab der Freigabeschwelle (`purchase_orders_four_eyes`, siehe [15-einkauf-bestellwesen.md](15-einkauf-bestellwesen.md)); die Rolle Einkauf kann bestellen, aber nicht freigeben. Fehlware aus Kundenaufträgen beim Lieferanten zu bestellen braucht zusätzlich `purchase.order` (siehe [16-kundenauftraege.md](16-kundenauftraege.md)).
 
 Quelle der Wahrheit ist `src/server/authz/permissions.ts`; der Seed gleicht Tabellen `permissions`, `roles` und
 `role_permissions` daraus ab. Die Seite *Administration* zeigt die tatsächlich in der Datenbank hinterlegte Matrix.

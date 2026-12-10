@@ -14,17 +14,20 @@ describe("Berechtigungskonzept", () => {
 
   it("erlaubt dem Lager Buchungen und Zählung, aber keine Stornos, Regeln oder Inventurbuchung", () => {
     expect([...permissionsForRoles(["LAGER"])].sort()).toEqual([
+      "customer.read",
       "inventory.post",
       "inventory.read",
       "inventory.reserve",
       "label.print",
+      "order.fulfill",
+      "order.read",
       "price.read",
       "product.read",
       "purchase.read",
       "receiving.process",
       "stocktaking.count",
     ]);
-    expect([...permissionsForRoles(["VERKAUF"])].sort()).toEqual(["inventory.read", "inventory.reserve", "label.print", "price.read", "product.read"]);
+    expect([...permissionsForRoles(["VERKAUF"])].sort()).toEqual(["customer.manage", "customer.read", "inventory.read", "inventory.reserve", "label.print", "order.fulfill", "order.manage", "order.read", "price.read", "product.read"]);
   });
 
   it("trennt Inventurzählung und Inventurbuchung", () => {
@@ -50,6 +53,18 @@ describe("Berechtigungskonzept", () => {
     expect(permissionsForRoles(["MARKTLEITUNG"]).has("purchase.approve")).toBe(true);
     expect(permissionsForRoles(["LAGER"]).has("purchase.order")).toBe(false);
     expect(permissionsForRoles(["VERKAUF"]).has("purchase.read")).toBe(false);
+  });
+
+  it("lässt den Verkauf Aufträge führen, aber keine Ware beim Lieferanten bestellen", () => {
+    const verkauf = permissionsForRoles(["VERKAUF"]);
+    expect(verkauf.has("order.manage")).toBe(true);
+    expect(verkauf.has("order.fulfill")).toBe(true);
+    expect(verkauf.has("purchase.order")).toBe(false);
+    const einkauf = permissionsForRoles(["EINKAUF"]);
+    expect(einkauf.has("order.read")).toBe(true);
+    expect(einkauf.has("order.manage")).toBe(false);
+    expect(permissionsForRoles(["LAGER"]).has("order.manage")).toBe(false);
+    expect(permissionsForRoles(["STAMMDATEN"]).has("customer.read")).toBe(false);
   });
 
   it("erlaubt dem Einkauf Pflege, aber keine Statusänderung und keinen Import", () => {

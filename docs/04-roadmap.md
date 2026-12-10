@@ -11,7 +11,7 @@ Dokumentation vorliegen.
 | 2 | Preismanagement, Kalkulation, Preishistorie, Label Studio, Freigabeprozesse | ✅ abgeschlossen (Kasse nur Test-CSV) |
 | 3 | Bestandsbuchungen, Warenbewegungen, Reservierungen, Wareneingang, Inventur | ✅ abgeschlossen (Lieferschein-Upload wartet auf E7) |
 | 4 | Einkauf, Bestellwesen, Disposition, Lieferantenprozesse | ✅ abgeschlossen (ohne Konditionsstaffeln, Rechnungsprüfung und elektronischen Versand) |
-| 5 | Sortiment, Kundenaufträge, Retouren, Flächenmanagement | ⏳ |
+| 5 | Sortiment, Kundenaufträge, Retouren, Flächenmanagement | 🟡 teilweise (Kunden, Angebote und Kundenaufträge fertig; Sortiment/ABC-XYZ, Retouren und Flächen offen) |
 | 6 | Schnittstellen, Business Intelligence, Prozessautomatisierung, KI | ⏳ |
 | 7 | Migration, Sicherheits- und Lasttests, Parallelbetrieb, produktive Freigabe | ⏳ |
 
@@ -73,7 +73,17 @@ Details: [14-bestand-wareneingang-inventur.md](14-bestand-wareneingang-inventur.
 Details: [15-einkauf-bestellwesen.md](15-einkauf-bestellwesen.md)
 
 ### Phase 5 – Sortiment und Kunden
-- [ ] ABC/XYZ aus Absatzdaten, Kundenaufträge mit Reservierung, Retouren
+- [x] Kundenstamm (Customer Center) mit Privat- und Gewerbekunden, Deaktivierung und Änderungshistorie
+- [x] Angebote und Kundenaufträge mit Regalpreis, Rabatt, MwSt je Steuersatz und PDF (Angebot, Auftragsbestätigung, Abholschein)
+- [x] Kundenaufträge mit Reservierung aus freiem Bestand, ohne Überreservierung bei gleichzeitiger Bestätigung (getestet)
+- [x] Fehlware als Kundenbestellung beim Lieferanten; Reservierung beim Wareneingang, Auflösung beim Storno
+- [x] Teil- und Komplettausgabe mit idempotenter Verkaufsbuchung, Statusprüfung in der Datenbank
+- [ ] ABC/XYZ aus Absatzdaten (Sortimentssteuerung)
+- [ ] Kunden- und Lieferantenretouren
+- [ ] Flächenmanagement
+- [ ] Bezahlung und Online-Bestellungen (wartet auf E1)
+
+Details: [16-kundenauftraege.md](16-kundenauftraege.md)
 
 ### Phase 6 – Integration, BI, KI
 - [ ] KPI-Katalog mit Formeln und Datenherkunft, Drill-down; EDI-Adapter; KI mit offengelegten Annahmen

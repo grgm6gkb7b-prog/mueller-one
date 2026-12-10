@@ -13,6 +13,7 @@ import { findProductByCode, type ScannedProduct } from "@/modules/inventory/serv
 import { loadInventorySettings } from "@/modules/inventory/settings";
 import { receiptCancelSchema, receiptCreateSchema, receiptItemUpdateSchema, receiptScanSchema, receiptUpdateSchema } from "@/modules/inventory/schema";
 import { applyReceiptToOrderTx, orderForReceipt } from "@/modules/purchasing/orders";
+import { releaseFromReceiptTx, reserveFromReceiptTx } from "@/modules/sales/orders";
 
 /**
  * Digitaler Wareneingang: Lieferschein erfassen, Ware scannen, Mengen und Differenzen prüfen, buchen.
@@ -497,6 +498,19 @@ export async function postReceipt(ctx: InventoryContext, id: string, clock: Cloc
     // Gelieferte Mengen in der Bestellung fortschreiben (Status: teilweise bzw. vollständig geliefert)
     if (r.purchaseOrderId) {
       await applyReceiptToOrderTx(tx, { organizationId: ctx.organizationId, orderId: r.purchaseOrderId, receiptNumber: r.number, lines: orderLines(r.items), sign: 1, actor });
+      // Kundenbestellung: eingegangene Ware sofort für den Kundenauftrag reservieren
+      const po = await tx.purchaseOrder.findUniqueOrThrow({ where: { id: r.purchaseOrderId }, select: { customerOrderId: true } });
+      if (po.customerOrderId) {
+        await reserveFromReceiptTx(tx, {
+          organizationId: ctx.organizationId,
+          customerOrderId: po.customerOrderId,
+          receiptId: id,
+          receiptNumber: r.number,
+          lines: items.filter((i) => !i.rejected && new Decimal(i.receivedQuantity).gt(0)).map((i) => ({ productId: i.productId, locationId: i.locationId, quantity: i.receivedQuantity })),
+          actor,
+          now,
+        });
+      }
     }
     await tx.auditLog.create({
       data: {
@@ -538,6 +552,8 @@ export async function cancelReceipt(ctx: InventoryContext, id: string, input: un
   await db.$transaction(async (tx) => {
     const locked = await tx.goodsReceipt.updateMany({ where: { id, status: "POSTED" }, data: { version: { increment: 1 } } });
     if (locked.count === 0) throw new ConflictError("Der Wareneingang wurde bereits storniert.");
+    // Für Kundenaufträge reservierte Ware aus diesem Wareneingang zuerst wieder freigeben
+    await releaseFromReceiptTx(tx, { organizationId: ctx.organizationId, receiptId: id, receiptNumber: r.number, actor: actorOf(ctx), now });
     const rev = await postStockTx(tx, {
       organizationId: ctx.organizationId,
       type: "REVERSAL",
