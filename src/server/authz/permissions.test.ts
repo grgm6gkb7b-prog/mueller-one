@@ -12,9 +12,24 @@ describe("Berechtigungskonzept", () => {
     expect([...permissionsForRoles(["ADMIN"])].sort()).toEqual([...ALL_PERMISSIONS].sort());
   });
 
-  it("erlaubt Lager und Verkauf nur Lesen sowie den Etikettendruck", () => {
-    expect([...permissionsForRoles(["LAGER"])].sort()).toEqual(["label.print", "price.read", "product.read"]);
-    expect([...permissionsForRoles(["VERKAUF"])].sort()).toEqual(["label.print", "price.read", "product.read"]);
+  it("erlaubt dem Lager Buchungen und Zählung, aber keine Stornos, Regeln oder Inventurbuchung", () => {
+    expect([...permissionsForRoles(["LAGER"])].sort()).toEqual([
+      "inventory.post",
+      "inventory.read",
+      "inventory.reserve",
+      "label.print",
+      "price.read",
+      "product.read",
+      "receiving.process",
+      "stocktaking.count",
+    ]);
+    expect([...permissionsForRoles(["VERKAUF"])].sort()).toEqual(["inventory.read", "inventory.reserve", "label.print", "price.read", "product.read"]);
+  });
+
+  it("trennt Inventurzählung und Inventurbuchung", () => {
+    expect(permissionsForRoles(["LAGER"]).has("stocktaking.manage")).toBe(false);
+    expect(permissionsForRoles(["MARKTLEITUNG"]).has("stocktaking.manage")).toBe(true);
+    expect(permissionsForRoles(["MARKTLEITUNG"]).has("inventory.reverse")).toBe(true);
   });
 
   it("trennt Preisantrag und Preisfreigabe (Vier-Augen-Prinzip)", () => {

@@ -3,6 +3,25 @@ import { productFieldsSchema, productListQuerySchema, productUpdateSchema } from
 import { validateRequestSchema } from "@/modules/products/import/service";
 import { approvalDecisionSchema, priceProposalSchema, pricingListQuerySchema, pricingParamsSchema, pricingSettingsSchema } from "@/modules/pricing/schema";
 import { jobActionSchema, jobCreateSchema, jobItemsSchema, templateCreateSchema, templateUpdateSchema } from "@/modules/labels/schema";
+import {
+  countSchema,
+  inventorySettingsSchema,
+  locationUpdateSchema,
+  manualPostingSchema,
+  receiptCancelSchema,
+  receiptCreateSchema,
+  receiptItemUpdateSchema,
+  receiptScanSchema,
+  receiptUpdateSchema,
+  recountSchema,
+  reservationCloseSchema,
+  reservationCreateSchema,
+  reversalSchema,
+  sessionCreateSchema,
+  sessionPostSchema,
+  stockListQuerySchema,
+  structureCreateSchema,
+} from "@/modules/inventory/schema";
 
 /**
  * OpenAPI-3.1-Beschreibung der REST-API. Die Schemas werden direkt aus den Zod-Validierungen
@@ -34,13 +53,16 @@ const idParam = { name: "id", in: "path", required: true, schema: { type: "strin
 export function buildOpenApiDocument() {
   const listQuery = schema(productListQuerySchema) as { properties: Record<string, object> };
   const pricingQuery = schema(pricingListQuerySchema) as { properties: Record<string, object> };
+  const stockQuery = schema(stockListQuerySchema) as { properties: Record<string, object> };
+  const idem = { name: "Idempotency-Key", in: "header", required: false, schema: { type: "string" }, description: "Alternativ zum Feld idempotencyKey im Body. Gleicher Schlüssel und Inhalt → genau eine Buchung (Antwort 200 mit replayed=true)." };
+  const conflict = { "409": { description: "Konflikt: zu wenig Bestand (INSUFFICIENT_STOCK), Inventursperre (STOCK_LOCKED) oder abweichender Inhalt bei gleichem Idempotenzschlüssel (CONFLICT)" } };
   const body = (ref: string) => ({ required: true, content: { "application/json": { schema: { $ref: `#/components/schemas/${ref}` } } } });
   const ok = (description: string) => ({ "200": { description }, ...errResponses });
   return {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.2.0",
+      version: "0.3.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -61,6 +83,22 @@ export function buildOpenApiDocument() {
         LabelJobInput: schema(jobCreateSchema),
         LabelJobItems: schema(jobItemsSchema),
         LabelJobAction: schema(jobActionSchema),
+        ManualPosting: schema(manualPostingSchema),
+        Reversal: schema(reversalSchema),
+        ReservationInput: schema(reservationCreateSchema),
+        ReservationClose: schema(reservationCloseSchema),
+        InventorySettings: schema(inventorySettingsSchema),
+        StructureInput: schema(structureCreateSchema),
+        LocationUpdate: schema(locationUpdateSchema),
+        ReceiptInput: schema(receiptCreateSchema),
+        ReceiptUpdate: schema(receiptUpdateSchema),
+        ReceiptScan: schema(receiptScanSchema),
+        ReceiptItemUpdate: schema(receiptItemUpdateSchema),
+        ReceiptCancel: schema(receiptCancelSchema),
+        StocktakingInput: schema(sessionCreateSchema),
+        StocktakingCount: schema(countSchema),
+        StocktakingRecount: schema(recountSchema),
+        StocktakingPost: schema(sessionPostSchema),
       },
     },
     security: [{ session: [] }],
@@ -215,6 +253,75 @@ export function buildOpenApiDocument() {
       },
       "/api/v1/labels/jobs/{id}/pdf": {
         post: { summary: "PDF erzeugen und Druck vermerken", parameters: [idParam], responses: { "200": { description: "PDF" }, "409": { description: "Storniert oder leer" }, ...errResponses } },
+      },
+      "/api/v1/inventory/stock": {
+        get: { summary: "Bestandsübersicht je Artikel", description: "Benötigt inventory.read. Buchbestand = Summe aller Bestandsarten; frei = UNRESTRICTED.", parameters: Object.entries(stockQuery.properties).map(([name, s]) => ({ name, in: "query", required: false, schema: s })), responses: ok("Liste mit Zählern je Filter") },
+      },
+      "/api/v1/inventory/stock/{productId}": {
+        get: { summary: "Bestand eines Artikels je Lagerplatz und Bestandsart, Bewegungen, Reservierungen, letzte Zählung", parameters: [{ name: "productId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: ok("Bestand") },
+      },
+      "/api/v1/inventory/postings": {
+        get: { summary: "Buchungsjournal (Stock Movement Ledger)", parameters: ["productId", "locationId", "type", "page", "pageSize"].map((name) => ({ name, in: "query", required: false, schema: { type: "string" } })), responses: ok("Belege mit Zeilen") },
+        post: { summary: "Manuelle Bestandsbuchung", description: "Benötigt inventory.post. Arten: Verkauf, Kunden-/Lieferantenretoure, Umlagerung, Abschrift, Bruch, Diebstahl, Umbuchung der Bestandsart, Gebindeumwandlung, Display-Auflösung, Anfangsbestand. Idempotent.", parameters: [idem], requestBody: body("ManualPosting"), responses: { "201": { description: "Gebucht" }, "200": { description: "Wiederholung, bereits gebucht" }, "422": { description: "Validierungsfehler" }, ...conflict, ...errResponses } },
+      },
+      "/api/v1/inventory/postings/{id}": { get: { summary: "Buchungsbeleg", parameters: [idParam], responses: ok("Beleg") } },
+      "/api/v1/inventory/postings/{id}/reverse": {
+        post: { summary: "Storno per Gegenbuchung", description: "Benötigt inventory.reverse. Nur manuelle Buchungen, höchstens einmal.", parameters: [idParam], requestBody: body("Reversal"), responses: { "201": { description: "Storniert" }, ...conflict, ...errResponses } },
+      },
+      "/api/v1/inventory/reservations": {
+        get: { summary: "Reservierungen", parameters: [{ name: "status", in: "query", schema: { type: "string", enum: ["ACTIVE", "CLOSED", "ALL"] } }, { name: "productId", in: "query", schema: { type: "string", format: "uuid" } }], responses: ok("Liste") },
+        post: { summary: "Ware reservieren", description: "Benötigt inventory.reserve. Nur aus freiem Bestand. Idempotent.", parameters: [idem], requestBody: body("ReservationInput"), responses: { "201": { description: "Reserviert" }, ...conflict, ...errResponses } },
+      },
+      "/api/v1/inventory/reservations/{id}": {
+        post: { summary: "Reservierung auflösen oder ausgeben", parameters: [idParam], requestBody: body("ReservationClose"), responses: { ...ok("Abgeschlossen"), ...conflict } },
+      },
+      "/api/v1/inventory/settings": {
+        get: { summary: "Bestandsregeln", responses: ok("Einstellungen") },
+        put: { summary: "Bestandsregeln ändern", description: "Benötigt inventory.settings.", requestBody: body("InventorySettings"), responses: ok("Gespeichert") },
+      },
+      "/api/v1/inventory/structure": {
+        get: { summary: "Märkte, Lager und Lagerplätze", responses: ok("Struktur") },
+        post: { summary: "Markt, Lager oder Lagerplatz anlegen", description: "Benötigt inventory.settings.", requestBody: body("StructureInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },
+      },
+      "/api/v1/inventory/locations/{id}": {
+        patch: { summary: "Lagerplatz ändern oder deaktivieren", parameters: [idParam], requestBody: body("LocationUpdate"), responses: { "204": { description: "Gespeichert" }, ...errResponses } },
+      },
+      "/api/v1/goods-receipts": {
+        get: { summary: "Wareneingänge", parameters: [{ name: "status", in: "query", schema: { type: "string", enum: ["DRAFT", "POSTED", "CANCELLED", "ALL"] } }], responses: ok("Liste") },
+        post: { summary: "Wareneingang zu einem Lieferschein anlegen", description: "Benötigt receiving.process. Ein Lieferschein je Lieferant nur einmal (409).", requestBody: body("ReceiptInput"), responses: { "201": { description: "Angelegt" }, "409": { description: "Lieferschein bereits erfasst" }, ...errResponses } },
+      },
+      "/api/v1/goods-receipts/{id}": {
+        get: { summary: "Wareneingang mit Positionen, Differenzprotokoll, Einräumaufträgen", parameters: [idParam], responses: ok("Wareneingang") },
+        patch: { summary: "Kopfdaten ändern", parameters: [idParam], requestBody: body("ReceiptUpdate"), responses: { ...ok("Gespeichert"), "409": { description: "Version veraltet oder bereits gebucht" } } },
+      },
+      "/api/v1/goods-receipts/{id}/scan": {
+        post: { summary: "Barcode scannen bzw. Artikel hinzufügen", description: "Sucht über Barcode, Artikelnummer oder Lieferantenartikelnummer und erhöht die Menge.", parameters: [idParam], requestBody: body("ReceiptScan"), responses: ok("Position") },
+      },
+      "/api/v1/goods-receipts/{id}/items/{itemId}": {
+        patch: { summary: "Position ändern (Mengen, Lagerplatz, Zurückweisung)", parameters: [idParam, { name: "itemId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], requestBody: body("ReceiptItemUpdate"), responses: ok("Position") },
+        delete: { summary: "Position entfernen", parameters: [idParam, { name: "itemId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: { "204": { description: "Entfernt" }, ...errResponses } },
+      },
+      "/api/v1/goods-receipts/{id}/post": {
+        post: { summary: "Wareneingang buchen", description: "Bestandsbuchung, Differenzprotokoll, Einräumaufträge, Preisschilder. Wiederholungen buchen nicht erneut (replayed=true).", parameters: [idParam], responses: { ...ok("Gebucht"), ...conflict } },
+      },
+      "/api/v1/goods-receipts/{id}/cancel": {
+        post: { summary: "Entwurf verwerfen oder gebuchten Eingang stornieren", description: "Storno benötigt zusätzlich inventory.reverse.", parameters: [idParam], requestBody: body("ReceiptCancel"), responses: { ...ok("Verworfen/storniert"), ...conflict } },
+      },
+      "/api/v1/goods-receipts/putaway/{taskId}": {
+        post: { summary: "Einräumen bestätigen", parameters: [{ name: "taskId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: { "204": { description: "Erledigt" }, ...errResponses } },
+      },
+      "/api/v1/stocktaking": {
+        get: { summary: "Inventuren", parameters: [{ name: "status", in: "query", schema: { type: "string", enum: ["COUNTING", "DONE", "ALL"] } }], responses: ok("Liste") },
+        post: { summary: "Inventur anlegen", description: "Benötigt stocktaking.manage. Hält den Buchbestand zum Stichtag fest und sperrt die Lagerplätze für Buchungen.", requestBody: body("StocktakingInput"), responses: { "201": { description: "Angelegt" }, "409": { description: "Überschneidet sich mit laufender Inventur" }, ...errResponses } },
+      },
+      "/api/v1/stocktaking/{id}": {
+        get: { summary: "Inventur mit Positionen", description: "Bei Blindzählung ohne Buchbestand und Differenz für Zählende.", parameters: [idParam], responses: ok("Inventur") },
+        delete: { summary: "Inventur abbrechen", parameters: [idParam], responses: ok("Abgebrochen") },
+      },
+      "/api/v1/stocktaking/{id}/count": { post: { summary: "Zählung erfassen", parameters: [idParam], requestBody: body("StocktakingCount"), responses: ok("Erfasst") } },
+      "/api/v1/stocktaking/{id}/recount": { post: { summary: "Nachzählung anfordern", parameters: [idParam], requestBody: body("StocktakingRecount"), responses: ok("Angefordert") } },
+      "/api/v1/stocktaking/{id}/post": {
+        post: { summary: "Differenzen buchen und abschließen", description: "Vier-Augen-Prinzip ab Differenzwert laut Bestandsregeln.", parameters: [idParam], requestBody: body("StocktakingPost"), responses: { ...ok("Gebucht"), "422": { description: "Nicht gezählte Positionen" } } },
       },
       "/api/health": { get: { summary: "Health-Check", security: [], responses: { "200": { description: "OK" }, "503": { description: "Datenbank nicht erreichbar" } } } },
     },

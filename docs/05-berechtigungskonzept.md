@@ -30,6 +30,14 @@
 | `label.print` | Etiketten-Druckaufträge anlegen, drucken, bestätigen |
 | `label.design` | Etikettenvorlagen gestalten |
 | `admin.users` | Benutzer und Rollen einsehen |
+| `inventory.read` | Bestände, Buchungsjournal und Reservierungen einsehen |
+| `inventory.post` | Manuelle Bestandsbuchungen (Umlagerung, Abschrift, Bruch, Retoure …) |
+| `inventory.reverse` | Buchungen und gebuchte Wareneingänge stornieren (Gegenbuchung) |
+| `inventory.reserve` | Ware reservieren, Reservierungen auflösen |
+| `inventory.settings` | Lagerstruktur und Bestandsregeln pflegen |
+| `receiving.process` | Wareneingänge erfassen, buchen, einräumen |
+| `stocktaking.count` | In laufenden Inventuren zählen (bei Blindzählung ohne Buchbestand) |
+| `stocktaking.manage` | Inventuren anlegen, auswerten, Nachzählung anfordern, buchen, abbrechen |
 
 ## Rollenmatrix
 
@@ -50,6 +58,14 @@
 | label.print | ✓ | ✓ | ✓ | – | ✓ | ✓ |
 | label.design | ✓ | ✓ | ✓ | – | – | – |
 | admin.users | ✓ | – | – | – | – | – |
+| inventory.read | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| inventory.post | ✓ | ✓ | – | – | ✓ | – |
+| inventory.reverse | ✓ | ✓ | – | – | – | – |
+| inventory.reserve | ✓ | ✓ | – | – | ✓ | ✓ |
+| inventory.settings | ✓ | ✓ | – | – | – | – |
+| receiving.process | ✓ | ✓ | – | ✓ | ✓ | – |
+| stocktaking.count | ✓ | ✓ | – | – | ✓ | – |
+| stocktaking.manage | ✓ | ✓ | – | – | – | – |
 
 Vier-Augen-Prinzip für Preise: Antragsteller ≠ Freigebender wird im Dienst und per CHECK-Constraint in der Datenbank erzwungen (siehe [13-preismanagement.md](13-preismanagement.md)).
 
@@ -62,6 +78,6 @@ Quelle der Wahrheit ist `src/server/authz/permissions.ts`; der Seed gleicht Tabe
 | --- | --- |
 | MFA | TOTP über das Better-Auth-Plugin `twoFactor`, Pflicht für Administration und Marktleitung (Entscheidung E9) |
 | Standortbezogene Rechte | `user_roles` um `store_id` erweitern (Rolle gilt nur für einen Markt) |
-| Vier-Augen-Prinzip | Für Preise umgesetzt (Phase 2). Weitere kritische Änderungen (Auslistung, Inventurdifferenzen) werden beantragt und von einer zweiten Person mit Freigaberecht bestätigt; Antragsteller ≠ Freigebender wird serverseitig erzwungen |
+| Vier-Augen-Prinzip | Für Preise (Phase 2) und Inventurdifferenzen ab Schwellenwert (Phase 3) umgesetzt. Weitere kritische Änderungen (Auslistung, Inventurdifferenzen) werden beantragt und von einer zweiten Person mit Freigaberecht bestätigt; Antragsteller ≠ Freigebender wird serverseitig erzwungen |
 | Benutzerverwaltung | Anlegen, Sperren, Rollen zuweisen in der Oberfläche; jede Änderung im Audit Log |
 | Rechte je Phase | z. B. `price.update`, `price.approve`, `stock.post`, `stock.correct`, `inventory.approve`, `purchase.approve` |

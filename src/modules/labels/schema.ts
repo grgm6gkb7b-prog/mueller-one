@@ -37,7 +37,7 @@ export function fmtIsoDate(d: string | null): string {
   return `${day}.${m}.${y}`;
 }
 
-export const JOB_SOURCE_LABELS: Record<string, string> = { MANUAL: "Manuell", PRICE_CHANGE: "Preisänderung" };
+export const JOB_SOURCE_LABELS: Record<string, string> = { MANUAL: "Manuell", PRICE_CHANGE: "Preisänderung", GOODS_RECEIPT: "Wareneingang" };
 
 export const jobCreateSchema = z
   .object({

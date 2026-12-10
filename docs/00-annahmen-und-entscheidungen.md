@@ -18,6 +18,11 @@
 | A12 | Demodaten verwenden GTINs mit Präfix 29 (GS1-Bereich für interne Nutzung). | Keine Kollision mit realen Produkten; das System klassifiziert sie korrekt als `INTERNAL`. |
 | A13 | Listen-EK und absolute Bezugskosten beim Lieferanten gelten je **Basiseinheit** des Artikels (Phase 2). | Kalkulation ohne Umrechnung; die Umrechnung von Einkaufs- bzw. Preiseinheiten folgt mit dem Einkauf (Phase 4). Das Artikelformular beschriftet das Feld entsprechend. |
 | A14 | Freigabevorgaben bis zur Entscheidung E6: Freigabe bei negativer Marge, fehlendem EK, Unterschreiten der Preisuntergrenze und Änderungen ≥ 10 % (nicht bei Aktionen); Zielspanne 35 %, Mindestspanne 10 %, Rundung auf ,x9. | Alle Werte sind unter *Pricing → Preisregeln* änderbar und werden protokolliert. |
+| A16 | Vorgabe bis zur Entscheidung E5: negativer **freier** Bestand ist erlaubt, erzeugt aber eine Warnung (Regel „Warnen“). Reservierter, gesperrter und beschädigter Bestand kann nie negativ werden. | Unter *Inventory Management → Lagerstruktur und Regeln* auf „Erlauben“ oder „Sperren“ umstellbar (protokolliert). Eine Regel je Warengruppe ist vorbereitet, aber nicht umgesetzt. |
+| A17 | Vorgabe bis zur Entscheidung E6 für Inventuren: Ab einem Differenzwert von 500 € (Summe der Beträge × Einstandspreis) muss eine andere Person buchen als die, die die Inventur angelegt hat. | Schwelle unter *Lagerstruktur und Regeln* änderbar. |
+| A18 | Beim Wareneingang entstehen Preisschilder standardmäßig nur für Artikel, die am Ziellagerplatz bisher keinen Bestand hatten („Nur neue Artikel“). | Umstellbar auf „Alle Artikel“ oder „Keine“. Artikel ohne gültigen Verkaufspreis erscheinen im Differenzprotokoll. |
+| A19 | Bis zum Bestellwesen (Phase 4) gilt die Lieferscheinmenge als Sollmenge für Über- und Unterlieferung. | Die Bestellnummer wird bereits mitgespeichert, damit der Abgleich später ohne Datenmigration möglich ist. |
+| A20 | Mengen werden in der Basiseinheit mit höchstens drei Nachkommastellen geführt; Eingaben mit mehr Stellen als die Einheit erlaubt (z. B. 1,5 Stück) werden abgelehnt, nie gerundet. | Gebinde- und Verpackungsumrechnung beim Wareneingang folgt mit Phase 4. |
 | A15 | Bis zur Entscheidung E1 werden Preisänderungen für die Kasse nur als CSV-Datei (Test-Adapter) bereitgestellt. | Jede Änderung wird genau einmal exportiert; eine echte Kassenanbindung fehlt. |
 
 ## Offene fachliche Entscheidungen
@@ -28,9 +33,9 @@
 | E2 | Welche Hagebau-/Verbandssysteme liefern Stammdaten (DATANORM, BMEcat, PRICAT) und in welcher Version? | Phase 6 | Einkauf / Verband |
 | E3 | Führendes System je Datenbereich im Parallelbetrieb (Artikel, Preise, Bestände). | vor Phase 7 | Geschäftsführung |
 | E4 | Nummernkreis für neue Artikelnummern (manuell, je Warengruppe, fortlaufend)? | Phase 1 (Ende) | Stammdatenpflege |
-| E5 | Regeln für negative Bestände (erlauben, warnen, sperren – je Warengruppe?) | Phase 3 | Marktleitung |
-| E6 | Freigabeprozess (Vier-Augen-Prinzip) für welche Änderungen: Preise, Auslistung, Inventurdifferenzen ab Betrag X? | Phase 2 | Marktleitung |
-| E7 | Wo werden Produktbilder und Sicherheitsdatenblätter gespeichert (lokal, S3-kompatibler Speicher)? Aufbewahrungsfristen? | Phase 1 (Dokumente) | IT / Datenschutz |
+| E5 | Regeln für negative Bestände (erlauben, warnen, sperren – je Warengruppe?) – Vorgabe siehe A16 | Phase 3 | Marktleitung |
+| E6 | Freigabeprozess (Vier-Augen-Prinzip) für welche Änderungen: Preise, Auslistung, Inventurdifferenzen ab Betrag X? – Vorgaben siehe A14, A17 | Phase 2 | Marktleitung |
+| E7 | Wo werden Produktbilder, Sicherheitsdatenblätter und Lieferscheine gespeichert (lokal, S3-kompatibler Speicher)? Aufbewahrungsfristen? | Phase 1 (Dokumente) | IT / Datenschutz |
 | E8 | Werden mehrere Organisationen (z. B. Schwesterunternehmen) in einer Instanz betrieben? | Phase 1 (Ende) | Geschäftsführung |
 | E9 | Ist MFA für alle Benutzer oder nur für privilegierte Rollen verpflichtend? | Phase 1 (Ende) | IT-Sicherheit |
 | E11 | Werden elektronische Preisschilder (ESL) eingesetzt, und welches System? | Phase 6 | Marktleitung / IT |

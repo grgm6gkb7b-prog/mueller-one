@@ -18,6 +18,9 @@ import { suggestGross } from "../src/modules/pricing/calc";
 import { ensurePricingSetup, loadPriceLists } from "../src/modules/pricing/data";
 import { proposePrice, updatePricingParams } from "../src/modules/pricing/service";
 import { ensureDefaultTemplate } from "../src/modules/labels/service";
+import { createManualPosting } from "../src/modules/inventory/service";
+import { createReservation } from "../src/modules/inventory/reservations";
+import { createReceipt, scanReceiptItem } from "../src/modules/receiving/service";
 
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "Demo-Passwort-2026!";
 
@@ -113,10 +116,12 @@ async function main() {
     await ensureRoles(existing.id);
     const added = await ensureDemoUsers(existing.id);
     const priced = await seedPricing(existing.id);
+    const stocked = await seedInventory(existing.id);
     console.log(
       `Demo-Mandant „${existing.name}“ ist bereits vorhanden – Artikel bleiben unverändert, Rollen abgeglichen` +
         (added ? `, ${added} Benutzer ergänzt` : "") +
         (priced ? `, Demopreise für ${priced} Artikel angelegt` : "") +
+        (stocked ? `, Anfangsbestände für ${stocked} Artikel gebucht` : "") +
         ".",
     );
     return;
@@ -231,7 +236,8 @@ async function main() {
   }
 
   const priced = await seedPricing(orgId);
-  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel.`);
+  const stocked = await seedInventory(orgId);
+  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel.`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
 
@@ -305,6 +311,56 @@ async function seedPricing(orgId: string): Promise<number> {
   const hose = find("400002");
   if (hose) await proposePrice(ctxFor(purchasing), hose.id, { priceListId: central.id, type: "REGULAR", grossPrice: "12.99", reason: "Abverkauf Saisonende (Demodaten)" });
   return count;
+}
+
+/**
+ * DEMODATEN Bestand: fehlende Lagerplätze aus den Standardlagerplätzen der Artikel, Anfangsbestände
+ * (einige bewusst unter Mindestbestand), eine Reservierung und ein Wareneingang in Erfassung.
+ * Läuft nur, wenn der Mandant noch keine Bestandsbuchungen hat.
+ */
+async function seedInventory(orgId: string): Promise<number> {
+  if (await db.stockPosting.count({ where: { organizationId: orgId } })) return 0;
+  const warehouses = await db.warehouse.findMany({ where: { store: { organizationId: orgId } } });
+  const sales = warehouses.find((w) => w.code === "VK");
+  const outdoor = warehouses.find((w) => w.code === "AL");
+  if (!sales || !outdoor) return 0;
+  const users = await db.user.findMany({ where: { organizationId: orgId }, include: { roles: { include: { role: true } } } });
+  const admin = users.find((u) => u.roles.some((r) => r.role.key === "ADMIN")) ?? users[0];
+  const ctx: ServiceContext = { userId: admin.id, userName: admin.name, organizationId: orgId, permissions: new Set(ALL_PERMISSIONS) };
+
+  const products = await db.product.findMany({ where: { organizationId: orgId, status: "ACTIVE" }, orderBy: { articleNumber: "asc" } });
+  const codes = [...new Set(products.map((p) => p.defaultLocation).filter((c): c is string => Boolean(c)))];
+  const existing = await db.warehouseLocation.findMany({ where: { warehouseId: { in: [sales.id, outdoor.id] } } });
+  for (const code of codes) {
+    if (existing.some((l) => l.code === code)) continue;
+    const indoor = /^[A-D]-/.test(code);
+    await db.warehouseLocation.create({ data: { warehouseId: indoor ? sales.id : outdoor.id, code, zone: indoor ? "Verkauf" : "Außenbereich" } });
+  }
+  const locations = await db.warehouseLocation.findMany({ where: { warehouseId: { in: [sales.id, outdoor.id] } } });
+  const locId = (code: string | null) => locations.find((l) => l.code === code)?.id ?? locations[0].id;
+
+  let n = 0;
+  for (const p of products) {
+    const target = Number(p.targetStock ?? 10);
+    // Jeder vierte Artikel liegt unter dem Mindestbestand – zeigt den Filter „Unter Mindestbestand“
+    const qty = n % 4 === 3 ? Math.max(1, Math.floor(Number(p.minStock ?? 2) / 2)) : Math.max(1, Math.round(target * 0.7));
+    await createManualPosting(ctx, { type: "OPENING_BALANCE", idempotencyKey: `seed-opening-${p.id}`, productId: p.id, locationId: locId(p.defaultLocation), quantity: String(qty), reason: "Anfangsbestand (Demodaten)" });
+    n++;
+  }
+
+  const drill = products.find((p) => p.articleNumber === "100001");
+  if (drill) {
+    await createReservation(ctx, { idempotencyKey: "seed-reservation-1", productId: drill.id, locationId: locId(drill.defaultLocation), quantity: "2", reference: "Kunde Mustermann, Abholung Freitag (Demodaten)", expiresAt: null });
+  }
+
+  const supplier = await db.supplier.findFirst({ where: { organizationId: orgId, supplierNumber: "L1001" } });
+  if (supplier) {
+    const receipt = await createReceipt(ctx, { supplierId: supplier.id, deliveryNoteNumber: "LS-DEMO-4711", deliveryNoteDate: null, purchaseOrderReference: "B-DEMO-0815", locationId: locId("A-01-03"), note: "Demodaten" });
+    for (const [nr, qty, damaged] of [["100010", "12", false], ["100020", "24", false], ["100011", "1", true]] as const) {
+      await scanReceiptItem(ctx, receipt.id, { code: nr, quantity: qty, damaged });
+    }
+  }
+  return n;
 }
 
 main()

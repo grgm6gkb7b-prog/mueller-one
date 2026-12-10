@@ -1,5 +1,5 @@
 import { Prisma } from "@/generated/prisma/client";
-import { berlinDate, buildLabelData, loadPriceLists, loadPricingProduct, listContext, loadSettings, resolvePrices, type PriceRow, type Tx } from "@/modules/pricing/data";
+import { berlinDate, buildLabelData, loadPriceLists, loadPricingProduct, listContext, loadSettings, pricingProductInclude, resolvePrices, type PriceRow, type Tx } from "@/modules/pricing/data";
 
 /**
  * Automatische Druckaufträge bei Preisänderungen (Druckwarteschlange). Wird innerhalb der
@@ -81,4 +81,49 @@ export async function removePriceLabels(tx: Tx, priceId: string, actor: Actor, n
       await tx.labelPrintJob.update({ where: { id: jobId }, data: { status: "CANCELLED", cancelledAt: now, cancelledByName: actor.userName } });
     }
   }
+}
+
+/**
+ * Druckauftrag für einen Wareneingang (Phase 3): ein Regaletikett je Artikel mit dem aktuell gültigen
+ * Preis der Preisliste des Marktes (sonst zentral). Artikel ohne gültigen Preis werden zurückgemeldet.
+ */
+export async function enqueueReceiptLabels(
+  tx: Tx,
+  args: { organizationId: string; receiptId: string; receiptNumber: string; storeId: string; productIds: string[]; actor: Actor; now: Date },
+): Promise<{ jobId: string | null; added: number; withoutPrice: string[] }> {
+  if (!args.productIds.length) return { jobId: null, added: 0, withoutPrice: [] };
+  const settings = await loadSettings(args.organizationId, tx);
+  const version = await resolveTemplateVersion(tx, args.organizationId, settings.defaultLabelTemplateId);
+  if (!version) return { jobId: null, added: 0, withoutPrice: [] };
+  const { central, lists } = await loadPriceLists(args.organizationId, tx);
+  const list = lists.find((l) => l.storeId === args.storeId) ?? central;
+  const products = await tx.product.findMany({ where: { id: { in: args.productIds }, organizationId: args.organizationId }, include: pricingProductInclude, orderBy: { articleNumber: "asc" } });
+  const resolved = await resolvePrices(args.organizationId, products.map((p) => p.id), args.now, listContext(list, central), tx);
+  const items: Prisma.LabelPrintJobItemCreateManyInput[] = [];
+  const withoutPrice: string[] = [];
+  for (const p of products) {
+    const eff = resolved.get(p.id)?.effective;
+    if (!eff) {
+      withoutPrice.push(p.id);
+      continue;
+    }
+    items.push({ jobId: "", productId: p.id, priceId: eff.id, purpose: "CURRENT", quantity: 1, data: buildLabelData(p, eff.row, list.scope === "STORE" ? list.name : null) as unknown as Prisma.InputJsonValue });
+  }
+  if (!items.length) return { jobId: null, added: 0, withoutPrice };
+  const job = await tx.labelPrintJob.create({
+    data: {
+      organizationId: args.organizationId,
+      title: `Wareneingang ${args.receiptNumber}`,
+      source: "GOODS_RECEIPT",
+      templateVersionId: version.id,
+      priceListId: list.id,
+      goodsReceiptId: args.receiptId,
+      dueDate: berlinDate(args.now),
+      createdById: args.actor.userId,
+      createdByName: args.actor.userName,
+      createdAt: args.now,
+    },
+  });
+  await tx.labelPrintJobItem.createMany({ data: items.map((i) => ({ ...i, jobId: job.id })) });
+  return { jobId: job.id, added: items.length, withoutPrice };
 }
