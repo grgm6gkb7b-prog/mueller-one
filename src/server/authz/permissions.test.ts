@@ -67,6 +67,15 @@ describe("Berechtigungskonzept", () => {
     expect(permissionsForRoles(["STAMMDATEN"]).has("customer.read")).toBe(false);
   });
 
+  it("lässt Einkauf und Marktleitung ABC/XYZ-Klassen übernehmen, die Stammdatenpflege nur lesen", () => {
+    expect(permissionsForRoles(["EINKAUF"]).has("assortment.manage")).toBe(true);
+    expect(permissionsForRoles(["MARKTLEITUNG"]).has("assortment.manage")).toBe(true);
+    expect(permissionsForRoles(["STAMMDATEN"]).has("assortment.read")).toBe(true);
+    expect(permissionsForRoles(["STAMMDATEN"]).has("assortment.manage")).toBe(false);
+    expect(permissionsForRoles(["LAGER"]).has("assortment.read")).toBe(false);
+    expect(permissionsForRoles(["VERKAUF"]).has("assortment.read")).toBe(false);
+  });
+
   it("erlaubt dem Einkauf Pflege, aber keine Statusänderung und keinen Import", () => {
     const p = permissionsForRoles(["EINKAUF"]);
     expect(p.has("product.update")).toBe(true);

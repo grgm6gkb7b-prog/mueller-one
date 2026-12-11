@@ -44,4 +44,5 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   STATUS_CHANGE: "Status geändert",
   IMPORT_CREATE: "Per Import angelegt",
   IMPORT_UPDATE: "Per Import geändert",
+  ASSORTMENT_CLASS: "ABC/XYZ aus der Sortimentsanalyse übernommen",
 };

@@ -11,7 +11,7 @@ Dokumentation vorliegen.
 | 2 | Preismanagement, Kalkulation, Preishistorie, Label Studio, Freigabeprozesse | ✅ abgeschlossen (Kasse nur Test-CSV) |
 | 3 | Bestandsbuchungen, Warenbewegungen, Reservierungen, Wareneingang, Inventur | ✅ abgeschlossen (Lieferschein-Upload wartet auf E7) |
 | 4 | Einkauf, Bestellwesen, Disposition, Lieferantenprozesse | ✅ abgeschlossen (ohne Konditionsstaffeln, Rechnungsprüfung und elektronischen Versand) |
-| 5 | Sortiment, Kundenaufträge, Retouren, Flächenmanagement | 🟡 teilweise (Kunden, Angebote und Kundenaufträge fertig; Sortiment/ABC-XYZ, Retouren und Flächen offen) |
+| 5 | Sortiment, Kundenaufträge, Retouren, Flächenmanagement | 🟡 teilweise (Kunden, Kundenaufträge und Sortimentsanalyse fertig; Retouren und Flächen offen) |
 | 6 | Schnittstellen, Business Intelligence, Prozessautomatisierung, KI | ⏳ |
 | 7 | Migration, Sicherheits- und Lasttests, Parallelbetrieb, produktive Freigabe | ⏳ |
 
@@ -78,12 +78,12 @@ Details: [15-einkauf-bestellwesen.md](15-einkauf-bestellwesen.md)
 - [x] Kundenaufträge mit Reservierung aus freiem Bestand, ohne Überreservierung bei gleichzeitiger Bestätigung (getestet)
 - [x] Fehlware als Kundenbestellung beim Lieferanten; Reservierung beim Wareneingang, Auflösung beim Storno
 - [x] Teil- und Komplettausgabe mit idempotenter Verkaufsbuchung, Statusprüfung in der Datenbank
-- [ ] ABC/XYZ aus Absatzdaten (Sortimentssteuerung)
+- [x] ABC/XYZ aus Absatzdaten mit Matrix, Langsamdreher und protokollierter Übernahme in den Artikelstamm
 - [ ] Kunden- und Lieferantenretouren
 - [ ] Flächenmanagement
 - [ ] Bezahlung und Online-Bestellungen (wartet auf E1)
 
-Details: [16-kundenauftraege.md](16-kundenauftraege.md)
+Details: [16-kundenauftraege.md](16-kundenauftraege.md), [17-sortimentsanalyse.md](17-sortimentsanalyse.md)
 
 ### Phase 6 – Integration, BI, KI
 - [ ] KPI-Katalog mit Formeln und Datenherkunft, Drill-down; EDI-Adapter; KI mit offengelegten Annahmen

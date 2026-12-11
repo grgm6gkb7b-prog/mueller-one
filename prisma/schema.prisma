@@ -66,6 +66,8 @@ model Organization {
   inventorySessions InventorySession[]
 
   purchasingSettings PurchasingSettings?
+  assortmentSettings AssortmentSettings?
+  assortmentRuns     AssortmentRun[]
   purchaseOrders     PurchaseOrder[]
 
   customers      Customer[]
@@ -1749,4 +1751,53 @@ model CustomerOrderItem {
   @@unique([orderId, lineNo])
   @@index([productId])
   @@map("customer_order_items")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Sortimentssteuerung (Phase 5): ABC/XYZ-Analyse und Langsamdreher
+// ─────────────────────────────────────────────────────────────
+
+/// Vorgaben der Sortimentsanalyse je Organisation (Annahmen A31–A33)
+model AssortmentSettings {
+  organizationId String   @id @map("organization_id") @db.Uuid
+  /// Betrachtungszeitraum in Perioden zu 30 Tagen
+  periodCount    Int      @default(12) @map("period_count")
+  /// A-Artikel bis zu diesem kumulierten Umsatzanteil (%)
+  aSharePercent  Decimal  @default(80) @map("a_share_percent") @db.Decimal(5, 2)
+  /// B-Artikel bis zu diesem kumulierten Umsatzanteil (%)
+  bSharePercent  Decimal  @default(95) @map("b_share_percent") @db.Decimal(5, 2)
+  /// X-Artikel bis zu diesem Variationskoeffizienten
+  xMaxCv         Decimal  @default(0.5) @map("x_max_cv") @db.Decimal(6, 3)
+  /// Y-Artikel bis zu diesem Variationskoeffizienten
+  yMaxCv         Decimal  @default(1.0) @map("y_max_cv") @db.Decimal(6, 3)
+  /// Langsamdreher: Bestand vorhanden, aber seit so vielen Tagen kein Verkauf
+  slowMoverDays  Int      @default(90) @map("slow_mover_days")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById    String?  @map("updated_by_id")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("assortment_settings")
+}
+
+/// Übernahme einer ABC/XYZ-Analyse in den Artikelstamm (Protokoll, unveränderlich)
+model AssortmentRun {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  periodFrom     DateTime @map("period_from") @db.Timestamptz(3)
+  periodTo       DateTime @map("period_to") @db.Timestamptz(3)
+  /// Verwendete Vorgaben (Schwellen, Zeitraum)
+  params         Json
+  /// Anzahl Artikel je Matrixfeld, Umsatz, Artikel ohne Preis usw.
+  summary        Json
+  analyzedCount  Int      @map("analyzed_count")
+  changedCount   Int      @map("changed_count")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById    String   @map("created_by_id")
+  createdByName  String   @map("created_by_name")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt])
+  @@map("assortment_runs")
 }

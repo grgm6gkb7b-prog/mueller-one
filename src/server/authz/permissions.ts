@@ -38,6 +38,8 @@ export const PERMISSIONS = {
   "order.read": { module: "orders", description: "Angebote und Kundenaufträge einsehen" },
   "order.manage": { module: "orders", description: "Angebote und Kundenaufträge anlegen, bestätigen, reservieren und stornieren" },
   "order.fulfill": { module: "orders", description: "Ware aus Kundenaufträgen ausgeben (Abholung, Lieferung)" },
+  "assortment.read": { module: "assortment", description: "Sortimentsanalyse (ABC/XYZ, Langsamdreher) einsehen" },
+  "assortment.manage": { module: "assortment", description: "ABC/XYZ-Klassen in den Artikelstamm übernehmen und Analysevorgaben ändern" },
   "admin.users": { module: "administration", description: "Benutzer und Rollen einsehen" },
 } as const;
 
@@ -97,6 +99,8 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       "order.read",
       "order.manage",
       "order.fulfill",
+      "assortment.read",
+      "assortment.manage",
     ],
   },
   {
@@ -116,13 +120,14 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       "label.print",
       "label.design",
       "inventory.read",
+      "assortment.read",
     ],
   },
   {
     key: "EINKAUF",
     name: "Einkauf",
     description: "Pflegt Lieferanten und Einkaufsdaten, bestellt, kalkuliert Preise",
-    permissions: ["product.read", "product.update", "product.export", "product.history", "supplier.read", "supplier.manage", "price.read", "price.manage", "inventory.read", "receiving.process", "purchase.read", "purchase.order", "customer.read", "order.read"],
+    permissions: ["product.read", "product.update", "product.export", "product.history", "supplier.read", "supplier.manage", "price.read", "price.manage", "inventory.read", "receiving.process", "purchase.read", "purchase.order", "customer.read", "order.read", "assortment.read", "assortment.manage"],
   },
   {
     key: "LAGER",

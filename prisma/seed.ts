@@ -124,6 +124,7 @@ async function main() {
     const stocked = await seedInventory(existing.id);
     const ordered = await seedPurchasing(existing.id);
     const sold = await seedSales(existing.id);
+    const histories = await seedSalesHistory(existing.id);
     console.log(
       `Demo-Mandant „${existing.name}“ ist bereits vorhanden – Artikel bleiben unverändert, Rollen abgeglichen` +
         (added ? `, ${added} Benutzer ergänzt` : "") +
@@ -131,6 +132,7 @@ async function main() {
         (stocked ? `, Anfangsbestände für ${stocked} Artikel gebucht` : "") +
         (ordered ? `, ${ordered} Demobestellungen angelegt` : "") +
         (sold ? `, ${sold} Demo-Kundenaufträge angelegt` : "") +
+        (histories ? `, Absatzhistorie für ${histories} Artikel gebucht` : "") +
         ".",
     );
     return;
@@ -248,7 +250,8 @@ async function main() {
   const stocked = await seedInventory(orgId);
   const ordered = await seedPurchasing(orgId);
   const sold = await seedSales(orgId);
-  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge.`);
+  const histories = await seedSalesHistory(orgId);
+  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel.`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
 
@@ -498,6 +501,51 @@ async function seedSales(orgId: string): Promise<number> {
   const o3 = await createSalesOrder(ctx, { customerId: max.id });
   await add(o3.id, "300010", "6");
   return 3;
+}
+
+/**
+ * DEMODATEN Absatzhistorie für die Sortimentsanalyse: zwölf Perioden zu 30 Tagen rückwirkend gebucht
+ * (Index 0 = jüngste Periode). Ein rückdatierter Anfangsbestand in gleicher Höhe sorgt dafür, dass der
+ * heutige Bestand unverändert bleibt. Läuft nur einmal je Mandant (Idempotenzschlüssel).
+ */
+const SALES_HISTORY: Record<string, number[]> = {
+  "500001": [42, 38, 45, 40, 44, 39, 41, 43, 40, 38, 42, 44], // Zement: gleichmäßig, hoher Umsatz
+  "100020": [25, 22, 27, 24, 26, 23, 25, 28, 24, 22, 26, 25], // Schrauben: gleichmäßig
+  "300010": [80, 95, 70, 85, 90, 75, 88, 92, 78, 84, 86, 80], // Mantelleitung: gleichmäßig
+  "300001": [30, 34, 26, 31, 28, 25, 22, 27, 33, 29, 31, 35], // LED E27
+  "100001": [6, 9, 3, 4, 2, 5, 3, 4, 6, 2, 3, 8], // Akkuschrauber: schwankend, Weihnachtsgeschäft
+  "500010": [12, 0, 30, 8, 0, 25, 0, 14, 40, 0, 6, 0], // OSB: Projektgeschäft, unregelmäßig
+  "500011": [0, 10, 0, 20, 5, 0, 30, 0, 0, 15, 0, 0], // KVH: unregelmäßig
+  "400010": [0, 0, 5, 20, 40, 60, 90, 120, 80, 10, 0, 0], // Blumenerde: Saison
+  "400011": [0, 0, 0, 5, 10, 15, 25, 40, 30, 5, 0, 0], // Rasendünger: Saison
+  "400001": [0, 0, 0, 1, 2, 4, 6, 5, 2, 0, 0, 0], // Rasenmäher: Saison
+  "100011": [8, 7, 9, 6, 8, 7, 9, 8, 7, 8, 6, 9], // Zollstock
+  "200010": [4, 6, 5, 3, 5, 4, 6, 5, 4, 5, 3, 4], // HT-Rohr
+};
+
+async function seedSalesHistory(orgId: string): Promise<number> {
+  if (await db.stockPosting.count({ where: { organizationId: orgId, idempotencyKey: { startsWith: "M:seed-hist-" } } })) return 0;
+  const users = await db.user.findMany({ where: { organizationId: orgId } });
+  const ctx: ServiceContext = { userId: users[0].id, userName: users[0].name, organizationId: orgId, permissions: new Set(ALL_PERMISSIONS) };
+  const products = await db.product.findMany({ where: { organizationId: orgId, articleNumber: { in: Object.keys(SALES_HISTORY) } } });
+  const fallback = await db.warehouseLocation.findFirst({ where: { warehouse: { store: { organizationId: orgId } }, isActive: true }, orderBy: { createdAt: "asc" } });
+  const now = Date.now();
+  let n = 0;
+  for (const p of products) {
+    const series = SALES_HISTORY[p.articleNumber];
+    const balance = await db.stockBalance.findFirst({ where: { organizationId: orgId, productId: p.id, bucket: "UNRESTRICTED" }, orderBy: { quantity: "desc" } });
+    const locationId = balance?.locationId ?? fallback?.id;
+    if (!locationId) continue;
+    const total = series.reduce((a, b) => a + b, 0);
+    const at = (days: number) => ({ now: new Date(now - days * 86_400_000) });
+    await createManualPosting(ctx, { type: "OPENING_BALANCE", idempotencyKey: `seed-hist-ob-${p.id}`, productId: p.id, locationId, quantity: String(total), reason: "Demodaten: Vorjahresbestand für die Absatzhistorie" }, at(372));
+    for (const [i, q] of series.entries()) {
+      if (q <= 0) continue;
+      await createManualPosting(ctx, { type: "SALE", idempotencyKey: `seed-hist-${p.id}-${i}`, productId: p.id, locationId, quantity: String(q), reason: "Verkauf (Demodaten)" }, at(i * 30 + 10));
+    }
+    n++;
+  }
+  return n;
 }
 
 main()
