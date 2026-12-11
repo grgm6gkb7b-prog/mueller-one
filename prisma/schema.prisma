@@ -68,6 +68,8 @@ model Organization {
   purchasingSettings PurchasingSettings?
   assortmentSettings AssortmentSettings?
   assortmentRuns     AssortmentRun[]
+  customerReturns    CustomerReturn[]
+  supplierReturns    SupplierReturn[]
   purchaseOrders     PurchaseOrder[]
 
   customers      Customer[]
@@ -89,10 +91,11 @@ model Store {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  warehouses     Warehouse[]
-  priceLists     PriceList[]
-  customerOrders CustomerOrder[]
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  warehouses      Warehouse[]
+  priceLists      PriceList[]
+  customerOrders  CustomerOrder[]
+  customerReturns CustomerReturn[]
 
   @@unique([organizationId, code])
   @@map("stores")
@@ -126,16 +129,18 @@ model WarehouseLocation {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  warehouse         Warehouse                  @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
-  stockMovements    StockMovement[]
-  stockBalances     StockBalance[]
-  reservations      StockReservation[]
-  receiptItems      GoodsReceiptItem[]
-  receipts          GoodsReceipt[]
-  putawayTasks      PutawayTask[]
-  inventoryItems    InventoryItem[]
-  inventorySessions InventorySessionLocation[]
-  purchaseOrders    PurchaseOrder[]
+  warehouse           Warehouse                  @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  stockMovements      StockMovement[]
+  stockBalances       StockBalance[]
+  reservations        StockReservation[]
+  receiptItems        GoodsReceiptItem[]
+  receipts            GoodsReceipt[]
+  putawayTasks        PutawayTask[]
+  inventoryItems      InventoryItem[]
+  inventorySessions   InventorySessionLocation[]
+  purchaseOrders      PurchaseOrder[]
+  customerReturnItems CustomerReturnItem[]
+  supplierReturnItems SupplierReturnItem[]
 
   @@unique([warehouseId, code])
   @@map("warehouse_locations")
@@ -414,30 +419,32 @@ model Product {
   createdById               String?        @map("created_by_id")
   updatedById               String?        @map("updated_by_id")
 
-  organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  category         ProductCategory?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  taxCode          TaxCode?            @relation(fields: [taxCodeId], references: [id], onDelete: Restrict)
-  baseUnit         ProductUnit         @relation("ProductBaseUnit", fields: [baseUnitId], references: [id], onDelete: Restrict)
-  salesUnit        ProductUnit?        @relation("ProductSalesUnit", fields: [salesUnitId], references: [id], onDelete: Restrict)
-  purchaseUnit     ProductUnit?        @relation("ProductPurchaseUnit", fields: [purchaseUnitId], references: [id], onDelete: Restrict)
-  barcodes         ProductBarcode[]
-  unitConversions  UnitConversion[]
-  supplierProducts SupplierProduct[]
-  variantsAsParent ProductVariant[]    @relation("VariantParent")
-  variantOf        ProductVariant?     @relation("VariantChild")
-  relations        ProductRelation[]   @relation("RelationSource")
-  relatedFrom      ProductRelation[]   @relation("RelationTarget")
-  pricing          ProductPricing?
-  prices           Price[]
-  labelJobItems    LabelPrintJobItem[]
-  stockMovements   StockMovement[]
-  stockBalances    StockBalance[]
-  reservations     StockReservation[]
-  receiptItems     GoodsReceiptItem[]
-  putawayTasks     PutawayTask[]
-  inventoryItems   InventoryItem[]
-  purchaseItems    PurchaseOrderItem[]
-  customerItems    CustomerOrderItem[]
+  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  category            ProductCategory?     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  taxCode             TaxCode?             @relation(fields: [taxCodeId], references: [id], onDelete: Restrict)
+  baseUnit            ProductUnit          @relation("ProductBaseUnit", fields: [baseUnitId], references: [id], onDelete: Restrict)
+  salesUnit           ProductUnit?         @relation("ProductSalesUnit", fields: [salesUnitId], references: [id], onDelete: Restrict)
+  purchaseUnit        ProductUnit?         @relation("ProductPurchaseUnit", fields: [purchaseUnitId], references: [id], onDelete: Restrict)
+  barcodes            ProductBarcode[]
+  unitConversions     UnitConversion[]
+  supplierProducts    SupplierProduct[]
+  variantsAsParent    ProductVariant[]     @relation("VariantParent")
+  variantOf           ProductVariant?      @relation("VariantChild")
+  relations           ProductRelation[]    @relation("RelationSource")
+  relatedFrom         ProductRelation[]    @relation("RelationTarget")
+  pricing             ProductPricing?
+  prices              Price[]
+  labelJobItems       LabelPrintJobItem[]
+  stockMovements      StockMovement[]
+  stockBalances       StockBalance[]
+  reservations        StockReservation[]
+  receiptItems        GoodsReceiptItem[]
+  putawayTasks        PutawayTask[]
+  inventoryItems      InventoryItem[]
+  purchaseItems       PurchaseOrderItem[]
+  customerItems       CustomerOrderItem[]
+  customerReturnItems CustomerReturnItem[]
+  supplierReturnItems SupplierReturnItem[]
 
   @@unique([organizationId, articleNumber])
   @@index([organizationId, status])
@@ -573,6 +580,7 @@ model Supplier {
   products       SupplierProduct[]
   goodsReceipts  GoodsReceipt[]
   purchaseOrders PurchaseOrder[]
+  returns        SupplierReturn[]
 
   @@unique([organizationId, supplierNumber])
   @@map("suppliers")
@@ -1309,12 +1317,13 @@ model GoodsReceipt {
   cancelledByName        String?            @map("cancelled_by_name")
   cancelReason           String?            @map("cancel_reason")
 
-  organization  Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  supplier      Supplier           @relation(fields: [supplierId], references: [id], onDelete: Restrict)
-  location      WarehouseLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
-  purchaseOrder PurchaseOrder?     @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
-  items         GoodsReceiptItem[]
-  putawayTasks  PutawayTask[]
+  organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier        Supplier           @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  location        WarehouseLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  purchaseOrder   PurchaseOrder?     @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  items           GoodsReceiptItem[]
+  putawayTasks    PutawayTask[]
+  supplierReturns SupplierReturn[]
 
   @@unique([organizationId, number])
   @@index([organizationId, status, createdAt])
@@ -1344,10 +1353,11 @@ model GoodsReceiptItem {
   createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  receipt           GoodsReceipt       @relation(fields: [receiptId], references: [id], onDelete: Restrict)
-  product           Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
-  location          WarehouseLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
-  purchaseOrderItem PurchaseOrderItem? @relation(fields: [purchaseOrderItemId], references: [id], onDelete: Restrict)
+  receipt           GoodsReceipt         @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  product           Product              @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location          WarehouseLocation    @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  purchaseOrderItem PurchaseOrderItem?   @relation(fields: [purchaseOrderItemId], references: [id], onDelete: Restrict)
+  returnItems       SupplierReturnItem[]
 
   @@unique([receiptId, productId])
   @@index([purchaseOrderItemId])
@@ -1648,8 +1658,9 @@ model Customer {
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   orders       CustomerOrder[]
+  returns      CustomerReturn[]
 
   @@unique([organizationId, customerNumber])
   @@index([organizationId, name])
@@ -1715,6 +1726,7 @@ model CustomerOrder {
   items          CustomerOrderItem[]
   reservations   StockReservation[]
   purchaseOrders PurchaseOrder[]
+  returns        CustomerReturn[]
 
   @@unique([organizationId, number])
   @@index([organizationId, status, createdAt])
@@ -1743,9 +1755,10 @@ model CustomerOrderItem {
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  order        CustomerOrder      @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  product      Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  order        CustomerOrder        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  product      Product              @relation(fields: [productId], references: [id], onDelete: Restrict)
   reservations StockReservation[]
+  returnItems  CustomerReturnItem[]
 
   @@unique([orderId, productId])
   @@unique([orderId, lineNo])
@@ -1800,4 +1813,172 @@ model AssortmentRun {
 
   @@index([organizationId, createdAt])
   @@map("assortment_runs")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Retouren (Phase 5): Kunden- und Lieferantenretouren mit Bestandsbuchung
+// ─────────────────────────────────────────────────────────────
+
+enum ReturnReason {
+  DEFECT // defekt / Mangel
+  WRONG_ITEM // falscher Artikel
+  NOT_NEEDED // nicht benötigt / Umtausch
+  DAMAGED // beschädigt (Transport, Lager)
+  OVERSTOCK // Überbestand (nur Lieferant)
+  RECALL // Rückruf
+  OTHER
+}
+
+/// Zustand der zurückgenommenen Ware bestimmt die Bestandsart
+enum ReturnCondition {
+  RESALEABLE // einwandfrei → frei verfügbar
+  INSPECT // zu prüfen → gesperrt
+  DAMAGED // beschädigt → beschädigter Bestand
+}
+
+enum CustomerReturnStatus {
+  DRAFT
+  POSTED
+  CANCELLED
+}
+
+enum SupplierReturnStatus {
+  DRAFT
+  SHIPPED
+  CREDITED
+  CANCELLED
+}
+
+/// Kundenretoure (Rücknahme an der Infotheke). Gebucht als CUSTOMER_RETURN; Erstattung an der Kasse (E1).
+model CustomerReturn {
+  id              String               @id @default(uuid(7)) @db.Uuid
+  organizationId  String               @map("organization_id") @db.Uuid
+  /// Fortlaufende Belegnummer, z. B. "KR-2026-00001"
+  number          String
+  storeId         String               @map("store_id") @db.Uuid
+  customerId      String?              @map("customer_id") @db.Uuid
+  customerOrderId String?              @map("customer_order_id") @db.Uuid
+  /// Name für Laufkundschaft ohne Kundenstamm (optional)
+  customerName    String?              @map("customer_name")
+  status          CustomerReturnStatus @default(DRAFT)
+  note            String?
+  postingId       String?              @map("posting_id") @db.Uuid
+  version         Int                  @default(1)
+  createdById     String               @map("created_by_id")
+  createdByName   String               @map("created_by_name")
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  postedAt        DateTime?            @map("posted_at") @db.Timestamptz(3)
+  postedByName    String?              @map("posted_by_name")
+  cancelledAt     DateTime?            @map("cancelled_at") @db.Timestamptz(3)
+  cancelledByName String?              @map("cancelled_by_name")
+  cancelReason    String?              @map("cancel_reason")
+
+  organization  Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  store         Store                @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  customer      Customer?            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  customerOrder CustomerOrder?       @relation(fields: [customerOrderId], references: [id], onDelete: Restrict)
+  items         CustomerReturnItem[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status, createdAt])
+  @@index([customerOrderId])
+  @@index([customerId])
+  @@map("customer_returns")
+}
+
+model CustomerReturnItem {
+  id                  String          @id @default(uuid(7)) @db.Uuid
+  returnId            String          @map("return_id") @db.Uuid
+  lineNo              Int             @map("line_no")
+  productId           String          @map("product_id") @db.Uuid
+  /// Auftragsposition, aus der die Ware stammt (optional)
+  customerOrderItemId String?         @map("customer_order_item_id") @db.Uuid
+  quantity            Decimal         @db.Decimal(14, 3)
+  /// Erstattung brutto je Basiseinheit
+  unitPrice           Decimal         @map("unit_price") @db.Decimal(14, 4)
+  reason              ReturnReason
+  condition           ReturnCondition
+  locationId          String          @map("location_id") @db.Uuid
+  note                String?
+  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  return            CustomerReturn     @relation(fields: [returnId], references: [id], onDelete: Restrict)
+  product           Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  customerOrderItem CustomerOrderItem? @relation(fields: [customerOrderItemId], references: [id], onDelete: Restrict)
+  location          WarehouseLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@unique([returnId, lineNo])
+  @@index([customerOrderItemId])
+  @@index([productId])
+  @@map("customer_return_items")
+}
+
+/// Lieferantenretoure (Rücksendung). Beim Versand als SUPPLIER_RETURN gebucht; Gutschrift wird erfasst.
+model SupplierReturn {
+  id               String               @id @default(uuid(7)) @db.Uuid
+  organizationId   String               @map("organization_id") @db.Uuid
+  /// Fortlaufende Belegnummer, z. B. "LR-2026-00001"
+  number           String
+  supplierId       String               @map("supplier_id") @db.Uuid
+  goodsReceiptId   String?              @map("goods_receipt_id") @db.Uuid
+  status           SupplierReturnStatus @default(DRAFT)
+  /// Rücksendenummer (RMA) des Lieferanten
+  rmaNumber        String?              @map("rma_number")
+  note             String?
+  postingId        String?              @map("posting_id") @db.Uuid
+  version          Int                  @default(1)
+  createdById      String               @map("created_by_id")
+  createdByName    String               @map("created_by_name")
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  shippedAt        DateTime?            @map("shipped_at") @db.Timestamptz(3)
+  shippedByName    String?              @map("shipped_by_name")
+  creditNoteNumber String?              @map("credit_note_number")
+  creditedAmount   Decimal?             @map("credited_amount") @db.Decimal(14, 2)
+  creditedAt       DateTime?            @map("credited_at") @db.Timestamptz(3)
+  creditedByName   String?              @map("credited_by_name")
+  cancelledAt      DateTime?            @map("cancelled_at") @db.Timestamptz(3)
+  cancelledByName  String?              @map("cancelled_by_name")
+  cancelReason     String?              @map("cancel_reason")
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier     Supplier             @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  goodsReceipt GoodsReceipt?        @relation(fields: [goodsReceiptId], references: [id], onDelete: Restrict)
+  items        SupplierReturnItem[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status, createdAt])
+  @@index([goodsReceiptId])
+  @@map("supplier_returns")
+}
+
+model SupplierReturnItem {
+  id                 String       @id @default(uuid(7)) @db.Uuid
+  returnId           String       @map("return_id") @db.Uuid
+  lineNo             Int          @map("line_no")
+  productId          String       @map("product_id") @db.Uuid
+  /// Wareneingangsposition, aus der die Ware stammt (optional)
+  goodsReceiptItemId String?      @map("goods_receipt_item_id") @db.Uuid
+  quantity           Decimal      @db.Decimal(14, 3)
+  /// Erwartete Gutschrift netto je Basiseinheit
+  unitPrice          Decimal      @map("unit_price") @db.Decimal(14, 4)
+  reason             ReturnReason
+  locationId         String       @map("location_id") @db.Uuid
+  /// Bestandsart, aus der die Ware zurückgeht (frei, gesperrt oder beschädigt)
+  bucket             StockBucket
+  note               String?
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  return           SupplierReturn    @relation(fields: [returnId], references: [id], onDelete: Restrict)
+  product          Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  goodsReceiptItem GoodsReceiptItem? @relation(fields: [goodsReceiptItemId], references: [id], onDelete: Restrict)
+  location         WarehouseLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@unique([returnId, lineNo])
+  @@index([goodsReceiptItemId])
+  @@index([productId])
+  @@map("supplier_return_items")
 }

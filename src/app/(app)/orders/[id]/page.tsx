@@ -15,6 +15,9 @@ import { ORDER_STATUS_LABELS, ORDER_STATUS_VARIANT } from "@/modules/purchasing/
 import type { PurchaseOrderStatus } from "@/modules/purchasing/schema";
 import { CUSTOMER_TYPE_LABELS, FULFILLMENT_LABELS, SALES_ACTION_LABELS, SALES_STATUS_LABELS, SALES_STATUS_VARIANT } from "@/modules/sales/labels";
 import { getSalesOrder } from "@/modules/sales/orders";
+import { CustomerReturnFromOrderButton } from "@/components/returns/forms";
+import { customerReturnsForOrder } from "@/modules/returns/customer";
+import { CUSTOMER_RETURN_STATUS_LABELS, RETURN_STATUS_VARIANT } from "@/modules/returns/labels";
 import { hasPermission } from "@/server/authz/guard";
 import { NotFoundError } from "@/server/errors";
 import { pageContext } from "@/server/page-context";
@@ -52,6 +55,8 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
   const missingReservation = active && o.items.some((i) => Number(i.shortfall) > 0 && Number(i.free) > 0);
   const delivered = o.handovers.length > 0;
   const openPos = o.purchaseOrders.filter((p) => p.open);
+  const returns = await customerReturnsForOrder(ctx, o.id);
+  const canReturn = hasPermission(ctx, "return.customer") && ["PARTIALLY_DELIVERED", "COMPLETED", "CLOSED"].includes(o.status) && delivered;
 
   return (
     <div className="space-y-5">
@@ -81,8 +86,9 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
         </Alert>
       )}
 
-      {(canManage || canFulfill || canProcure) && (
+      {(canManage || canFulfill || canProcure || canReturn) && (
         <div className="flex flex-wrap items-start gap-2">
+          {canReturn && <CustomerReturnFromOrderButton orderId={o.id} />}
           {editable && canManage && (
             <>
               <SalesActionButton url={`/api/v1/customer-orders/${o.id}/confirm`} body={{ version: o.version }} label={o.isQuote ? "Angebot annehmen und bestätigen" : "Auftrag bestätigen und reservieren"} icon="confirm" variant="accent" />
@@ -219,6 +225,26 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
                   <TD>{h.lines.map((l, n) => <div key={n}><Qty value={l.quantity} unit={l.unit} /> <span className="font-mono text-xs">{l.articleNumber}</span> {l.name}</div>)}</TD>
                   <TD>{h.byName}</TD>
                   <TD className="text-sm text-muted-foreground">{h.note ?? ""}</TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        </Card>
+      )}
+
+      {returns.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle>Retouren</CardTitle></CardHeader>
+          <Table>
+            <THead><tr><TH>Nummer</TH><TH>Angelegt</TH><TH className="text-right">Positionen</TH><TH className="text-right">Erstattung</TH><TH>Status</TH></tr></THead>
+            <TBody>
+              {returns.map((r) => (
+                <TR key={r.id}>
+                  <TD><Link className="font-mono text-xs hover:underline" href={`/returns/customer/${r.id}`}>{r.number}</Link></TD>
+                  <TD className="whitespace-nowrap">{formatDateTime(r.createdAt)} · {r.createdByName}</TD>
+                  <TD className="text-right tabular-nums">{r.lines}</TD>
+                  <TD className="text-right tabular-nums">{fmtEuro(r.total)}</TD>
+                  <TD><Badge variant={RETURN_STATUS_VARIANT[r.status]}>{CUSTOMER_RETURN_STATUS_LABELS[r.status]}</Badge></TD>
                 </TR>
               ))}
             </TBody>

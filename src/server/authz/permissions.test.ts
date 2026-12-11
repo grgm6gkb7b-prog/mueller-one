@@ -25,9 +25,12 @@ describe("Berechtigungskonzept", () => {
       "product.read",
       "purchase.read",
       "receiving.process",
+      "return.customer",
+      "return.read",
+      "return.supplier",
       "stocktaking.count",
     ]);
-    expect([...permissionsForRoles(["VERKAUF"])].sort()).toEqual(["customer.manage", "customer.read", "inventory.read", "inventory.reserve", "label.print", "order.fulfill", "order.manage", "order.read", "price.read", "product.read"]);
+    expect([...permissionsForRoles(["VERKAUF"])].sort()).toEqual(["customer.manage", "customer.read", "inventory.read", "inventory.reserve", "label.print", "order.fulfill", "order.manage", "order.read", "price.read", "product.read", "return.customer", "return.read"]);
   });
 
   it("trennt Inventurzählung und Inventurbuchung", () => {
@@ -74,6 +77,16 @@ describe("Berechtigungskonzept", () => {
     expect(permissionsForRoles(["STAMMDATEN"]).has("assortment.manage")).toBe(false);
     expect(permissionsForRoles(["LAGER"]).has("assortment.read")).toBe(false);
     expect(permissionsForRoles(["VERKAUF"]).has("assortment.read")).toBe(false);
+  });
+
+  it("Retouren: Verkauf nimmt Kundenretouren an, Einkauf sendet an Lieferanten zurück, Lager beides", () => {
+    expect(permissionsForRoles(["VERKAUF"]).has("return.customer")).toBe(true);
+    expect(permissionsForRoles(["VERKAUF"]).has("return.supplier")).toBe(false);
+    expect(permissionsForRoles(["EINKAUF"]).has("return.supplier")).toBe(true);
+    expect(permissionsForRoles(["EINKAUF"]).has("return.customer")).toBe(false);
+    expect(permissionsForRoles(["LAGER"]).has("return.customer")).toBe(true);
+    expect(permissionsForRoles(["LAGER"]).has("return.supplier")).toBe(true);
+    expect(permissionsForRoles(["STAMMDATEN"]).has("return.read")).toBe(false);
   });
 
   it("erlaubt dem Einkauf Pflege, aber keine Statusänderung und keinen Import", () => {

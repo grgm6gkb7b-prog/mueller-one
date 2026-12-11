@@ -40,6 +40,9 @@ export const PERMISSIONS = {
   "order.fulfill": { module: "orders", description: "Ware aus Kundenaufträgen ausgeben (Abholung, Lieferung)" },
   "assortment.read": { module: "assortment", description: "Sortimentsanalyse (ABC/XYZ, Langsamdreher) einsehen" },
   "assortment.manage": { module: "assortment", description: "ABC/XYZ-Klassen in den Artikelstamm übernehmen und Analysevorgaben ändern" },
+  "return.read": { module: "returns", description: "Kunden- und Lieferantenretouren einsehen" },
+  "return.customer": { module: "returns", description: "Kundenretouren erfassen, buchen und stornieren" },
+  "return.supplier": { module: "returns", description: "Lieferantenretouren erfassen, versenden, Gutschrift erfassen und stornieren" },
   "admin.users": { module: "administration", description: "Benutzer und Rollen einsehen" },
 } as const;
 
@@ -101,6 +104,9 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       "order.fulfill",
       "assortment.read",
       "assortment.manage",
+      "return.read",
+      "return.customer",
+      "return.supplier",
     ],
   },
   {
@@ -127,19 +133,19 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
     key: "EINKAUF",
     name: "Einkauf",
     description: "Pflegt Lieferanten und Einkaufsdaten, bestellt, kalkuliert Preise",
-    permissions: ["product.read", "product.update", "product.export", "product.history", "supplier.read", "supplier.manage", "price.read", "price.manage", "inventory.read", "receiving.process", "purchase.read", "purchase.order", "customer.read", "order.read", "assortment.read", "assortment.manage"],
+    permissions: ["product.read", "product.update", "product.export", "product.history", "supplier.read", "supplier.manage", "price.read", "price.manage", "inventory.read", "receiving.process", "purchase.read", "purchase.order", "customer.read", "order.read", "assortment.read", "assortment.manage", "return.read", "return.supplier"],
   },
   {
     key: "LAGER",
     name: "Lager / Wareneingang",
     description: "Bucht Wareneingänge und Lagerbewegungen, zählt Inventuren, druckt Preisschilder, gibt Kundenaufträge aus",
-    permissions: ["product.read", "price.read", "label.print", "inventory.read", "inventory.post", "inventory.reserve", "receiving.process", "stocktaking.count", "purchase.read", "customer.read", "order.read", "order.fulfill"],
+    permissions: ["product.read", "price.read", "label.print", "inventory.read", "inventory.post", "inventory.reserve", "receiving.process", "stocktaking.count", "purchase.read", "customer.read", "order.read", "order.fulfill", "return.read", "return.customer", "return.supplier"],
   },
   {
     key: "VERKAUF",
     name: "Verkauf / Kasse",
     description: "Berät Kunden, erstellt Angebote und Kundenaufträge, reserviert und gibt Ware aus, druckt Preisschilder",
-    permissions: ["product.read", "price.read", "label.print", "inventory.read", "inventory.reserve", "customer.read", "customer.manage", "order.read", "order.manage", "order.fulfill"],
+    permissions: ["product.read", "price.read", "label.print", "inventory.read", "inventory.reserve", "customer.read", "customer.manage", "order.read", "order.manage", "order.fulfill", "return.read", "return.customer"],
   },
 ] as const;
 

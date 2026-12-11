@@ -23,7 +23,7 @@ import { checkQuantity } from "./quantity";
 export type Tx = Prisma.TransactionClient;
 export type Actor = { userId: string; userName: string };
 export type StockIssue = { code: string; message: string };
-export type SourceType = "MANUAL" | "GoodsReceipt" | "InventorySession" | "StockReservation" | "CustomerOrder";
+export type SourceType = "MANUAL" | "GoodsReceipt" | "InventorySession" | "StockReservation" | "CustomerOrder" | "CustomerReturn" | "SupplierReturn";
 
 export type LedgerLine = { productId: string; locationId: string; bucket: Bucket; quantity: Decimal | string };
 

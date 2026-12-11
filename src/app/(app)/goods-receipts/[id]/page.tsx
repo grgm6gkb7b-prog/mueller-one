@@ -42,6 +42,9 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <Badge variant={RECEIPT_STATUS_VARIANT[r.status]}>{RECEIPT_STATUS_LABELS[r.status]}</Badge>
             {(draft || (r.status === "POSTED" && canReverse)) && <CancelReceiptButton receiptId={r.id} posted={!draft} />}
+            {r.status === "POSTED" && hasPermission(ctx, "return.supplier") && (
+              <Link href={`/returns/supplier?receiptId=${r.id}`} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">Rücksendung erfassen</Link>
+            )}
             {r.status !== "DRAFT" && <PrintButton />}
           </div>
         }

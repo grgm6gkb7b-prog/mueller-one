@@ -82,6 +82,10 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 | B-CUS-13 | Frist für nicht abgeholte Ware mit Erinnerung (A27) | C | 5 |
 | B-CUS-14 | Freigabe von Rabatten ab Schwellenwert | C | 5 |
 | B-CUS-15 | Löschung bzw. Anonymisierung von Kundendaten (E10) | M | vor Produktivstart |
+| B-RET-* | Kunden- und Lieferantenretouren mit Bestandsbuchung, Gutschrift und Belegen – **umgesetzt** | M | 5 |
+| B-RET-10 | Erstattung an der Kasse mit Bonbezug (wartet auf E1) | M | 6 |
+| B-RET-11 | Geprüfte Ware aus „gesperrt“ direkt aus der Retoure freigeben oder abschreiben | S | 5 |
+| B-RET-12 | Gutschriften mit Rechnungsprüfung und Buchhaltung abgleichen (DATEV) | S | 6 |
 | B-ASM-* | Sortimentssteuerung ABC/XYZ aus Absatzdaten, Langsamdreher – **umgesetzt** | S | 5 |
 | B-ASM-10 | ABC nach Deckungsbeitrag aus Kassenumsätzen (wartet auf E1) | S | 6 |
 | B-ASM-11 | Dispositionsparameter (Sicherheitsbestand) aus der Klasse vorschlagen | C | 6 |

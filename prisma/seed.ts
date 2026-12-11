@@ -25,6 +25,8 @@ import { addOrderItem, confirmOrder, createOrder, markOrdered, submitOrder } fro
 import { buildSuggestions, createOrdersFromSuggestion } from "../src/modules/purchasing/suggestions";
 import { createCustomer } from "../src/modules/sales/customers";
 import { addSalesItem, confirmSalesOrder, createSalesOrder, getSalesOrder } from "../src/modules/sales/orders";
+import { addCustomerReturnItem, createCustomerReturn, postCustomerReturn } from "../src/modules/returns/customer";
+import { addSupplierReturnItem, createSupplierReturn, shipSupplierReturn } from "../src/modules/returns/supplier";
 
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "Demo-Passwort-2026!";
 
@@ -125,6 +127,7 @@ async function main() {
     const ordered = await seedPurchasing(existing.id);
     const sold = await seedSales(existing.id);
     const histories = await seedSalesHistory(existing.id);
+    const returns = await seedReturns(existing.id);
     console.log(
       `Demo-Mandant „${existing.name}“ ist bereits vorhanden – Artikel bleiben unverändert, Rollen abgeglichen` +
         (added ? `, ${added} Benutzer ergänzt` : "") +
@@ -133,6 +136,7 @@ async function main() {
         (ordered ? `, ${ordered} Demobestellungen angelegt` : "") +
         (sold ? `, ${sold} Demo-Kundenaufträge angelegt` : "") +
         (histories ? `, Absatzhistorie für ${histories} Artikel gebucht` : "") +
+        (returns ? `, ${returns} Demo-Retouren angelegt` : "") +
         ".",
     );
     return;
@@ -251,7 +255,8 @@ async function main() {
   const ordered = await seedPurchasing(orgId);
   const sold = await seedSales(orgId);
   const histories = await seedSalesHistory(orgId);
-  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel.`);
+  const returns = await seedReturns(orgId);
+  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren.`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
 
@@ -545,6 +550,32 @@ async function seedSalesHistory(orgId: string): Promise<number> {
     }
     n++;
   }
+  return n;
+}
+
+/**
+ * DEMODATEN Retouren: eine gebuchte Kundenretoure (defekter Akkuschrauber, gesperrt zur Prüfung) und
+ * eine versendete Lieferantenretoure für genau dieses Gerät. Läuft nur, solange es keine Retouren gibt.
+ */
+async function seedReturns(orgId: string): Promise<number> {
+  if (await db.customerReturn.count({ where: { organizationId: orgId } })) return 0;
+  const users = await db.user.findMany({ where: { organizationId: orgId }, include: { roles: { include: { role: true } } } });
+  const clerk = users.find((u) => u.roles.some((r) => r.role.key === "LAGER")) ?? users[0];
+  const ctx: ServiceContext = { userId: clerk.id, userName: clerk.name, organizationId: orgId, permissions: new Set(ALL_PERMISSIONS) };
+  const drill = await db.product.findFirst({ where: { organizationId: orgId, articleNumber: "100001" }, include: { supplierProducts: { where: { isActive: true }, orderBy: { isPreferred: "desc" } } } });
+  if (!drill) return 0;
+  let n = 0;
+  const cr = await createCustomerReturn(ctx, { customerName: "Laufkundschaft (Demo)", note: "Kassenbon 0815 (Demodaten)" });
+  n++;
+  const added = await addCustomerReturnItem(ctx, cr.id, { productId: drill.id, quantity: "1", reason: "DEFECT", condition: "INSPECT", note: "Akku lädt nicht (Demodaten)" }).catch(() => null);
+  if (!added) return n;
+  await postCustomerReturn(ctx, cr.id);
+  const supplierId = drill.supplierProducts[0]?.supplierId;
+  if (!supplierId) return n;
+  const sr = await createSupplierReturn(ctx, { supplierId, rmaNumber: "RMA-DEMO-1", note: "Garantiefall (Demodaten)" });
+  n++;
+  await addSupplierReturnItem(ctx, sr.id, { productId: drill.id, quantity: "1", reason: "DEFECT", bucket: "BLOCKED", locationId: added.items[0].locationId });
+  await shipSupplierReturn(ctx, sr.id);
   return n;
 }
 
