@@ -169,6 +169,11 @@ model User {
   image          String?
   organizationId String   @map("organization_id") @db.Uuid
   isActive       Boolean  @default(true) @map("is_active")
+  /// Better Auth Zwei-Faktor (TOTP) eingerichtet und bestätigt
+  twoFactorEnabled Boolean @default(false) @map("two_factor_enabled")
+  /// Von der Administration gesetztes Startpasswort: bei der nächsten Anmeldung ändern
+  mustChangePassword Boolean @default(false) @map("must_change_password")
+  lastLoginAt    DateTime? @map("last_login_at") @db.Timestamptz(3)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -176,6 +181,7 @@ model User {
   sessions     Session[]
   accounts     Account[]
   roles        UserRole[]
+  twoFactors   TwoFactor[]
 
   @@index([organizationId])
   @@map("users")
@@ -231,6 +237,23 @@ model Verification {
   @@map("verifications")
 }
 
+/// TOTP-Geheimnis (verschlüsselt mit BETTER_AUTH_SECRET) und Backup-Codes, verwaltet durch Better Auth
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String    @map("backup_codes")
+  userId                  String    @map("user_id")
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0) @map("failed_verification_count")
+  lockedUntil             DateTime? @map("locked_until") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId])
+  @@index([secret])
+  @@map("two_factors")
+}
+
 model Role {
   id             String   @id @default(uuid(7)) @db.Uuid
   organizationId String   @map("organization_id") @db.Uuid
@@ -240,6 +263,8 @@ model Role {
   description    String?
   /// Systemrollen werden durch den Seed gepflegt und sind nicht löschbar.
   isSystem       Boolean  @default(false) @map("is_system")
+  /// Zwei-Faktor-Anmeldung ist für Inhaber dieser Rolle Pflicht (Entscheidung E9)
+  requiresMfa    Boolean  @default(false) @map("requires_mfa")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 

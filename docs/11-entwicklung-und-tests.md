@@ -53,9 +53,22 @@ Dienste: `db` (PostgreSQL), `migrate` (einmalig `prisma migrate deploy`), `app` 
 ## Teststrategie
 
 - **Unit-Tests** (`src/**/*.test.ts`): GTIN-Prüfziffern, Validierungsschemas, Qualitätsbewertung, Rechte-Matrix, Importzuordnung und -parser, Änderungsdiff.
-- **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes; ab Phase 2 zusätzlich Kalkulation, zeitgesteuerte Preise mit fester Uhr, Vier-Augen-Prinzip (auch per Datenbank-Constraint), idempotente Kassenübergabe, Druckaufträge und Etiketten-PDF; ab Phase 5 Kundenaufträge mit Reservierung, gleichzeitiger Bestätigung knapper Ware, Ausgabe und Fehlware über den Wareneingang, Sortimentsanalyse, Kunden- und Lieferantenretouren, Flächenmanagement sowie die Kasse (Bons, Zahlungen, TSE-Simulation und -Ausfall, Auftragszahlung, Retourenerstattung, Tagesabschluss).
-- **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, Kundenauftrag mit Reservierung und Ausgabe, Retouren, Marktplan und Regalplanung, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute).
+- **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes; ab Phase 2 zusätzlich Kalkulation, zeitgesteuerte Preise mit fester Uhr, Vier-Augen-Prinzip (auch per Datenbank-Constraint), idempotente Kassenübergabe, Druckaufträge und Etiketten-PDF; ab Phase 5 Kundenaufträge mit Reservierung, gleichzeitiger Bestätigung knapper Ware, Ausgabe und Fehlware über den Wareneingang, Sortimentsanalyse, Kunden- und Lieferantenretouren, Flächenmanagement, die Benutzerverwaltung mit Zwei-Faktor-Pflicht sowie die Kasse (Bons, Zahlungen, TSE-Simulation und -Ausfall, Auftragszahlung, Retourenerstattung, Tagesabschluss).
+- **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, Kundenauftrag mit Reservierung und Ausgabe, Retouren, Marktplan und Regalplanung, Benutzerverwaltung mit Zwei-Faktor-Einrichtung, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung (auch für die Code-Prüfung) über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute). Für Administration und Marktleitung richtet das globale Setup TOTP-Schlüssel ein; der Login-Helfer berechnet die Codes.
 - Die Test-Setups brechen ab, wenn der Datenbankname nicht „test“ enthält, damit keine Entwicklungsdaten gelöscht werden.
+
+## Tatsächliche Ergebnisse Phase 1, Benutzerverwaltung und MFA (Stand 11.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESLint | ohne Befund |
+| TypeScript | ohne Fehler |
+| `next build` | erfolgreich |
+| Unit- und Integrationstests | 281 bestanden in 32 Dateien (PostgreSQL 16). Neu getestet: Anlegen mit Startpasswort (gehasht, Pflichtwechsel), Validierung, doppelte E-Mail, fremde Rollen und Benutzer unsichtbar, Rechte `admin.users`/`admin.manage`, Sperren beendet Sitzungen, Schutz vor Selbstsperre und Selbstentzug, letzter aktiver Administrator bleibt, Passwort- und MFA-Reset, MFA-Pflicht je Rolle (ADMIN per CHECK), Pflichtschritte im Sicherheitskontext, Anmeldung über Better Auth mit Zwei-Faktor-Umleitung und gesperrtem Konto, API-Sperre `ACCOUNT_SETUP_REQUIRED` |
+| E2E (Playwright, Chromium, inkl. axe) | 35 bestanden (Desktop und Tablet). Neu: Administration legt Marktleitung an, Startpasswort-Wechsel, TOTP-Einrichtung mit QR-Code und Backup-Codes, Anmeldung mit falschem und richtigem Code, Sperren beendet die Sitzung; Verkauf ohne Administration. Alle Anmeldungen von Administration und Marktleitung laufen mit TOTP |
+| Migrationen | `prisma migrate deploy` auf leerer Testdatenbank erfolgreich |
+
+**Nicht geprüft:** Einrichtung mit einer echten Authenticator-App auf einem Telefon (der Test berechnet die Codes nach RFC 6238 selbst).
 
 ## Tatsächliche Ergebnisse Phase 5, Kasse (Stand 11.12.2026)
 

@@ -40,10 +40,11 @@ export function errorResponse(error: unknown): NextResponse<ApiErrorBody> {
  */
 export function withAuth<TParams = Record<string, never>>(
   handler: (req: Request, ctx: AuthContext, params: TParams) => Promise<Response>,
+  opts: { allowSetup?: boolean } = {},
 ) {
   return async (req: Request, routeCtx: { params: Promise<TParams> }) => {
     try {
-      const ctx = await requireAuth(req.headers);
+      const ctx = await requireAuth(req.headers, opts);
       const params = routeCtx?.params ? await routeCtx.params : ({} as TParams);
       return await handler(req, ctx, params);
     } catch (error) {

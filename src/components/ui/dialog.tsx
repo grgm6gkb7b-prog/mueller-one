@@ -13,7 +13,7 @@ export function DialogContent({ className, children, title, description, hideClo
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px]" />
       <DialogPrimitive.Content
-        className={cn("fixed left-1/2 top-[12vh] z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 rounded-lg border bg-card shadow-xl", className)}
+        className={cn("fixed left-1/2 top-[8vh] z-50 max-h-[84vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-lg border bg-card shadow-xl", className)}
         {...props}
       >
         <DialogPrimitive.Title className={description ? "px-5 pt-4 font-semibold" : "sr-only"}>{title}</DialogPrimitive.Title>

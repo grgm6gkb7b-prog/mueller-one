@@ -7,17 +7,27 @@ import { Alert } from "@/components/ui/feedback";
 import { Input, Label } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 
+/**
+ * Anmeldung in zwei Schritten: E-Mail und Passwort, danach – falls eingerichtet –
+ * der Code aus der Authenticator-App oder ein Backup-Code.
+ */
 export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
+  const [step, setStep] = React.useState<"password" | "totp" | "backup">("password");
 
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  function done() {
+    router.replace(next);
+    router.refresh();
+  }
+
+  async function onPassword(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setPending(true);
     const form = new FormData(e.currentTarget);
-    const { error } = await authClient.signIn.email({
+    const { data, error } = await authClient.signIn.email({
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
     });
@@ -30,12 +40,73 @@ export function LoginForm({ next }: { next: string }) {
       );
       return;
     }
-    router.replace(next);
-    router.refresh();
+    if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+      setStep("totp");
+      return;
+    }
+    done();
+  }
+
+  async function onCode(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setPending(true);
+    const code = String(new FormData(e.currentTarget).get("code") ?? "").replace(/\s/g, "");
+    const { error } =
+      step === "totp" ? await authClient.twoFactor.verifyTotp({ code }) : await authClient.twoFactor.verifyBackupCode({ code });
+    setPending(false);
+    if (error) {
+      setError(
+        error.status === 429
+          ? "Zu viele Anmeldeversuche. Bitte warten Sie eine Minute."
+          : /locked|too many/i.test(error.message ?? "")
+          ? "Zu viele Fehlversuche. Bitte melden Sie sich erneut an."
+          : step === "totp"
+            ? "Der Code ist nicht korrekt oder abgelaufen. Bitte den aktuellen Code eingeben."
+            : "Der Backup-Code ist nicht gültig.",
+      );
+      return;
+    }
+    done();
+  }
+
+  if (step !== "password") {
+    return (
+      <form key={step} onSubmit={onCode} className="space-y-4" noValidate aria-label="Zweiter Faktor">
+        {error && <Alert variant="danger">{error}</Alert>}
+        <div className="space-y-1.5">
+          <Label htmlFor="code">{step === "totp" ? "Code aus der Authenticator-App" : "Backup-Code"}</Label>
+          <Input
+            id="code"
+            name="code"
+            inputMode={step === "totp" ? "numeric" : "text"}
+            autoComplete="one-time-code"
+            pattern={step === "totp" ? "[0-9 ]*" : undefined}
+            maxLength={step === "totp" ? 7 : 20}
+            required
+            autoFocus
+          />
+          <p className="text-xs text-muted-foreground">
+            {step === "totp" ? "Sechsstelliger Code, der sich alle 30 Sekunden ändert." : "Jeder Backup-Code gilt genau einmal."}
+          </p>
+        </div>
+        <Button type="submit" size="lg" className="w-full" disabled={pending}>
+          {pending && <Loader2 className="animate-spin" />} Bestätigen
+        </Button>
+        <div className="flex justify-between text-xs">
+          <button type="button" className="text-muted-foreground underline-offset-2 hover:underline" onClick={() => { setError(null); setStep(step === "totp" ? "backup" : "totp"); }}>
+            {step === "totp" ? "Backup-Code verwenden" : "Code aus der App verwenden"}
+          </button>
+          <button type="button" className="text-muted-foreground underline-offset-2 hover:underline" onClick={() => { setError(null); setStep("password"); }}>
+            Zurück
+          </button>
+        </div>
+      </form>
+    );
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    <form onSubmit={onPassword} className="space-y-4" noValidate>
       {error && <Alert variant="danger">{error}</Alert>}
       <div className="space-y-1.5">
         <Label htmlFor="email">E-Mail-Adresse</Label>
