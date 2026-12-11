@@ -34,6 +34,20 @@ export class ForbiddenError extends AppError {
   }
 }
 
+/** Startpasswort ändern oder Zwei-Faktor-Anmeldung einrichten, bevor die Anwendung genutzt werden kann */
+export class AccountSetupRequiredError extends AppError {
+  constructor(step: "PASSWORD" | "MFA") {
+    super(
+      "ACCOUNT_SETUP_REQUIRED",
+      step === "PASSWORD"
+        ? "Bitte ändern Sie zuerst Ihr Startpasswort unter „Mein Konto“."
+        : "Ihre Rolle verlangt die Zwei-Faktor-Anmeldung. Bitte richten Sie sie unter „Mein Konto“ ein.",
+      403,
+      { step },
+    );
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = "Der Datensatz wurde nicht gefunden.") {
     super("NOT_FOUND", message, 404);

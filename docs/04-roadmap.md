@@ -7,7 +7,7 @@ Dokumentation vorliegen.
 | Phase | Inhalt | Status |
 | --- | --- | --- |
 | 0 | Architektur, Anforderungen, Datenmodell, Projektstruktur, Sicherheitskonzept, Entwicklungsumgebung | ✅ abgeschlossen (dieser Stand) |
-| 1 | Authentifizierung, Benutzerrechte, Artikelstamm, Lieferanten, Standortstruktur, Artikelsuche, Import | 🟡 teilweise (Artikelstamm, Suche, Import, Rechte, Anmeldung, Lieferantenstamm fertig; Benutzerpflege und MFA offen) |
+| 1 | Authentifizierung, Benutzerrechte, Artikelstamm, Lieferanten, Standortstruktur, Artikelsuche, Import | 🟡 teilweise (Artikelstamm, Suche, Import, Rechte, Anmeldung, Lieferantenstamm, Benutzerverwaltung und MFA fertig; Standortpflege, Dokumente und Lasttest offen) |
 | 2 | Preismanagement, Kalkulation, Preishistorie, Label Studio, Freigabeprozesse | ✅ abgeschlossen (Kasse nur Test-CSV) |
 | 3 | Bestandsbuchungen, Warenbewegungen, Reservierungen, Wareneingang, Inventur | ✅ abgeschlossen (Lieferschein-Upload wartet auf E7) |
 | 4 | Einkauf, Bestellwesen, Disposition, Lieferantenprozesse | ✅ abgeschlossen (ohne Konditionsstaffeln, Rechnungsprüfung und elektronischen Versand) |
@@ -29,7 +29,7 @@ Dokumentation vorliegen.
 - [x] Artikel anlegen, bearbeiten, suchen (inkl. Barcode), importieren (CSV/XLSX), exportieren
 - [x] Änderungshistorie mit Vorher/Nachher, unveränderlich
 - [x] Data Quality Score
-- [ ] Benutzer- und Rollenverwaltung in der Oberfläche, MFA (TOTP) für privilegierte Rollen
+- [x] Benutzerverwaltung in der Oberfläche (anlegen, Rollen, sperren, Passwort- und MFA-Reset), MFA (TOTP) mit Pflicht je Rolle (E9), Startpasswort-Wechsel, Änderungsverlauf
 - [ ] Lieferantenstamm pflegen (Supplier Center), Standort-/Lagerplatzpflege
 - [ ] Dokumente und Produktbilder hochladen
 - [ ] Varianten, Ersatz- und Alternativartikel in der Oberfläche

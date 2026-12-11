@@ -1,7 +1,7 @@
 import { hashPassword } from "better-auth/crypto";
 import { randomUUID } from "node:crypto";
 import { db } from "../db";
-import { ALL_PERMISSIONS, PERMISSIONS, SYSTEM_ROLES } from "../authz/permissions";
+import { ALL_PERMISSIONS, MFA_ALWAYS_REQUIRED_ROLES, PERMISSIONS, SYSTEM_ROLES } from "../authz/permissions";
 
 /**
  * Einrichtung von Rechten, Rollen und Benutzern. Genutzt von Seed, Tests und künftig
@@ -24,8 +24,9 @@ export async function ensureRoles(organizationId: string) {
   for (const role of SYSTEM_ROLES) {
     const r = await db.role.upsert({
       where: { organizationId_key: { organizationId, key: role.key } },
-      create: { organizationId, key: role.key, name: role.name, description: role.description, isSystem: true },
-      update: { name: role.name, description: role.description },
+      create: { organizationId, key: role.key, name: role.name, description: role.description, isSystem: true, requiresMfa: role.requiresMfa ?? false },
+      // Die MFA-Pflicht legt danach die Administration fest; nur ADMIN bleibt immer pflichtig.
+      update: { name: role.name, description: role.description, ...(MFA_ALWAYS_REQUIRED_ROLES.includes(role.key) ? { requiresMfa: true } : {}) },
     });
     await db.rolePermission.deleteMany({ where: { roleId: r.id } });
     await db.rolePermission.createMany({ data: role.permissions.map((p) => ({ roleId: r.id, permissionId: byKey.get(p)! })) });

@@ -23,6 +23,7 @@ erDiagram
   organizations ||--o{ users : beschäftigt
   users ||--o{ sessions : hat
   users ||--o{ accounts : "meldet sich an über"
+  users ||--o| two_factors : "zweiter Faktor"
   users ||--o{ user_roles : hat
   roles ||--o{ user_roles : "zugeordnet in"
   roles ||--o{ role_permissions : gewährt
@@ -119,7 +120,8 @@ Status: ✅ implementiert · 🟡 Struktur angelegt, Funktion folgt · ⏳ gepla
 | Entität | Status | Kernbeziehungen und Regeln |
 | --- | --- | --- |
 | organizations, stores, warehouses, warehouse_locations | ✅ / 🟡 | Standortstruktur; `stores` mit optionaler Grundfläche (`floor_width_cm`, `floor_depth_cm`); Pflege-UI folgt |
-| users, roles, permissions (+ user_roles, role_permissions) | ✅ | Rechte je Rolle, Rollen je Organisation |
+| users, roles, permissions (+ user_roles, role_permissions) | ✅ | Rechte je Rolle, Rollen je Organisation; MFA-Pflicht je Rolle, Startpasswort-Pflichtwechsel, letzte Anmeldung |
+| two_factors | ✅ | TOTP-Schlüssel und Backup-Codes, verschlüsselt (Better Auth), ein Eintrag je Benutzer |
 | products, product_variants, product_barcodes, product_categories, product_units, unit_conversions | ✅ / 🟡 (Varianten-UI) | siehe oben |
 | suppliers, supplier_products | ✅ (4) | mehrere Lieferanten je Artikel; Lieferant mit Bestellkonditionen (Mindestbestellwert, frachtfrei ab, Lieferzeit, Zahlungsbedingungen), Versionsnummer, `CHECK` Beträge ≥ 0, Lieferzeit 0–365 |
 | supplier_conditions | ⏳ (4) | Rabatte, Staffeln, Boni je `supplier_products`, Gültigkeitszeitraum |
