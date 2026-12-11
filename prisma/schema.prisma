@@ -70,6 +70,7 @@ model Organization {
   assortmentRuns     AssortmentRun[]
   customerReturns    CustomerReturn[]
   supplierReturns    SupplierReturn[]
+  spaceFixtures      SpaceFixture[]
   purchaseOrders     PurchaseOrder[]
 
   customers      Customer[]
@@ -88,11 +89,15 @@ model Store {
   city           String?
   country        String   @default("DE")
   isActive       Boolean  @default(true) @map("is_active")
+  /// Grundfläche des Verkaufsraums für den 2D-Marktplan (Zentimeter), leer = noch nicht erfasst
+  floorWidthCm   Int?     @map("floor_width_cm")
+  floorDepthCm   Int?     @map("floor_depth_cm")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   warehouses      Warehouse[]
+  spaceFixtures   SpaceFixture[]
   priceLists      PriceList[]
   customerOrders  CustomerOrder[]
   customerReturns CustomerReturn[]
@@ -138,6 +143,7 @@ model WarehouseLocation {
   putawayTasks        PutawayTask[]
   inventoryItems      InventoryItem[]
   inventorySessions   InventorySessionLocation[]
+  spaceFixtures       SpaceFixture[]
   purchaseOrders      PurchaseOrder[]
   customerReturnItems CustomerReturnItem[]
   supplierReturnItems SupplierReturnItem[]
@@ -333,10 +339,11 @@ model ProductCategory {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  parent       ProductCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children     ProductCategory[] @relation("CategoryTree")
-  products     Product[]
+  organization  Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  parent        ProductCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children      ProductCategory[] @relation("CategoryTree")
+  products      Product[]
+  spaceFixtures SpaceFixture[]
 
   @@unique([organizationId, code])
   @@index([organizationId, path])
@@ -443,6 +450,7 @@ model Product {
   inventoryItems      InventoryItem[]
   purchaseItems       PurchaseOrderItem[]
   customerItems       CustomerOrderItem[]
+  spacePlacements     SpacePlacement[]
   customerReturnItems CustomerReturnItem[]
   supplierReturnItems SupplierReturnItem[]
 
@@ -1981,4 +1989,83 @@ model SupplierReturnItem {
   @@index([goodsReceiptItemId])
   @@index([productId])
   @@map("supplier_return_items")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Flächenmanagement (Phase 5): Regale, Regalböden, Facings, 2D-Marktplan
+// ─────────────────────────────────────────────────────────────
+
+enum FixtureType {
+  SHELF // Wandregal
+  GONDOLA // Gondel (Mittelraumregal, beidseitig)
+  END_CAP // Kopfregal / Stirnseite
+  TABLE // Tisch / Schütte
+  PALLET // Palettenstellplatz
+  OUTDOOR // Außenfläche (Garten, Baustoffe)
+}
+
+/// Einrichtungsgegenstand der Verkaufsfläche mit Lage im 2D-Marktplan (Zentimeter ab linker oberer Ecke)
+model SpaceFixture {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  storeId        String      @map("store_id") @db.Uuid
+  /// Regalnummer im Markt, z. B. "R-12"
+  code           String
+  name           String
+  type           FixtureType @default(SHELF)
+  /// Warengruppe, die hier platziert ist (optional, für Farbe und Auswertung)
+  categoryId     String?     @map("category_id") @db.Uuid
+  /// Lagerplatz der Verkaufsfläche, der zu diesem Regal gehört (optional)
+  locationId     String?     @map("location_id") @db.Uuid
+  x              Int
+  y              Int
+  /// Breite = Regalmeter (Frontlänge), Tiefe im Plan
+  widthCm        Int         @map("width_cm")
+  depthCm        Int         @map("depth_cm")
+  /// 0 = Front nach unten im Plan, 90 = gedreht
+  rotation       Int         @default(0)
+  /// Anzahl Regalböden bzw. Ebenen (1 = unten)
+  shelfCount     Int         @default(5) @map("shelf_count")
+  isActive       Boolean     @default(true) @map("is_active")
+  note           String?
+  version        Int         @default(1)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  store        Store              @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  category     ProductCategory?   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  location     WarehouseLocation? @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  placements   SpacePlacement[]
+
+  @@unique([storeId, code])
+  @@index([organizationId, storeId])
+  @@map("space_fixtures")
+}
+
+/// Platzierung eines Artikels auf einem Regalboden (Planogramm-Position)
+model SpacePlacement {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  fixtureId      String   @map("fixture_id") @db.Uuid
+  productId      String   @map("product_id") @db.Uuid
+  /// Regalboden, 1 = unten
+  shelfNo        Int      @map("shelf_no")
+  /// Reihenfolge von links
+  position       Int
+  /// Anzahl Frontstellen nebeneinander
+  facings        Int
+  /// Stück je Frontstelle (Tiefe × Stapelhöhe); Kapazität = Facings × Stück je Facing
+  unitsPerFacing Int      @default(1) @map("units_per_facing")
+  /// Breite einer Frontstelle in Zentimetern (optional, für die Belegung des Bodens)
+  facingWidthCm  Int?     @map("facing_width_cm")
+  note           String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  fixture SpaceFixture @relation(fields: [fixtureId], references: [id], onDelete: Restrict)
+  product Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([fixtureId, shelfNo, productId])
+  @@index([productId])
+  @@map("space_placements")
 }

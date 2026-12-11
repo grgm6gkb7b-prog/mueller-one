@@ -40,6 +40,9 @@
 | A35 | Mit Auftragsbezug kann höchstens die ausgegebene Menge zurückgenommen werden, Erstattung zum Auftragspreis nach Rabatt; ohne Bezug zum heutigen Regalpreis. Retouren ohne Kassenbon sind erlaubt. | Ob Retouren ohne Bon nur gegen Gutschein angenommen werden, entscheidet die Marktleitung (Hausregel). |
 | A36 | Lieferantenretouren buchen den Bestand beim Versand aus, nicht erst bei der Gutschrift; Gutschriftswert ist der Netto-EK aus der Bestellung bzw. vom Lieferanten. | Gutschriften ohne Rechnungsprüfung; Abgleich mit der Buchhaltung folgt mit DATEV (Phase 6). |
 | A37 | Gebuchte Kunden- und versendete Lieferantenretouren werden nicht storniert. Korrekturen laufen über Gegenbelege (Lieferantenretoure, Abschrift, Wareneingang). Ein Wareneingang mit Rücksendungen ist nicht mehr stornierbar. | Hält Bestandsbuch und Belege widerspruchsfrei. |
+| A38 | Facing-Bewertung aus dem Absatz der letzten 90 Tage im Markt: unter 3 Tagen Reichweite zu wenige, über 60 Tagen (bei mehr als einem Facing) zu viele Facings; der Vorschlag zielt auf 7 Tage. | Werte sind feste Vorgaben im Code; eine Pflege in der Oberfläche folgt bei Bedarf. |
+| A39 | Lage und Maße der Regale werden in cm als Zahlen gepflegt (Draufsicht, Drehung 0° oder 90°). Überschneidungen und Lage außerhalb der Grundfläche werden angezeigt, aber nicht verhindert. | Ein grafischer Editor folgt nur, wenn die Märkte ihn brauchen. |
+| A40 | Ein Artikel kann auf mehreren Regalen stehen; sein Absatz wird für Umsatz je Regalmeter und Reichweite nach Facings aufgeteilt. Die Breite je Facing wird an der Platzierung erfasst, weil der Artikelstamm keine Maße führt. | Mit Artikelmaßen im Stamm (Phase 6) entfällt die Doppelpflege. |
 | A15 | Bis zur Entscheidung E1 werden Preisänderungen für die Kasse nur als CSV-Datei (Test-Adapter) bereitgestellt. | Jede Änderung wird genau einmal exportiert; eine echte Kassenanbindung fehlt. |
 
 ## Offene fachliche Entscheidungen
