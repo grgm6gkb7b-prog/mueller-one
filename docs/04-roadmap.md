@@ -11,7 +11,7 @@ Dokumentation vorliegen.
 | 2 | Preismanagement, Kalkulation, Preishistorie, Label Studio, Freigabeprozesse | ✅ abgeschlossen (Kasse nur Test-CSV) |
 | 3 | Bestandsbuchungen, Warenbewegungen, Reservierungen, Wareneingang, Inventur | ✅ abgeschlossen (Lieferschein-Upload wartet auf E7) |
 | 4 | Einkauf, Bestellwesen, Disposition, Lieferantenprozesse | ✅ abgeschlossen (ohne Konditionsstaffeln, Rechnungsprüfung und elektronischen Versand) |
-| 5 | Sortiment, Kundenaufträge, Retouren, Flächenmanagement | 🟡 weitgehend (Kunden, Kundenaufträge, Sortimentsanalyse, Retouren und Flächen fertig; Bezahlung wartet auf E1) |
+| 5 | Sortiment, Kundenaufträge, Retouren, Flächenmanagement, Kasse | 🟡 weitgehend (alles fertig inkl. Kasse mit TSE-Schnittstelle; echte Cloud-TSE, Kartenterminal und Online-Bestellungen offen) |
 | 6 | Schnittstellen, Business Intelligence, Prozessautomatisierung, KI | ⏳ |
 | 7 | Migration, Sicherheits- und Lasttests, Parallelbetrieb, produktive Freigabe | ⏳ |
 
@@ -40,7 +40,7 @@ Dokumentation vorliegen.
 - [x] Zeitgesteuerte Preisänderung zum definierten Zeitpunkt (Test mit fester Uhr)
 - [x] Warnung bei negativer Marge und fehlendem EK, Freigabe nach Vier-Augen-Prinzip
 - [x] Preisschilddruck als PDF, Druckauftrag bei Preisänderung
-- [ ] Echte Kassenanbindung (wartet auf E1; bis dahin CSV-Test-Adapter)
+- [x] Kasse liest Preise direkt (E1 entschieden: eigene Kasse); CSV-Test-Adapter nur noch für Fremdsysteme
 - [ ] Anbindung elektronischer Preisschilder (wartet auf E11; Schnittstelle vorbereitet)
 
 Details: [13-preismanagement.md](13-preismanagement.md)
@@ -81,9 +81,14 @@ Details: [15-einkauf-bestellwesen.md](15-einkauf-bestellwesen.md)
 - [x] ABC/XYZ aus Absatzdaten mit Matrix, Langsamdreher und protokollierter Übernahme in den Artikelstamm
 - [x] Kunden- und Lieferantenretouren mit Einbuchung je Zustand, Ausbuchung beim Versand, Gutschrift und Belegen
 - [x] Flächenmanagement mit Marktplan, Regalen, Facings und Hinweisen aus dem Absatz
-- [ ] Bezahlung und Online-Bestellungen (wartet auf E1)
+- [x] Kasse (E1): Scannen, Bar/Karte mit Rückgeld, Bon-PDF mit TSE-Daten und QR-Code, Verkaufsbuchung, Abbruch, Einlage/Entnahme, X-/Z-Bon mit Kassendifferenz
+- [x] Bezahlung von Kundenaufträgen ohne doppelte Bestandsbuchung, Rückzahlung nach Storno, Zahlungsstand im Auftrag
+- [x] Erstattung gebuchter Kundenretouren genau einmal (auch per Datenbankindex)
+- [ ] Echte Cloud-TSE (fiskaly-Zugang einrichten, Adapter gegen die Sandbox prüfen), Meldung der Kassen über ELSTER
+- [ ] Kartenterminal (ZVT/OPI), Bondrucker/Schublade, DSFinV-K-Export
+- [ ] Online-Bestellungen
 
-Details: [16-kundenauftraege.md](16-kundenauftraege.md), [17-sortimentsanalyse.md](17-sortimentsanalyse.md), [18-retouren.md](18-retouren.md), [19-flaechenmanagement.md](19-flaechenmanagement.md)
+Details: [16-kundenauftraege.md](16-kundenauftraege.md), [17-sortimentsanalyse.md](17-sortimentsanalyse.md), [18-retouren.md](18-retouren.md), [19-flaechenmanagement.md](19-flaechenmanagement.md), [20-kasse.md](20-kasse.md)
 
 ### Phase 6 – Integration, BI, KI
 - [ ] KPI-Katalog mit Formeln und Datenherkunft, Drill-down; EDI-Adapter; KI mit offengelegten Annahmen

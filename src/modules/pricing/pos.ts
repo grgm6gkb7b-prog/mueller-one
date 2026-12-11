@@ -8,8 +8,8 @@ import type { PricingContext } from "./service";
 /**
  * Kassenübergabe von Preisänderungen.
  *
- * Das anzubindende Kassensystem ist noch nicht entschieden (offene Entscheidung E1). Bis dahin
- * stellt MÜLLER ONE die fälligen Preisänderungen als neutrale CSV-Datei bereit
+ * Die eigene Kasse (Entscheidung E1, Modul pos) liest Preise direkt aus der Preisliste. Für
+ * Fremdsysteme stellt MÜLLER ONE die fälligen Preisänderungen weiterhin als neutrale CSV-Datei bereit
  * (Testadapter „CSV-Preisdatei“), die in eine Kasse importiert werden kann. Jede Änderung wird
  * genau einmal exportiert; eine Datei kann über ihre Export-ID erneut heruntergeladen werden.
  */

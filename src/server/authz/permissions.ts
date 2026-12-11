@@ -45,6 +45,9 @@ export const PERMISSIONS = {
   "return.supplier": { module: "returns", description: "Lieferantenretouren erfassen, versenden, Gutschrift erfassen und stornieren" },
   "space.read": { module: "space", description: "Marktplan, Regale und Platzierungen einsehen" },
   "space.manage": { module: "space", description: "Regale anlegen und platzieren, Facings ändern, Grundfläche pflegen" },
+  "pos.read": { module: "pos", description: "Kassenbelege, Schichten und Tagesabschlüsse einsehen" },
+  "pos.sell": { module: "pos", description: "Kasse öffnen, kassieren, Kundenaufträge und Retouren abrechnen, Einlagen/Entnahmen und Tagesabschluss" },
+  "pos.manage": { module: "pos", description: "Kassen anlegen und verwalten" },
   "admin.users": { module: "administration", description: "Benutzer und Rollen einsehen" },
 } as const;
 
@@ -111,6 +114,9 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       "return.supplier",
       "space.read",
       "space.manage",
+      "pos.read",
+      "pos.sell",
+      "pos.manage",
     ],
   },
   {
@@ -150,7 +156,7 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
     key: "VERKAUF",
     name: "Verkauf / Kasse",
     description: "Berät Kunden, erstellt Angebote und Kundenaufträge, reserviert und gibt Ware aus, druckt Preisschilder",
-    permissions: ["product.read", "price.read", "label.print", "inventory.read", "inventory.reserve", "customer.read", "customer.manage", "order.read", "order.manage", "order.fulfill", "return.read", "return.customer", "space.read"],
+    permissions: ["product.read", "price.read", "label.print", "inventory.read", "inventory.reserve", "customer.read", "customer.manage", "order.read", "order.manage", "order.fulfill", "return.read", "return.customer", "space.read", "pos.read", "pos.sell"],
   },
 ] as const;
 

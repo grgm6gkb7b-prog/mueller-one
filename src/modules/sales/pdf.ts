@@ -13,7 +13,7 @@ import { getSalesOrder, type SalesOrderView } from "./orders";
  *   Umsatzsteuer je Steuersatz.
  * - Kommissionier- und Abholschein: offene Mengen mit Lagerplätzen der Reservierungen, ohne Preise,
  *   mit Unterschriftsfeld für die Übergabe.
- * Kein Rechnungsbeleg: Bezahlt wird an der Kasse (Kassenanbindung offen, Entscheidung E1).
+ * Kein Rechnungsbeleg: Bezahlt wird an der Kasse über die Auftragsnummer (Kasse, Entscheidung E1).
  */
 
 const MM = 72 / 25.4;

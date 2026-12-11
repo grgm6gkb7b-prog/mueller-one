@@ -31,7 +31,7 @@ describe("Berechtigungskonzept", () => {
       "space.read",
       "stocktaking.count",
     ]);
-    expect([...permissionsForRoles(["VERKAUF"])].sort()).toEqual(["customer.manage", "customer.read", "inventory.read", "inventory.reserve", "label.print", "order.fulfill", "order.manage", "order.read", "price.read", "product.read", "return.customer", "return.read", "space.read"]);
+    expect([...permissionsForRoles(["VERKAUF"])].sort()).toEqual(["customer.manage", "customer.read", "inventory.read", "inventory.reserve", "label.print", "order.fulfill", "order.manage", "order.read", "pos.read", "pos.sell", "price.read", "product.read", "return.customer", "return.read", "space.read"]);
   });
 
   it("trennt Inventurzählung und Inventurbuchung", () => {
@@ -113,5 +113,12 @@ describe("Berechtigungskonzept", () => {
   it("wirft eine verständliche Fehlermeldung bei fehlendem Recht", () => {
     expect(() => requirePermission({ permissions: new Set(["product.read"]) }, "product.create")).toThrow(ForbiddenError);
     expect(() => requirePermission({ permissions: new Set(["product.read"]) }, "product.create")).toThrow(/Artikel anlegen/);
+  });
+
+  it("Kasse: Verkauf kassiert, nur Marktleitung und Administration verwalten Kassen", () => {
+    expect(permissionsForRoles(["VERKAUF"]).has("pos.sell")).toBe(true);
+    expect(permissionsForRoles(["VERKAUF"]).has("pos.manage")).toBe(false);
+    expect(permissionsForRoles(["MARKTLEITUNG"]).has("pos.manage")).toBe(true);
+    for (const r of ["STAMMDATEN", "EINKAUF", "LAGER"]) expect(permissionsForRoles([r]).has("pos.sell")).toBe(false);
   });
 });

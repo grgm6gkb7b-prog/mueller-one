@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 /**
  * MÜLLER ONE – Demodaten (synthetisch)
  *
@@ -130,6 +131,7 @@ async function main() {
     const histories = await seedSalesHistory(existing.id);
     const returns = await seedReturns(existing.id);
     const fixtures = await seedSpace(existing.id);
+    const registers = await seedPos(existing.id);
     console.log(
       `Demo-Mandant „${existing.name}“ ist bereits vorhanden – Artikel bleiben unverändert, Rollen abgeglichen` +
         (added ? `, ${added} Benutzer ergänzt` : "") +
@@ -140,6 +142,7 @@ async function main() {
         (histories ? `, Absatzhistorie für ${histories} Artikel gebucht` : "") +
         (returns ? `, ${returns} Demo-Retouren angelegt` : "") +
         (fixtures ? `, Marktplan mit ${fixtures} Regalen angelegt` : "") +
+        (registers ? `, ${registers} Demokasse angelegt` : "") +
         ".",
     );
     return;
@@ -260,7 +263,8 @@ async function main() {
   const histories = await seedSalesHistory(orgId);
   const returns = await seedReturns(orgId);
   const fixtures = await seedSpace(orgId);
-  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen.`);
+  const registers = await seedPos(orgId);
+  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen, ${registers} Kasse (TSE-Simulation).`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
 
@@ -619,6 +623,15 @@ async function seedSpace(orgId: string): Promise<number> {
     }
   }
   return n;
+}
+
+/** DEMODATEN Kasse: eine Kasse K1 im ersten Markt (geschlossen; wird in der Oberfläche mit Wechselgeld geöffnet). */
+async function seedPos(orgId: string): Promise<number> {
+  if (await db.cashRegister.count({ where: { organizationId: orgId } })) return 0;
+  const store = await db.store.findFirst({ where: { organizationId: orgId, isActive: true }, orderBy: { code: "asc" } });
+  if (!store) return 0;
+  await db.cashRegister.create({ data: { organizationId: orgId, storeId: store.id, code: "K1", name: "Hauptkasse (Demo)", tseClientId: randomUUID() } });
+  return 1;
 }
 
 main()

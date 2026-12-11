@@ -21,8 +21,8 @@ Ablauf: **Retoure anlegen → Positionen erfassen → buchen.**
 | Beschädigt | beschädigt | Abschrift oder Lieferantenretoure |
 
 - **Erstattung** (brutto je Einheit): mit Auftragsbezug der Preis aus dem Auftrag nach Rabatt, sonst der heutige
-  Regalpreis des Marktes; abweichend frei eintragbar. Ausgezahlt bzw. gutgeschrieben wird an der Kasse gegen
-  Vorlage des Retourenbelegs (Kassenanbindung offen, E1).
+  Regalpreis des Marktes; abweichend frei eintragbar. Ausgezahlt bzw. gutgeschrieben wird an der Kasse über die
+  Retourennummer, je Retoure genau einmal (siehe [20-kasse.md](20-kasse.md)).
 - **Mengenprüfung mit Auftragsbezug:** höchstens ausgegebene Menge minus bereits zurückgenommene Menge. Beim
   Erfassen zählen offene Entwürfe mit, beim Buchen (unter Sperre des Auftrags) nur gebuchte Retouren.
 - **Buchen** erzeugt eine Buchung „Kundenretoure“ (`CUSTOMER_RETURN`, Quelle `CustomerReturn`) mit dem
@@ -85,6 +85,6 @@ Verkauf nimmt Kundenretouren an, Einkauf sendet an Lieferanten zurück, das Lage
 
 ## Offen
 
-- Erstattung an der Kasse und Kassenbon-Bezug (wartet auf E1).
+- Bezug der Retoure auf den ursprünglichen Kassenbon (Bonnummer erfassen und Menge prüfen).
 - Umbuchung „gesperrt → frei“ nach Prüfung direkt aus der Retoure (heute über die Bestandsbuchung).
 - Gutschrift mit Rechnungsprüfung bzw. Buchhaltung abgleichen (DATEV, Phase 6).

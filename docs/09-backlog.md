@@ -78,12 +78,12 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 | B-CUS-* | Kunden, Angebote, Kundenaufträge mit Reservierung, Fehlware bestellen, Ausgabe – **umgesetzt** | S | 5 |
 | B-CUS-10 | Kundenretouren mit Gutschrift und Bestandsbuchung | S | 5 |
 | B-CUS-11 | Click & Collect (Online-Bestellung, Abholbenachrichtigung per E-Mail/SMS) | C | 5/6 |
-| B-CUS-12 | Bezahlung, Anzahlung und Rechnung über die Kasse bzw. Kundenkonto (wartet auf E1) | M | 6 |
+| B-CUS-12 | Bezahlung, Anzahlung und Rechnung über die Kasse bzw. Kundenkonto (Kassenzahlung umgesetzt; Anzahlung, Rechnung, Kundenkonto offen) | M | 6 |
 | B-CUS-13 | Frist für nicht abgeholte Ware mit Erinnerung (A27) | C | 5 |
 | B-CUS-14 | Freigabe von Rabatten ab Schwellenwert | C | 5 |
 | B-CUS-15 | Löschung bzw. Anonymisierung von Kundendaten (E10) | M | vor Produktivstart |
 | B-RET-* | Kunden- und Lieferantenretouren mit Bestandsbuchung, Gutschrift und Belegen – **umgesetzt** | M | 5 |
-| B-RET-10 | Erstattung an der Kasse mit Bonbezug (wartet auf E1) | M | 6 |
+| B-RET-10 | Erstattung an der Kasse mit Bonbezug (Erstattung umgesetzt, Bonbezug offen) | M | 6 |
 | B-RET-11 | Geprüfte Ware aus „gesperrt“ direkt aus der Retoure freigeben oder abschreiben | S | 5 |
 | B-RET-12 | Gutschriften mit Rechnungsprüfung und Buchhaltung abgleichen (DATEV) | S | 6 |
 | B-SPC-* | Flächenmanagement mit Marktplan, Regalen, Platzierungen und Facing-Hinweisen – **umgesetzt** | S | 5 |
@@ -91,7 +91,7 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 | B-SPC-11 | Artikelmaße im Stamm, Bodenhöhen und Prüfung der Füllhöhe | C | 6 |
 | B-SPC-12 | Grafischer Planeditor (Ziehen und Ablegen) und Vorgaben der Facing-Regeln in der Oberfläche | C | 6 |
 | B-ASM-* | Sortimentssteuerung ABC/XYZ aus Absatzdaten, Langsamdreher – **umgesetzt** | S | 5 |
-| B-ASM-10 | ABC nach Deckungsbeitrag aus Kassenumsätzen (wartet auf E1) | S | 6 |
+| B-ASM-10 | ABC nach Deckungsbeitrag aus Kassenumsätzen | S | 6 |
 | B-ASM-11 | Dispositionsparameter (Sicherheitsbestand) aus der Klasse vorschlagen | C | 6 |
 | B-ASM-12 | Analyse je Markt, nächtliche Vorberechnung für große Sortimente | C | 6 |
 | B-BI-* | KPI-Katalog, Analysen, Drill-down | S | 6 |

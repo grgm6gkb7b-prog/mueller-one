@@ -84,10 +84,11 @@ Der Hintergrundprozess (`runPriceScheduler`, Intervall `PRICE_SCHEDULER_INTERVAL
 gültig gewordene und beendete Preise und legt je Ereignis genau einen Übergabe-Eintrag `POS_PRICE_UPDATE` an
 (Idempotenzschlüssel `price:<id>:start|end`). Mehrfache oder parallele Läufe erzeugen keine Doppelungen.
 
-Das Kassensystem ist noch offen (E1). Bis dahin gibt es nur einen **Test-Adapter**: Unter *Preisregeln* lassen sich
-offene Änderungen als CSV (Semikolon, UTF-8 mit BOM) exportieren. Jeder Eintrag wird genau einmal exportiert
-(`FOR UPDATE SKIP LOCKED`), frühere Exporte können erneut heruntergeladen werden. Eine echte Kassenanbindung
-existiert nicht.
+Entschieden (E1, 11.12.2026): MÜLLER ONE hat eine eigene Kasse ([20-kasse.md](20-kasse.md)), die den gültigen
+Preis direkt aus der Preisliste des Marktes liest (Marktliste vor zentraler Liste). Für Fremdsysteme bleibt der
+**Test-Adapter**: Unter *Preisregeln* lassen sich offene Änderungen als CSV (Semikolon, UTF-8 mit BOM) exportieren.
+Jeder Eintrag wird genau einmal exportiert (`FOR UPDATE SKIP LOCKED`), frühere Exporte können erneut
+heruntergeladen werden.
 
 ## Label Studio
 

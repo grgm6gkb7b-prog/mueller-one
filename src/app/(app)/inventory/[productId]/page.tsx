@@ -23,6 +23,7 @@ function sourceLink(sourceType: string, sourceId: string | null) {
   if (!sourceId) return null;
   if (sourceType === "GoodsReceipt") return `/goods-receipts/${sourceId}`;
   if (sourceType === "InventorySession") return `/stocktaking/${sourceId}`;
+  if (sourceType === "PosReceipt") return `/pos/receipts/${sourceId}`;
   return null;
 }
 
