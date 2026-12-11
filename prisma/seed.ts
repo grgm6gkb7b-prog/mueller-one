@@ -23,6 +23,8 @@ import { createReservation } from "../src/modules/inventory/reservations";
 import { createReceipt, scanReceiptItem } from "../src/modules/receiving/service";
 import { addOrderItem, confirmOrder, createOrder, markOrdered, submitOrder } from "../src/modules/purchasing/orders";
 import { buildSuggestions, createOrdersFromSuggestion } from "../src/modules/purchasing/suggestions";
+import { createCustomer } from "../src/modules/sales/customers";
+import { addSalesItem, confirmSalesOrder, createSalesOrder, getSalesOrder } from "../src/modules/sales/orders";
 
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "Demo-Passwort-2026!";
 
@@ -32,6 +34,7 @@ export const DEMO_USERS = [
   { email: "einkauf@demo.mueller-one.local", name: "Eva Einkauf (Demo)", roles: ["EINKAUF"] },
   { email: "lager@demo.mueller-one.local", name: "Lars Lager (Demo)", roles: ["LAGER"] },
   { email: "marktleitung@demo.mueller-one.local", name: "Mira Marktleitung (Demo)", roles: ["MARKTLEITUNG"] },
+  { email: "verkauf@demo.mueller-one.local", name: "Vera Verkauf (Demo)", roles: ["VERKAUF"] },
 ];
 
 function demoGtin(serial: number): string {
@@ -120,12 +123,14 @@ async function main() {
     const priced = await seedPricing(existing.id);
     const stocked = await seedInventory(existing.id);
     const ordered = await seedPurchasing(existing.id);
+    const sold = await seedSales(existing.id);
     console.log(
       `Demo-Mandant „${existing.name}“ ist bereits vorhanden – Artikel bleiben unverändert, Rollen abgeglichen` +
         (added ? `, ${added} Benutzer ergänzt` : "") +
         (priced ? `, Demopreise für ${priced} Artikel angelegt` : "") +
         (stocked ? `, Anfangsbestände für ${stocked} Artikel gebucht` : "") +
         (ordered ? `, ${ordered} Demobestellungen angelegt` : "") +
+        (sold ? `, ${sold} Demo-Kundenaufträge angelegt` : "") +
         ".",
     );
     return;
@@ -242,7 +247,8 @@ async function main() {
   const priced = await seedPricing(orgId);
   const stocked = await seedInventory(orgId);
   const ordered = await seedPurchasing(orgId);
-  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen.`);
+  const sold = await seedSales(orgId);
+  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge.`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
 
@@ -454,6 +460,44 @@ async function seedPurchasing(orgId: string): Promise<number> {
     }
   }
   return n;
+}
+
+/**
+ * DEMODATEN Verkauf: drei erfundene Kunden, ein Angebot, ein bestätigter Auftrag mit Reservierung
+ * und ein Auftrag in Erfassung. Läuft nur, solange der Mandant noch keine Kunden hat.
+ */
+async function seedSales(orgId: string): Promise<number> {
+  if (await db.customer.count({ where: { organizationId: orgId } })) return 0;
+  const users = await db.user.findMany({ where: { organizationId: orgId }, include: { roles: { include: { role: true } } } });
+  const seller = users.find((u) => u.roles.some((r) => r.role.key === "VERKAUF")) ?? users[0];
+  const ctx: ServiceContext = { userId: seller.id, userName: seller.name, organizationId: orgId, permissions: new Set(ALL_PERMISSIONS) };
+  const products = await db.product.findMany({ where: { organizationId: orgId, status: { in: ["ACTIVE", "PHASE_OUT"] } } });
+  const find = (nr: string) => products.find((p) => p.articleNumber === nr);
+  const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
+  // Positionen ohne Verkaufspreis überspringen, damit der Seed auch mit unvollständigen Demopreisen läuft
+  const add = async (orderId: string, nr: string, quantity: string, discountPercent = "0") => {
+    const p = find(nr);
+    if (!p) return;
+    await addSalesItem(ctx, orderId, { productId: p.id, quantity, discountPercent }).catch(() => undefined);
+  };
+
+  const dach = await createCustomer(ctx, { type: "BUSINESS", name: "Dachdeckerei Beispiel GmbH (Demo)", contactPerson: "Herr Probe", phone: "0000 123456", email: "dach@example.invalid", street: "Musterweg 1", postalCode: "00000", city: "Demostadt", vatId: "DE000000000", note: "Demodaten" });
+  const erika = await createCustomer(ctx, { type: "PRIVATE", name: "Erika Beispiel (Demo)", phone: "0000 654321", street: "Gartenstraße 5", postalCode: "00000", city: "Demostadt", note: "Demodaten" });
+  const max = await createCustomer(ctx, { type: "PRIVATE", name: "Max Probe (Demo)", email: "max@example.invalid", city: "Demodorf", note: "Demodaten" });
+
+  // 1) Gewerbekunde: bestätigter Auftrag mit Rabatt, reserviert soweit Bestand frei ist
+  const o1 = await createSalesOrder(ctx, { customerId: dach.id, fulfillment: "PICKUP", requestedDate: inDays(2), customerReference: "Baustelle Lindenweg (Demo)" });
+  await add(o1.id, "500001", "20", "5");
+  await add(o1.id, "500010", "10", "5");
+  if ((await getSalesOrder(ctx, o1.id)).items.length) await confirmSalesOrder(ctx, o1.id);
+  // 2) Privatkundin: Angebot für die Gartensaison
+  const o2 = await createSalesOrder(ctx, { customerId: erika.id, kind: "QUOTE", fulfillment: "DELIVERY", requestedDate: inDays(10), note: "Lieferung bitte vormittags (Demodaten)" });
+  await add(o2.id, "400010", "15");
+  await add(o2.id, "400011", "4");
+  // 3) Auftrag in Erfassung
+  const o3 = await createSalesOrder(ctx, { customerId: max.id });
+  await add(o3.id, "300010", "6");
+  return 3;
 }
 
 main()

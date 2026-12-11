@@ -68,6 +68,9 @@ model Organization {
   purchasingSettings PurchasingSettings?
   purchaseOrders     PurchaseOrder[]
 
+  customers      Customer[]
+  customerOrders CustomerOrder[]
+
   @@map("organizations")
 }
 
@@ -84,9 +87,10 @@ model Store {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  warehouses   Warehouse[]
-  priceLists   PriceList[]
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  warehouses     Warehouse[]
+  priceLists     PriceList[]
+  customerOrders CustomerOrder[]
 
   @@unique([organizationId, code])
   @@map("stores")
@@ -296,12 +300,12 @@ model ProductUnit {
   /// Erlaubte Nachkommastellen bei Mengen in dieser Einheit
   decimals       Int     @default(0)
 
-  organization         Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  baseUnitProducts     Product[]        @relation("ProductBaseUnit")
-  salesUnitProducts    Product[]        @relation("ProductSalesUnit")
-  purchaseUnitProducts Product[]        @relation("ProductPurchaseUnit")
-  conversionsFrom      UnitConversion[] @relation("ConversionFrom")
-  conversionsTo        UnitConversion[] @relation("ConversionTo")
+  organization         Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  baseUnitProducts     Product[]           @relation("ProductBaseUnit")
+  salesUnitProducts    Product[]           @relation("ProductSalesUnit")
+  purchaseUnitProducts Product[]           @relation("ProductPurchaseUnit")
+  conversionsFrom      UnitConversion[]    @relation("ConversionFrom")
+  conversionsTo        UnitConversion[]    @relation("ConversionTo")
   purchaseOrderItems   PurchaseOrderItem[]
 
   @@unique([organizationId, code])
@@ -431,6 +435,7 @@ model Product {
   putawayTasks     PutawayTask[]
   inventoryItems   InventoryItem[]
   purchaseItems    PurchaseOrderItem[]
+  customerItems    CustomerOrderItem[]
 
   @@unique([organizationId, articleNumber])
   @@index([organizationId, status])
@@ -529,38 +534,38 @@ model ProductRelation {
 // ─────────────────────────────────────────────────────────────
 
 model Supplier {
-  id             String   @id @default(uuid(7)) @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  supplierNumber String   @map("supplier_number")
-  name           String
-  email          String?
-  phone          String?
-  street         String?
-  postalCode     String?  @map("postal_code")
-  city           String?
-  country        String   @default("DE")
+  id              String   @id @default(uuid(7)) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  supplierNumber  String   @map("supplier_number")
+  name            String
+  email           String?
+  phone           String?
+  street          String?
+  postalCode      String?  @map("postal_code")
+  city            String?
+  country         String   @default("DE")
   /// Globale Lokationsnummer (GS1 GLN) für EDI
-  gln            String?
+  gln             String?
   /// Ansprechpartner beim Lieferanten
-  contactPerson  String?  @map("contact_person")
+  contactPerson   String?  @map("contact_person")
   /// E-Mail-Adresse für Bestellungen (falls abweichend von der allgemeinen Adresse)
-  orderEmail     String?  @map("order_email")
+  orderEmail      String?  @map("order_email")
   /// Unsere Kundennummer beim Lieferanten (steht auf der Bestellung)
-  customerNumber String?  @map("customer_number")
+  customerNumber  String?  @map("customer_number")
   /// Mindestbestellwert netto; darunter warnt das Bestellwesen
-  minOrderValue  Decimal? @map("min_order_value") @db.Decimal(14, 4)
+  minOrderValue   Decimal? @map("min_order_value") @db.Decimal(14, 4)
   /// Frachtfrei ab Bestellwert netto
   freeFreightFrom Decimal? @map("free_freight_from") @db.Decimal(14, 4)
   /// Standard-Lieferzeit in Tagen, wenn am Artikel keine hinterlegt ist
-  leadTimeDays   Int?     @map("lead_time_days")
+  leadTimeDays    Int?     @map("lead_time_days")
   /// Zahlungsbedingungen als Text, z. B. "30 Tage netto, 14 Tage 2 % Skonto"
-  paymentTerms   String?  @map("payment_terms")
-  note           String?
+  paymentTerms    String?  @map("payment_terms")
+  note            String?
   /// Optimistische Sperre gegen gleichzeitiges Überschreiben
-  version        Int      @default(1)
-  isActive       Boolean  @default(true) @map("is_active")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version         Int      @default(1)
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   products       SupplierProduct[]
@@ -1226,27 +1231,35 @@ enum ReservationStatus {
 }
 
 model StockReservation {
-  id             String            @id @default(uuid(7)) @db.Uuid
-  organizationId String            @map("organization_id") @db.Uuid
-  productId      String            @map("product_id") @db.Uuid
-  locationId     String            @map("location_id") @db.Uuid
-  quantity       Decimal           @db.Decimal(14, 3)
-  status         ReservationStatus @default(ACTIVE)
+  id                  String            @id @default(uuid(7)) @db.Uuid
+  organizationId      String            @map("organization_id") @db.Uuid
+  productId           String            @map("product_id") @db.Uuid
+  locationId          String            @map("location_id") @db.Uuid
+  quantity            Decimal           @db.Decimal(14, 3)
+  status              ReservationStatus @default(ACTIVE)
   /// Bezug, z. B. Kundenauftrag oder Kundenname (Kundenaufträge folgen in Phase 5)
-  reference      String
-  note           String?
-  expiresAt      DateTime?         @map("expires_at") @db.Timestamptz(3)
-  createdById    String            @map("created_by_id")
-  createdByName  String            @map("created_by_name")
-  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
-  closedAt       DateTime?         @map("closed_at") @db.Timestamptz(3)
-  closedByName   String?           @map("closed_by_name")
-  closeReason    String?           @map("close_reason")
+  reference           String
+  note                String?
+  expiresAt           DateTime?         @map("expires_at") @db.Timestamptz(3)
+  createdById         String            @map("created_by_id")
+  createdByName       String            @map("created_by_name")
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  closedAt            DateTime?         @map("closed_at") @db.Timestamptz(3)
+  closedByName        String?           @map("closed_by_name")
+  closeReason         String?           @map("close_reason")
+  /// Kundenauftrag und -position, für die reserviert ist (Phase 5); leer bei freien Reservierungen
+  customerOrderId     String?           @map("customer_order_id") @db.Uuid
+  customerOrderItemId String?           @map("customer_order_item_id") @db.Uuid
+  /// Wareneingang, aus dem eine Kundenbestellung automatisch reserviert wurde (Storno löst sie wieder auf)
+  goodsReceiptId      String?           @map("goods_receipt_id") @db.Uuid
 
-  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  product      Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
-  location     WarehouseLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product           Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location          WarehouseLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  customerOrder     CustomerOrder?     @relation(fields: [customerOrderId], references: [id], onDelete: Restrict)
+  customerOrderItem CustomerOrderItem? @relation(fields: [customerOrderItemId], references: [id], onDelete: Restrict)
 
+  @@index([customerOrderItemId, status])
   @@index([organizationId, status, expiresAt])
   @@index([organizationId, productId, status])
   @@map("stock_reservations")
@@ -1294,8 +1307,8 @@ model GoodsReceipt {
   cancelledByName        String?            @map("cancelled_by_name")
   cancelReason           String?            @map("cancel_reason")
 
-  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  supplier     Supplier           @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  organization  Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier      Supplier           @relation(fields: [supplierId], references: [id], onDelete: Restrict)
   location      WarehouseLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
   purchaseOrder PurchaseOrder?     @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
   items         GoodsReceiptItem[]
@@ -1308,26 +1321,26 @@ model GoodsReceipt {
 }
 
 model GoodsReceiptItem {
-  id               String   @id @default(uuid(7)) @db.Uuid
-  receiptId        String   @map("receipt_id") @db.Uuid
-  productId        String   @map("product_id") @db.Uuid
-  locationId       String   @map("location_id") @db.Uuid
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  receiptId           String   @map("receipt_id") @db.Uuid
+  productId           String   @map("product_id") @db.Uuid
+  locationId          String   @map("location_id") @db.Uuid
   /// Sollmenge: offene Bestellmenge (bei Bestellbezug) bzw. Menge laut Lieferschein; leer = nicht angegeben
-  expectedQuantity Decimal? @map("expected_quantity") @db.Decimal(14, 3)
+  expectedQuantity    Decimal? @map("expected_quantity") @db.Decimal(14, 3)
   /// Bestellposition, gegen die geliefert wird (Phase 4)
-  purchaseOrderItemId String? @map("purchase_order_item_id") @db.Uuid
+  purchaseOrderItemId String?  @map("purchase_order_item_id") @db.Uuid
   /// Einwandfrei erhaltene Menge (wird frei verfügbar eingebucht)
-  receivedQuantity Decimal  @default(0) @map("received_quantity") @db.Decimal(14, 3)
+  receivedQuantity    Decimal  @default(0) @map("received_quantity") @db.Decimal(14, 3)
   /// Beschädigt erhaltene Menge (wird als beschädigter Bestand eingebucht)
-  damagedQuantity  Decimal  @default(0) @map("damaged_quantity") @db.Decimal(14, 3)
+  damagedQuantity     Decimal  @default(0) @map("damaged_quantity") @db.Decimal(14, 3)
   /// Artikel gehört nicht zum Sortiment des Lieferanten bzw. stand nicht auf dem Lieferschein (Falschlieferung)
-  isUnexpected     Boolean  @default(false) @map("is_unexpected")
+  isUnexpected        Boolean  @default(false) @map("is_unexpected")
   /// Zurückgewiesen: wird nicht eingebucht und im Differenzprotokoll geführt
-  rejected         Boolean  @default(false)
-  scanCount        Int      @default(0) @map("scan_count")
-  note             String?
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  rejected            Boolean  @default(false)
+  scanCount           Int      @default(0) @map("scan_count")
+  note                String?
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   receipt           GoodsReceipt       @relation(fields: [receiptId], references: [id], onDelete: Restrict)
   product           Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -1547,16 +1560,20 @@ model PurchaseOrder {
   closedByName          String?             @map("closed_by_name")
   /// Grund für Abschluss mit Restmenge bzw. Storno
   closeReason           String?             @map("close_reason")
+  /// Kundenbestellung (Sonderbeschaffung, Phase 5): eingehende Ware wird für diesen Kundenauftrag reserviert
+  customerOrderId       String?             @map("customer_order_id") @db.Uuid
 
   organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   supplier         Supplier            @relation(fields: [supplierId], references: [id], onDelete: Restrict)
   deliveryLocation WarehouseLocation   @relation(fields: [deliveryLocationId], references: [id], onDelete: Restrict)
+  customerOrder    CustomerOrder?      @relation(fields: [customerOrderId], references: [id], onDelete: Restrict)
   items            PurchaseOrderItem[]
   goodsReceipts    GoodsReceipt[]
 
   @@unique([organizationId, number])
   @@index([organizationId, status, createdAt])
   @@index([organizationId, supplierId, status])
+  @@index([customerOrderId])
   @@map("purchase_orders")
 }
 
@@ -1592,4 +1609,144 @@ model PurchaseOrderItem {
   @@unique([orderId, lineNo])
   @@index([productId])
   @@map("purchase_order_items")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Kunden und Kundenaufträge (Phase 5)
+// ─────────────────────────────────────────────────────────────
+
+enum CustomerType {
+  PRIVATE // Privatkunde
+  BUSINESS // Gewerbekunde (Handwerker, Firma)
+}
+
+/// Kundenstamm. Kunden werden nicht gelöscht, sondern deaktiviert.
+model Customer {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  /// Fortlaufende Kundennummer, z. B. "KD-00001"
+  customerNumber String       @map("customer_number")
+  type           CustomerType @default(PRIVATE)
+  /// Firmenname bzw. Vor- und Nachname
+  name           String
+  /// Ansprechpartner bei Gewerbekunden
+  contactPerson  String?      @map("contact_person")
+  email          String?
+  phone          String?
+  street         String?
+  postalCode     String?      @map("postal_code")
+  city           String?
+  country        String       @default("DE")
+  /// Umsatzsteuer-Identifikationsnummer (Gewerbekunden)
+  vatId          String?      @map("vat_id")
+  note           String?
+  /// Optimistische Sperre gegen gleichzeitiges Überschreiben
+  version        Int          @default(1)
+  isActive       Boolean      @default(true) @map("is_active")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  orders       CustomerOrder[]
+
+  @@unique([organizationId, customerNumber])
+  @@index([organizationId, name])
+  @@map("customers")
+}
+
+enum CustomerOrderStatus {
+  QUOTE // Angebot (Positionen änderbar, nichts reserviert)
+  DRAFT // Auftrag in Erfassung
+  CONFIRMED // bestätigt; Ware wird reserviert bzw. beschafft
+  READY // alle offenen Mengen reserviert: abhol- bzw. lieferbereit
+  PARTIALLY_DELIVERED // teilweise abgeholt / geliefert
+  COMPLETED // vollständig abgeholt / geliefert
+  CLOSED // mit Restmenge abgeschlossen (Rest storniert)
+  CANCELLED // storniert bzw. Angebot abgelehnt
+}
+
+enum FulfillmentType {
+  PICKUP // Abholung im Markt
+  DELIVERY // Lieferung zum Kunden
+}
+
+/// Angebot bzw. Kundenauftrag. Mengen in Basiseinheit, Preise brutto je Basiseinheit.
+model CustomerOrder {
+  id                String              @id @default(uuid(7)) @db.Uuid
+  organizationId    String              @map("organization_id") @db.Uuid
+  /// Fortlaufende Nummer, z. B. "KA-2026-00001" (bleibt vom Angebot zum Auftrag gleich)
+  number            String
+  customerId        String              @map("customer_id") @db.Uuid
+  /// Markt: bestimmt Preisliste, Lagerplätze für Reservierung und Abholort
+  storeId           String              @map("store_id") @db.Uuid
+  status            CustomerOrderStatus
+  fulfillment       FulfillmentType     @default(PICKUP)
+  /// Wunschtermin für Abholung bzw. Lieferung
+  requestedDate     DateTime?           @map("requested_date") @db.Date
+  /// Angebot gültig bis
+  quoteValidUntil   DateTime?           @map("quote_valid_until") @db.Date
+  /// Lieferanschrift (mehrzeilig); leer = Anschrift des Kunden
+  deliveryAddress   String?             @map("delivery_address")
+  /// Zeichen/Projekt des Kunden, z. B. "Baustelle Gartenweg 4"
+  customerReference String?             @map("customer_reference")
+  /// Hinweis für den Kunden (steht auf dem Beleg)
+  note              String?
+  /// Interne Notiz (nicht auf dem Beleg)
+  internalNote      String?             @map("internal_note")
+  version           Int                 @default(1)
+  createdById       String              @map("created_by_id")
+  createdByName     String              @map("created_by_name")
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  confirmedAt       DateTime?           @map("confirmed_at") @db.Timestamptz(3)
+  confirmedByName   String?             @map("confirmed_by_name")
+  readyAt           DateTime?           @map("ready_at") @db.Timestamptz(3)
+  completedAt       DateTime?           @map("completed_at") @db.Timestamptz(3)
+  closedAt          DateTime?           @map("closed_at") @db.Timestamptz(3)
+  closedByName      String?             @map("closed_by_name")
+  /// Grund für Storno bzw. Abschluss mit Restmenge
+  closeReason       String?             @map("close_reason")
+
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customer       Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  store          Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  items          CustomerOrderItem[]
+  reservations   StockReservation[]
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, customerId])
+  @@map("customer_orders")
+}
+
+/// Auftragsposition. Je Auftrag höchstens eine Position je Artikel.
+model CustomerOrderItem {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  orderId           String   @map("order_id") @db.Uuid
+  lineNo            Int      @map("line_no")
+  productId         String   @map("product_id") @db.Uuid
+  /// Menge in Basiseinheit des Artikels
+  quantity          Decimal  @db.Decimal(14, 3)
+  /// Brutto-Verkaufspreis je Basiseinheit (vor Positionsrabatt)
+  unitPrice         Decimal  @map("unit_price") @db.Decimal(14, 4)
+  /// Regalpreis zum Zeitpunkt der Erfassung (zum Vergleich); leer, wenn kein Preis gepflegt war
+  listPrice         Decimal? @map("list_price") @db.Decimal(14, 4)
+  /// Positionsrabatt in %
+  discountPercent   Decimal  @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  taxRatePercent    Decimal  @map("tax_rate_percent") @db.Decimal(5, 2)
+  /// Abgeholte bzw. gelieferte Menge in Basiseinheit; fortgeschrieben bei der Ausgabe
+  deliveredQuantity Decimal  @default(0) @map("delivered_quantity") @db.Decimal(14, 3)
+  note              String?
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order        CustomerOrder      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  product      Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  reservations StockReservation[]
+
+  @@unique([orderId, productId])
+  @@unique([orderId, lineNo])
+  @@index([productId])
+  @@map("customer_order_items")
 }

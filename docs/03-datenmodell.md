@@ -130,13 +130,13 @@ Status: ✅ implementiert · 🟡 Struktur angelegt, Funktion folgt · ⏳ gepla
 | stock_postings | ✅ (3) | Belegkopf jeder Bestandsbuchung, `UNIQUE(organization_id, idempotency_key)`, Fingerabdruck `request_hash`, Storno über `reversal_of_id` (höchstens einmal), Trigger gegen UPDATE/DELETE |
 | stock_balances | ✅ (3) | je Artikel × Lagerplatz × Bestandsart (frei, reserviert, gesperrt, beschädigt); nur per Trigger aus dem Ledger fortgeschrieben, direkte Änderungen werden abgewiesen; `CHECK` reserviert/gesperrt/beschädigt ≥ 0 |
 | stock_movements | ✅ (3) | **unveränderliches Ledger** (vorzeichenbehaftete Menge je Bestandsart), Storno nur als Gegenbuchung, Trigger gegen UPDATE/DELETE |
-| stock_reservations | ✅ (3) | Bezug (Freitext, Kundenauftrag ab Phase 5), Ablaufdatum, Status aktiv/aufgelöst/ausgegeben/abgelaufen |
-| purchase_orders, purchase_order_items, purchasing_settings | ✅ (4) | Statusworkflow per Trigger (erlaubte Übergänge, nie löschen, Lieferant/Nummer ab Freigabe fest), Vier-Augen-`CHECK` `approved_by_id <> submitted_by_id`, Positionen nur im Entwurf änderbar (Trigger), `CHECK quantity = order_quantity × order_unit_factor`, `UNIQUE(order_id, product_id)`; gelieferte Menge aus dem Wareneingang fortgeschrieben |
+| stock_reservations | ✅ (3/5) | Bezug (Freitext oder Kundenauftrag und -position, `CHECK` beide oder keiner), Herkunft Wareneingang (Phase 5), Ablaufdatum, Status aktiv/aufgelöst/ausgegeben/abgelaufen |
+| purchase_orders, purchase_order_items, purchasing_settings | ✅ (4) | Statusworkflow per Trigger (erlaubte Übergänge, nie löschen, Lieferant/Nummer ab Freigabe fest), Vier-Augen-`CHECK` `approved_by_id <> submitted_by_id`, Positionen nur im Entwurf änderbar (Trigger), `CHECK quantity = order_quantity × order_unit_factor`, `UNIQUE(order_id, product_id)`; gelieferte Menge aus dem Wareneingang fortgeschrieben; Bestellart `CUSTOMER_ORDER` mit Bezug zum Kundenauftrag (`CHECK` Bezug genau bei dieser Bestellart) |
 | goods_receipts, goods_receipt_items, putaway_tasks | ✅ (3/4) | Lieferschein je Lieferant eindeutig (partieller Unique-Index außer verworfen), optionaler Bezug auf Bestellung und Bestellposition (Phase 4), Differenzprotokoll, Einräumaufgaben; Positionen nur im Entwurf änderbar (Trigger) |
 | sales_transactions, sales_transaction_items | ⏳ (5/6) | Import aus externer Kasse, keine eigene TSE |
-| customers, customer_orders, customer_order_items | ⏳ (5) | Privat-/Gewerbekunden, Reservierungen |
+| customers, customer_orders, customer_order_items | ✅ (5) | Kunden mit lückenloser Kundennummer (`KD-00001`), Versionsnummer, nie löschen (Trigger), `CHECK` USt-IdNr.-Format; Angebote und Aufträge mit Statusworkflow per Trigger (erlaubte Übergänge, nie löschen, Nummer/Mandant fest, Kunde ab Bestätigung fest), `CHECK` Bestätigung/Abschluss konsistent; Positionen nur im Angebot bzw. in Erfassung änderbar (Trigger), `CHECK 0 ≤ delivered_quantity ≤ quantity`, Rabatt 0–100, `UNIQUE(order_id, product_id)` |
 | inventory_sessions, inventory_session_locations, inventory_items, inventory_counts, inventory_settings | ✅ (3) | Stichtag mit Buchbestands-Schnappschuss, Blind- und Mehrfachzählung, Sperre der Lagerplätze, unveränderliche Einzelzählungen, Bestandsregeln je Mandant |
-| number_sequences | ✅ (3) | lückenlose Belegnummern (WE-2026-00001, INV-2026-0001, BE-2026-00001) |
+| number_sequences | ✅ (3) | lückenlose Belegnummern (WE-2026-00001, INV-2026-0001, BE-2026-00001, KA-2026-00001, KD-00001) |
 | promotions | ⏳ (5) | Aktionspreise mit Zeitraum |
 | tasks | ⏳ (6) | Workflow-Aufgaben (Freigaben für Preise siehe approval_requests) |
 | audit_logs | ✅ | für alle Domänen |
@@ -160,6 +160,7 @@ erDiagram
   customers ||--o{ customer_orders : bestellt
   customer_orders ||--o{ customer_order_items : enthält
   customer_order_items ||--o{ stock_reservations : reserviert
+  customer_orders ||--o{ purchase_orders : "Fehlware bestellt"
   inventory_sessions ||--o{ inventory_counts : erfasst
   inventory_counts }o--|| products : zählt
   label_templates ||--o{ label_print_jobs : druckt

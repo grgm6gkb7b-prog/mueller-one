@@ -85,6 +85,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       />
       <PurchasingTabs current="/purchasing" />
 
+      {o.customerOrder && (
+        <Alert variant="info" title={`Kundenbestellung für ${o.customerOrder.customerName}`}>
+          Ware aus dieser Bestellung wird beim Wareneingang für den Auftrag{" "}
+          {hasPermission(ctx, "order.read") ? <Link className="underline" href={`/orders/${o.customerOrder.id}`}>{o.customerOrder.number}</Link> : o.customerOrder.number} reserviert und zählt nicht als Zulauf für den Bestellvorschlag.
+        </Alert>
+      )}
       {o.rejectionComment && draft && <Alert variant="warning" title="Abgelehnt – bitte überarbeiten">{o.rejectionComment}</Alert>}
       {o.status === "PENDING_APPROVAL" && (
         <Alert variant="warning" title={`Wartet auf Freigabe – übermittelt am ${formatDateTime(o.submittedAt!)} von ${o.submittedByName}`}>

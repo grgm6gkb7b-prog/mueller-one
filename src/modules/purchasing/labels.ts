@@ -44,7 +44,7 @@ export const RECEIVABLE_STATUSES = ["ORDERED", "PARTIALLY_RECEIVED"] as const;
 /** Geplante Bestellungen (noch nicht freigegeben) */
 export const PLANNED_STATUSES = ["DRAFT", "PENDING_APPROVAL"] as const;
 
-export const ORDER_SOURCE_LABELS: Record<string, string> = { MANUAL: "manuell", SUGGESTION: "aus Bestellvorschlag" };
+export const ORDER_SOURCE_LABELS: Record<string, string> = { MANUAL: "manuell", SUGGESTION: "aus Bestellvorschlag", CUSTOMER_ORDER: "Kundenbestellung" };
 
 export const SUPPLIER_FIELD_LABELS: Record<string, string> = {
   supplierNumber: "Lieferantennummer",

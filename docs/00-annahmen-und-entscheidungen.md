@@ -27,6 +27,12 @@
 | A22 | Der Tagesbedarf für den Bestellvorschlag ist der Durchschnitt der Verkaufsbuchungen der letzten 90 Tage. | Zeitraum (7–730 Tage) unter *Einkaufsregeln* änderbar. Saison- und Prognoseverfahren folgen mit Phase 6. |
 | A23 | Der Bestellvorschlag nutzt den Hauptlieferanten (sonst den ersten aktiven) und rundet auf Mindestbestellmenge und ganze Verpackungseinheiten auf, nie ab. | Mengen sind vor der Übernahme änderbar; Mindestbestellwert und Frachtfreigrenze werden nur als Hinweis angezeigt. |
 | A24 | Der Bestellschein wird als PDF erzeugt und vom Einkauf selbst versendet; danach wird die Bestellung manuell als übermittelt gekennzeichnet. | E-Mail-Versand und EDI (ORDERS/ORDRSP) folgen mit dem Integration Hub (Phase 6). |
+| A25 | Preise in Angeboten und Kundenaufträgen sind Bruttopreise je Basiseinheit. Ohne Angabe gilt der aktuelle Verkaufspreis (Markt, sonst zentral); Netto und MwSt werden je Steuersatz aus der Bruttosumme gerechnet. | Abweichender Preis und Rabatt je Position möglich, Unterschreitung des Regalpreises wird angezeigt. Eine Freigabe für Rabatte ist noch nicht vorgesehen. |
+| A26 | Angebote gelten ohne Angabe 14 Tage. Ein abgelaufenes Angebot kann trotzdem angenommen werden; der Beleg weist dann darauf hin, die Preise zu prüfen. | Gültigkeit je Angebot änderbar. |
+| A27 | Reservierungen aus Kundenaufträgen laufen nicht ab. Sie werden nur über den Auftrag ausgegeben oder aufgelöst (Öffnen zur Bearbeitung, Storno). | Eine Frist mit Erinnerung für nicht abgeholte Ware kann später ergänzt werden. |
+| A28 | Bis zur Entscheidung E1 bucht die Ausgabe an den Kunden den Verkauf im Bestand; bezahlt wird an der Kasse. | Die spätere Kassenanbindung darf diese Ware nicht ein zweites Mal abbuchen, sondern muss sich auf den Auftrag beziehen. |
+| A29 | Fehlware wird beim Vorzugslieferanten als eigene Bestellung mit Kundenbezug bestellt. Sie zählt nicht als Zulauf für den Bestellvorschlag; die gelieferte Menge wird beim Wareneingang für den Auftrag reserviert. | Wird der Auftrag storniert, bleibt die Bestellung bestehen (Hinweis an Einkauf). |
+| A30 | Kunden werden nur mit Angaben gespeichert, die für Angebot, Auftrag und Abholung oder Lieferung nötig sind, und nie gelöscht, sondern deaktiviert. | Löschung bzw. Anonymisierung nach Aufbewahrungsfrist ist Teil von E10. |
 | A15 | Bis zur Entscheidung E1 werden Preisänderungen für die Kasse nur als CSV-Datei (Test-Adapter) bereitgestellt. | Jede Änderung wird genau einmal exportiert; eine echte Kassenanbindung fehlt. |
 
 ## Offene fachliche Entscheidungen

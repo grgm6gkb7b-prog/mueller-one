@@ -81,6 +81,8 @@ export type OrderView = {
   totals: { lines: number; value: string; openValue: string; receivedLines: number };
   warnings: { code: string; message: string }[];
   receipts: { id: string; number: string; status: string; deliveryNoteNumber: string; postedAt: string | null; createdAt: string }[];
+  /** Kundenauftrag, für den bestellt wird (Sonderbeschaffung) */
+  customerOrder: { id: string; number: string; customerName: string } | null;
   history: { id: string; action: string; changes: Record<string, unknown>; userName: string | null; createdAt: string }[];
 };
 
@@ -95,6 +97,7 @@ const orderInclude = {
     },
   },
   goodsReceipts: { orderBy: { createdAt: "asc" } },
+  customerOrder: { select: { id: true, number: true, customer: { select: { name: true } } } },
 } satisfies Prisma.PurchaseOrderInclude;
 type OrderRow = Prisma.PurchaseOrderGetPayload<{ include: typeof orderInclude }>;
 
@@ -217,6 +220,7 @@ async function toView(o: OrderRow, now: Date): Promise<OrderView> {
     totals: { lines: items.length, value, openValue, receivedLines: items.filter((i) => Number(i.receivedQuantity) > 0).length },
     warnings,
     receipts: o.goodsReceipts.map((r) => ({ id: r.id, number: r.number, status: r.status, deliveryNoteNumber: r.deliveryNoteNumber, postedAt: r.postedAt?.toISOString() ?? null, createdAt: r.createdAt.toISOString() })),
+    customerOrder: o.customerOrder ? { id: o.customerOrder.id, number: o.customerOrder.number, customerName: o.customerOrder.customer.name } : null,
     history: history.map((h) => ({ id: h.id, action: h.action, changes: h.changes as Record<string, unknown>, userName: h.userName, createdAt: h.createdAt.toISOString() })),
   };
 }
@@ -325,7 +329,12 @@ async function assertSupplier(organizationId: string, supplierId: string) {
 }
 
 /** Legt einen Bestellentwurf an (innerhalb einer Transaktion, z. B. aus dem Bestellvorschlag). */
-export async function createOrderTx(tx: Tx, ctx: InventoryContext, v: { supplierId: string; deliveryLocationId: string; expectedDeliveryDate: string | null; note: string | null; source?: "MANUAL" | "SUGGESTION" }, now: Date) {
+export async function createOrderTx(
+  tx: Tx,
+  ctx: InventoryContext,
+  v: { supplierId: string; deliveryLocationId: string; expectedDeliveryDate: string | null; note: string | null; source?: "MANUAL" | "SUGGESTION" | "CUSTOMER_ORDER"; customerOrderId?: string | null },
+  now: Date,
+) {
   const number = await nextDocumentNumber(tx, ctx.organizationId, "BE", now);
   const o = await tx.purchaseOrder.create({
     data: {
@@ -336,12 +345,13 @@ export async function createOrderTx(tx: Tx, ctx: InventoryContext, v: { supplier
       expectedDeliveryDate: toDate(v.expectedDeliveryDate),
       note: v.note,
       source: v.source ?? "MANUAL",
+      customerOrderId: v.customerOrderId ?? null,
       createdById: ctx.userId,
       createdByName: ctx.userName,
       createdAt: now,
     },
   });
-  await audit(tx, ctx, o.id, "CREATE", { number, supplierId: v.supplierId, source: v.source ?? "MANUAL" });
+  await audit(tx, ctx, o.id, "CREATE", { number, supplierId: v.supplierId, source: v.source ?? "MANUAL", ...(v.customerOrderId ? { customerOrderId: v.customerOrderId } : {}) });
   return o;
 }
 
@@ -605,9 +615,9 @@ export async function cancelOrder(ctx: InventoryContext, id: string, input: unkn
 export type IncomingInfo = { quantity: string; nextDate: string | null; orders: { id: string; number: string; status: PurchaseOrderStatus; open: string; dueDate: string | null }[] };
 
 /** Offene Bestellmengen je Artikel aus freigegebenen und übermittelten Bestellungen */
-export async function incomingByProduct(organizationId: string, productIds?: string[]): Promise<Map<string, IncomingInfo>> {
+export async function incomingByProduct(organizationId: string, productIds?: string[], opts: { excludeCustomerOrders?: boolean } = {}): Promise<Map<string, IncomingInfo>> {
   const rows = await db.purchaseOrderItem.findMany({
-    where: { order: { organizationId, status: { in: [...INCOMING_STATUSES] } }, ...(productIds ? { productId: { in: productIds } } : {}) },
+    where: { order: { organizationId, status: { in: [...INCOMING_STATUSES] }, ...(opts.excludeCustomerOrders ? { customerOrderId: null } : {}) }, ...(productIds ? { productId: { in: productIds } } : {}) },
     include: { order: true },
     orderBy: { order: { createdAt: "asc" } },
   });

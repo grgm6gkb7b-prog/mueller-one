@@ -33,6 +33,11 @@ export const PERMISSIONS = {
   "purchase.order": { module: "purchasing", description: "Bestellungen anlegen, bearbeiten, übermitteln und abschließen" },
   "purchase.approve": { module: "purchasing", description: "Bestellungen über der Freigabeschwelle freigeben oder ablehnen (Vier-Augen-Prinzip)" },
   "purchase.settings": { module: "purchasing", description: "Einkaufsregeln verwalten (Freigabeschwelle, Bedarfszeitraum)" },
+  "customer.read": { module: "customers", description: "Kunden anzeigen" },
+  "customer.manage": { module: "customers", description: "Kunden anlegen und pflegen (Kontakt, Anschrift, Deaktivierung)" },
+  "order.read": { module: "orders", description: "Angebote und Kundenaufträge einsehen" },
+  "order.manage": { module: "orders", description: "Angebote und Kundenaufträge anlegen, bestätigen, reservieren und stornieren" },
+  "order.fulfill": { module: "orders", description: "Ware aus Kundenaufträgen ausgeben (Abholung, Lieferung)" },
   "admin.users": { module: "administration", description: "Benutzer und Rollen einsehen" },
 } as const;
 
@@ -87,6 +92,11 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       "purchase.order",
       "purchase.approve",
       "purchase.settings",
+      "customer.read",
+      "customer.manage",
+      "order.read",
+      "order.manage",
+      "order.fulfill",
     ],
   },
   {
@@ -112,19 +122,19 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
     key: "EINKAUF",
     name: "Einkauf",
     description: "Pflegt Lieferanten und Einkaufsdaten, bestellt, kalkuliert Preise",
-    permissions: ["product.read", "product.update", "product.export", "product.history", "supplier.read", "supplier.manage", "price.read", "price.manage", "inventory.read", "receiving.process", "purchase.read", "purchase.order"],
+    permissions: ["product.read", "product.update", "product.export", "product.history", "supplier.read", "supplier.manage", "price.read", "price.manage", "inventory.read", "receiving.process", "purchase.read", "purchase.order", "customer.read", "order.read"],
   },
   {
     key: "LAGER",
     name: "Lager / Wareneingang",
-    description: "Bucht Wareneingänge und Lagerbewegungen, zählt Inventuren, druckt Preisschilder",
-    permissions: ["product.read", "price.read", "label.print", "inventory.read", "inventory.post", "inventory.reserve", "receiving.process", "stocktaking.count", "purchase.read"],
+    description: "Bucht Wareneingänge und Lagerbewegungen, zählt Inventuren, druckt Preisschilder, gibt Kundenaufträge aus",
+    permissions: ["product.read", "price.read", "label.print", "inventory.read", "inventory.post", "inventory.reserve", "receiving.process", "stocktaking.count", "purchase.read", "customer.read", "order.read", "order.fulfill"],
   },
   {
     key: "VERKAUF",
     name: "Verkauf / Kasse",
-    description: "Liest Artikel, Preise und Bestände für Beratung und Auskunft, reserviert Ware, druckt Preisschilder",
-    permissions: ["product.read", "price.read", "label.print", "inventory.read", "inventory.reserve"],
+    description: "Berät Kunden, erstellt Angebote und Kundenaufträge, reserviert und gibt Ware aus, druckt Preisschilder",
+    permissions: ["product.read", "price.read", "label.print", "inventory.read", "inventory.reserve", "customer.read", "customer.manage", "order.read", "order.manage", "order.fulfill"],
   },
 ] as const;
 

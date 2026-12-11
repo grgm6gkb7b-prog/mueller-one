@@ -1,6 +1,6 @@
 # MÜLLER ONE
 
-Warenwirtschafts- und Steuerungssystem für einen Baumarkt. Stand: **Phase 4** – Artikelmanagement, Preiskalkulation mit Vier-Augen-Freigabe, Label Studio (Preisschilder als PDF), Bestandsführung mit unveränderlichem Bestandsbuch, Wareneingang per Scanner und Inventur mit Blindzählung, Lieferantenstamm, Bestellvorschlag nach Bestellpunktverfahren, Bestellungen mit Freigabe und PDF-Bestellschein sowie Wareneingang gegen die Bestellung. Die Kassenübergabe gibt es nur als Test-CSV. Alle anderen Module sind in der Oberfläche als „geplant“ gekennzeichnet und noch nicht funktionsfähig.
+Warenwirtschafts- und Steuerungssystem für einen Baumarkt. Stand: **Phase 5 (Kundenaufträge)** – Artikelmanagement, Preiskalkulation mit Vier-Augen-Freigabe, Label Studio (Preisschilder als PDF), Bestandsführung mit unveränderlichem Bestandsbuch, Wareneingang per Scanner und Inventur mit Blindzählung, Lieferantenstamm, Bestellvorschlag nach Bestellpunktverfahren, Bestellungen mit Freigabe und PDF-Bestellschein sowie Wareneingang gegen die Bestellung, Kundenstamm, Angebote und Kundenaufträge mit Reservierung, Fehlware-Bestellung und Ausgabe an den Kunden. Die Kassenübergabe gibt es nur als Test-CSV. Alle anderen Module sind in der Oberfläche als „geplant“ gekennzeichnet und noch nicht funktionsfähig.
 
 ## Schnellstart
 
@@ -13,7 +13,7 @@ npm run db:seed               # DEMODATEN, nur für Entwicklung
 npm run dev                   # http://localhost:3000
 ```
 
-Anmeldung z. B. mit `admin@demo.mueller-one.local` / `Demo-Passwort-2026!`.
+Anmeldung z. B. mit `admin@demo.mueller-one.local` / `Demo-Passwort-2026!` (weitere Demo-Rollen: `stammdaten@`, `einkauf@`, `lager@`, `marktleitung@`, `verkauf@` jeweils `…demo.mueller-one.local`).
 
 ## Tests
 

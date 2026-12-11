@@ -83,8 +83,9 @@ export async function buildSuggestions(ctx: InventoryContext, rawQuery: unknown 
       JOIN stock_postings p ON p.id = m.posting_id
       WHERE m.organization_id = ${org}::uuid AND p.type = 'SALE' AND m.posted_at >= ${since} AND m.posted_at <= ${now}
       GROUP BY m.product_id`,
-    incomingByProduct(org),
-    db.purchaseOrderItem.findMany({ where: { order: { organizationId: org, status: { in: [...PLANNED_STATUSES] } } }, include: { order: true } }),
+    // Kundenbestellungen sind für den Kunden reserviert und zählen nicht als Zulauf für die Disposition
+    incomingByProduct(org, undefined, { excludeCustomerOrders: true }),
+    db.purchaseOrderItem.findMany({ where: { order: { organizationId: org, status: { in: [...PLANNED_STATUSES] }, customerOrderId: null } }, include: { order: true } }),
   ]);
   const free = new Map(freeRows.map((r) => [r.product_id, r.free.toString()]));
   const sold = new Map(salesRows.map((r) => [r.product_id, r.sold.toString()]));
@@ -195,7 +196,7 @@ export async function createOrdersFromSuggestion(ctx: InventoryContext, input: u
     // Serialisiert gleichzeitige Übernahmen derselben Organisation (Doppelklick, zwei Tabs)
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`purchase-suggestion:${org}`}))`;
     const conflicts = await tx.purchaseOrderItem.findMany({
-      where: { productId: { in: ids }, order: { organizationId: org, status: { in: [...PLANNED_STATUSES] } } },
+      where: { productId: { in: ids }, order: { organizationId: org, status: { in: [...PLANNED_STATUSES] }, customerOrderId: null } },
       include: { order: true, product: true },
     });
     const clash = conflicts.filter((c) => bySupplier.get(c.order.supplierId)?.some((l) => l.productId === c.productId));
