@@ -31,7 +31,7 @@ Lieferant und Bestellnummer sind ab der Freigabe unveränderlich. Belegnummern s
 
 ## Freigabe (Vier-Augen-Prinzip)
 
-- Unterhalb der **Freigabeschwelle** (Vorgabe 2.500 € netto, A21) gibt das System die Bestellung beim Absenden
+- Unterhalb der **Freigabeschwelle** (2.500 € netto, entschieden am 10.12.2026, A21) gibt das System die Bestellung beim Absenden
   automatisch frei und vermerkt das im Verlauf („automatisch (unter Freigabeschwelle)“).
 - Ab der Schwelle wartet die Bestellung auf eine Person mit dem Recht `purchase.approve` (Marktleitung).
   Die einreichende Person darf nicht selbst freigeben: Der Dienst lehnt das ab (403), und ein `CHECK`-Constraint

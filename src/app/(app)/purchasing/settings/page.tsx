@@ -22,7 +22,7 @@ export default async function PurchasingSettingsPage() {
         <CardHeader>
           <CardTitle>Freigabe und Disposition</CardTitle>
           <CardDescription>
-            Die Vorgaben sind vorläufig (offene Entscheidung E12) und können jederzeit angepasst werden. Jede Änderung wird protokolliert.
+            Die Freigabegrenze von 2.500 € netto ist entschieden (E12); wer freigibt, ist noch offen (vorerst Marktleitung). Alle Werte können angepasst werden. Jede Änderung wird protokolliert.
             Wer eine Bestellung zur Freigabe sendet, darf sie nicht selbst freigeben (Vier-Augen-Prinzip).
           </CardDescription>
         </CardHeader>
