@@ -82,7 +82,10 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 | B-CUS-13 | Frist für nicht abgeholte Ware mit Erinnerung (A27) | C | 5 |
 | B-CUS-14 | Freigabe von Rabatten ab Schwellenwert | C | 5 |
 | B-CUS-15 | Löschung bzw. Anonymisierung von Kundendaten (E10) | M | vor Produktivstart |
-| B-ASM-* | Sortimentssteuerung ABC/XYZ aus Absatzdaten, Langsamdreher | S | 5 |
+| B-ASM-* | Sortimentssteuerung ABC/XYZ aus Absatzdaten, Langsamdreher – **umgesetzt** | S | 5 |
+| B-ASM-10 | ABC nach Deckungsbeitrag aus Kassenumsätzen (wartet auf E1) | S | 6 |
+| B-ASM-11 | Dispositionsparameter (Sicherheitsbestand) aus der Klasse vorschlagen | C | 6 |
+| B-ASM-12 | Analyse je Markt, nächtliche Vorberechnung für große Sortimente | C | 6 |
 | B-BI-* | KPI-Katalog, Analysen, Drill-down | S | 6 |
 | B-INT-* | Kasse, EANCOM, DATANORM, BMEcat, DATEV | M | 6 |
 | B-AI-* | Retail AI mit kontrollierten Analysefunktionen | C | 6 |

@@ -33,6 +33,9 @@
 | A28 | Bis zur Entscheidung E1 bucht die Ausgabe an den Kunden den Verkauf im Bestand; bezahlt wird an der Kasse. | Die spätere Kassenanbindung darf diese Ware nicht ein zweites Mal abbuchen, sondern muss sich auf den Auftrag beziehen. |
 | A29 | Fehlware wird beim Vorzugslieferanten als eigene Bestellung mit Kundenbezug bestellt. Sie zählt nicht als Zulauf für den Bestellvorschlag; die gelieferte Menge wird beim Wareneingang für den Auftrag reserviert. | Wird der Auftrag storniert, bleibt die Bestellung bestehen (Hinweis an Einkauf). |
 | A30 | Kunden werden nur mit Angaben gespeichert, die für Angebot, Auftrag und Abholung oder Lieferung nötig sind, und nie gelöscht, sondern deaktiviert. | Löschung bzw. Anonymisierung nach Aufbewahrungsfrist ist Teil von E10. |
+| A31 | Die Sortimentsanalyse bewertet den Absatz aus dem Bestandsbuch mit dem heute gültigen Verkaufspreis brutto (zentrale Preisliste), ohne Preis mit dem Einstandspreis. | Echte Kassenumsätze und Deckungsbeiträge folgen mit der Kassenanbindung (E1). |
+| A32 | ABC-Grenzen 80 % / 95 % des kumulierten Umsatzes, XYZ-Grenzen Variationskoeffizient 0,5 / 1,0 über zwölf Perioden zu 30 Tagen; unter drei Perioden Historie bleibt XYZ offen. | Unter *Assortment Management → Vorgaben* änderbar, protokolliert. |
+| A33 | Langsamdreher: Bestand vorhanden und seit 90 Tagen kein Verkauf. Die Klassen werden nur auf Knopfdruck in den Artikelstamm übernommen, nie automatisch. | Frist änderbar; Übernahmen stehen im unveränderlichen Protokoll und in der Artikelhistorie. |
 | A15 | Bis zur Entscheidung E1 werden Preisänderungen für die Kasse nur als CSV-Datei (Test-Adapter) bereitgestellt. | Jede Änderung wird genau einmal exportiert; eine echte Kassenanbindung fehlt. |
 
 ## Offene fachliche Entscheidungen

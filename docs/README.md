@@ -22,5 +22,6 @@ Stand nach Phase 4 (Artikelstamm, Preise und Etiketten, Bestand, Wareneingang un
 | 14 | [Bestand, Wareneingang und Inventur](14-bestand-wareneingang-inventur.md) | Bestandsbuch, Bestandsarten, Reservierungen, Wareneingang, Inventur (Phase 3) |
 | 15 | [Einkauf, Bestellwesen und Disposition](15-einkauf-bestellwesen.md) | Lieferanten, Bestellvorschlag, Bestellungen mit Freigabe, Bestellschein, Wareneingang gegen Bestellung (Phase 4) |
 | 16 | [Kunden, Angebote und Kundenaufträge](16-kundenauftraege.md) | Kundenstamm, Angebote, Aufträge mit Reservierung, Fehlware beim Lieferanten, Ausgabe und Belege (Phase 5) |
+| 17 | [Sortimentsanalyse](17-sortimentsanalyse.md) | ABC/XYZ aus Absatzdaten, Langsamdreher, Übernahme in den Artikelstamm (Phase 5) |
 
 Die maschinenlesbare API-Beschreibung (OpenAPI 3.1) liefert die laufende Anwendung unter `/api/v1/openapi.json`.

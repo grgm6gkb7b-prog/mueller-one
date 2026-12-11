@@ -57,6 +57,20 @@ Dienste: `db` (PostgreSQL), `migrate` (einmalig `prisma migrate deploy`), `app` 
 - **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, Kundenauftrag mit Reservierung und Ausgabe, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute).
 - Die Test-Setups brechen ab, wenn der Datenbankname nicht „test“ enthält, damit keine Entwicklungsdaten gelöscht werden.
 
+## Tatsächliche Ergebnisse Phase 5, Sortimentsanalyse (Stand 11.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESLint | ohne Befund |
+| TypeScript | ohne Fehler |
+| `next build` | erfolgreich |
+| Unit-Tests | 129 bestanden, neu: ABC mit Grenzüberschreitung und ohne Umsatz, XYZ über den Variationskoeffizienten, kurze Historie, Perioden, Reichweite, Langsamdreher, Rechte der Sortimentssteuerung |
+| Integrationstests | 110 bestanden (PostgreSQL 16), neu: Klassifizierung aus rückdatierten Verkäufen mit Kundenretoure und Storno, Bewertung zum EK ohne Verkaufspreis, Langsamdreher nach Kapital, Filter und CSV, offene XYZ-Klasse bei kurzer Historie, Übernahme nur mit Recht, je Artikel protokolliert und wiederholbar, unveränderliches Protokoll, geprüfte und protokollierte Vorgaben |
+| E2E (Playwright, Chromium, inkl. axe) | 26 bestanden (Desktop und Tablet), neu: Analyse lesend für die Stammdatenpflege, Matrixfilter, Langsamdreher und Übernahme durch den Einkauf, Prüfung der Vorgaben |
+| Migrationen | `prisma migrate deploy` auf leerer Testdatenbank erfolgreich (E2E-Setup), Demodaten zweimal hintereinander eingespielt (idempotent) |
+
+**Nicht geprüft:** Laufzeit der Analyse bei mehreren zehntausend Artikeln.
+
 ## Tatsächliche Ergebnisse Phase 5, Kundenaufträge (Stand 10.12.2026)
 
 | Prüfung | Ergebnis |

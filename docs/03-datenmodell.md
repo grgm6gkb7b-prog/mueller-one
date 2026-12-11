@@ -137,6 +137,7 @@ Status: ✅ implementiert · 🟡 Struktur angelegt, Funktion folgt · ⏳ gepla
 | customers, customer_orders, customer_order_items | ✅ (5) | Kunden mit lückenloser Kundennummer (`KD-00001`), Versionsnummer, nie löschen (Trigger), `CHECK` USt-IdNr.-Format; Angebote und Aufträge mit Statusworkflow per Trigger (erlaubte Übergänge, nie löschen, Nummer/Mandant fest, Kunde ab Bestätigung fest), `CHECK` Bestätigung/Abschluss konsistent; Positionen nur im Angebot bzw. in Erfassung änderbar (Trigger), `CHECK 0 ≤ delivered_quantity ≤ quantity`, Rabatt 0–100, `UNIQUE(order_id, product_id)` |
 | inventory_sessions, inventory_session_locations, inventory_items, inventory_counts, inventory_settings | ✅ (3) | Stichtag mit Buchbestands-Schnappschuss, Blind- und Mehrfachzählung, Sperre der Lagerplätze, unveränderliche Einzelzählungen, Bestandsregeln je Mandant |
 | number_sequences | ✅ (3) | lückenlose Belegnummern (WE-2026-00001, INV-2026-0001, BE-2026-00001, KA-2026-00001, KD-00001) |
+| assortment_settings, assortment_runs | ✅ (5) | Vorgaben der ABC/XYZ-Analyse je Mandant (`CHECK` A < B < 100, 0 < X < Y, Zeitraum 3–36, Frist 7–730); Übernahmeprotokoll mit Zeitraum, Vorgaben und Matrix, unveränderlich (Trigger); ABC/XYZ-Klassen selbst stehen am Artikel |
 | promotions | ⏳ (5) | Aktionspreise mit Zeitraum |
 | tasks | ⏳ (6) | Workflow-Aufgaben (Freigaben für Preise siehe approval_requests) |
 | audit_logs | ✅ | für alle Domänen |

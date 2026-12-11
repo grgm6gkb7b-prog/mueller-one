@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assortmentApplySchema, assortmentQuerySchema, assortmentSettingsSchema } from "@/modules/assortment/schema";
 import { customerFieldsSchema, customerListQuerySchema, customerUpdateSchema, salesCloseSchema, salesHandoverSchema, salesItemCreateSchema, salesItemUpdateSchema, salesListQuerySchema, salesOrderCreateSchema, salesOrderUpdateSchema, salesProcureSchema } from "@/modules/sales/schema";
 import { productFieldsSchema, productListQuerySchema, productUpdateSchema } from "@/modules/products/schema";
 import { validateRequestSchema } from "@/modules/products/import/service";
@@ -79,7 +80,7 @@ export function buildOpenApiDocument() {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.5.0",
+      version: "0.6.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -136,6 +137,8 @@ export function buildOpenApiDocument() {
         CustomerOrderCancel: schema(salesCloseSchema),
         CustomerOrderHandover: schema(salesHandoverSchema),
         CustomerOrderProcure: schema(salesProcureSchema),
+        AssortmentApply: schema(assortmentApplySchema),
+        AssortmentSettings: schema(assortmentSettingsSchema),
       },
     },
     security: [{ session: [] }],
@@ -428,6 +431,13 @@ export function buildOpenApiDocument() {
       "/api/v1/customer-orders/{id}/handover": { post: { summary: "Ware an den Kunden ausgeben", description: "Benötigt order.fulfill. Bucht einen Verkauf aus dem reservierten Bestand (fehlende Reservierung wird aus freiem Bestand ergänzt). Idempotent über idempotencyKey bzw. Header Idempotency-Key (200 bei Wiederholung).", parameters: [idParam], requestBody: body("CustomerOrderHandover"), responses: { "201": { description: "Gebucht" }, "200": { description: "Wiederholung, nichts gebucht" }, ...errResponses } } },
       "/api/v1/customer-orders/{id}/procure": { post: { summary: "Fehlware beim Lieferanten bestellen", description: "Benötigt order.read und purchase.order. Legt je Vorzugslieferant einen Bestellentwurf mit Kundenbezug an. Die Ware wird beim Wareneingang für den Auftrag reserviert und zählt nicht als Zulauf für die Disposition.", parameters: [idParam], requestBody: body("CustomerOrderProcure"), responses: { "201": { description: "Bestellentwürfe angelegt" }, "409": { description: "Bereits bestellt" }, ...errResponses } } },
       "/api/v1/customer-orders/{id}/pdf": { get: { summary: "Angebot, Auftragsbestätigung oder Abholschein als PDF", parameters: [idParam, { name: "type", in: "query", schema: { type: "string", enum: ["quote", "confirmation", "pickup"] } }], responses: { "200": { description: "PDF" }, ...errResponses } } },
+      "/api/v1/assortment": { get: { summary: "ABC/XYZ-Analyse, Matrix und Langsamdreher", description: "Benötigt assortment.read. Rechnet bei jedem Aufruf aus dem Bestandsbuch (Verkäufe abzüglich Kundenretouren und Stornos), bewertet zum heutigen Verkaufspreis brutto, ohne Preis zum Einstandspreis.", parameters: queryParams(assortmentQuerySchema), responses: ok("Analyse") } },
+      "/api/v1/assortment/export": { get: { summary: "Analyse als CSV (Semikolon, deutsches Zahlenformat)", parameters: queryParams(assortmentQuerySchema), responses: { "200": { description: "CSV" }, ...errResponses } } },
+      "/api/v1/assortment/apply": { post: { summary: "Berechnete Klassen in den Artikelstamm übernehmen", description: "Benötigt assortment.manage. Ohne productIds alle Artikel mit geänderter Klasse. Eine offene XYZ-Klasse lässt den bisherigen Wert stehen. Jede Änderung steht in der Artikelhistorie, die Übernahme im unveränderlichen Protokoll.", requestBody: body("AssortmentApply"), responses: { "201": { description: "Übernommen" }, ...errResponses } } },
+      "/api/v1/assortment/settings": {
+        get: { summary: "Vorgaben der Sortimentsanalyse", responses: ok("Vorgaben") },
+        put: { summary: "Vorgaben ändern", description: "Benötigt assortment.manage.", requestBody: body("AssortmentSettings"), responses: ok("Gespeichert") },
+      },
       "/api/health": { get: { summary: "Health-Check", security: [], responses: { "200": { description: "OK" }, "503": { description: "Datenbank nicht erreichbar" } } } },
     },
   };
