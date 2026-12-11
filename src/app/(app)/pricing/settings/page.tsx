@@ -43,7 +43,7 @@ export default async function PricingSettingsPage() {
         <CardHeader>
           <CardTitle>Kassenübergabe</CardTitle>
           <CardDescription>
-            Das Kassensystem ist noch nicht festgelegt (offene Entscheidung E1). Bis dahin werden wirksam gewordene Preise als CSV-Datei bereitgestellt
+            Die eigene MÜLLER-ONE-Kasse (Entscheidung E1) liest die gültigen Preise direkt und braucht keine Übergabe. Für Fremdsysteme werden wirksam gewordene Preise weiterhin als CSV-Datei bereitgestellt
             (<Badge variant="outline">Testadapter</Badge>). Jede Änderung wird genau einmal exportiert. Preiswechsel werden automatisch jede Minute verarbeitet.
           </CardDescription>
         </CardHeader>

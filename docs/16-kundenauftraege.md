@@ -88,9 +88,9 @@ normalen Einkaufsweg (Freigabe ab Schwelle, Bestellschein, Wareneingang).
 - Die Ausgabe ist idempotent: Ein Doppelklick oder eine Wiederholung mit demselben Schlüssel bucht nicht doppelt.
 - Nach der Ausgabe setzt das System den Status (teilweise bzw. vollständig ausgegeben). Ein Rest kann mit Grund
   storniert werden.
-- **Annahme bis zur Kassenanbindung (E1):** Bezahlt wird an der Kasse. Die Ausgabe bucht den Verkauf im
-  Bestand; die Kasse darf diese Artikel später nicht ein zweites Mal vom Bestand abbuchen, sondern muss sich auf
-  den Auftrag beziehen.
+- **Bezahlung an der Kasse (A28, E1):** An der Kasse wird die Auftragsnummer eingegeben; der offene Betrag
+  kommt je Steuersatz auf den Bon, ohne Bestandsbuchung. Die Ware bucht nur die Ausgabe. Der Zahlungsstand
+  (bezahlt, offen, Rückzahlung nach Storno) steht im Auftrag. Siehe [20-kasse.md](20-kasse.md).
 
 ## Belege (PDF)
 
@@ -140,7 +140,7 @@ Alle Schemas stehen in der OpenAPI-Beschreibung (`/api/v1/openapi.json`, Version
 
 ## Grenzen dieses Stands
 
-- Keine Bezahlung, Anzahlung oder Rechnung im System; bezahlt wird an der Kasse (E1). Gewerbekunden ohne
+- Keine Teilanzahlung und keine Rechnung; an der Kasse wird immer der ganze offene Betrag bezahlt. Gewerbekunden ohne
   Kundenkonto, Kreditlimit oder Rechnungskauf.
 - Keine Online-Bestellungen (Click & Collect) und keine automatische Benachrichtigung des Kunden; die
   Abholbereitschaft zeigt das System, angerufen wird manuell.

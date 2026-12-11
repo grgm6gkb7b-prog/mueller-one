@@ -30,26 +30,35 @@
 | A25 | Preise in Angeboten und Kundenaufträgen sind Bruttopreise je Basiseinheit. Ohne Angabe gilt der aktuelle Verkaufspreis (Markt, sonst zentral); Netto und MwSt werden je Steuersatz aus der Bruttosumme gerechnet. | Abweichender Preis und Rabatt je Position möglich, Unterschreitung des Regalpreises wird angezeigt. Eine Freigabe für Rabatte ist noch nicht vorgesehen. |
 | A26 | Angebote gelten ohne Angabe 14 Tage. Ein abgelaufenes Angebot kann trotzdem angenommen werden; der Beleg weist dann darauf hin, die Preise zu prüfen. | Gültigkeit je Angebot änderbar. |
 | A27 | Reservierungen aus Kundenaufträgen laufen nicht ab. Sie werden nur über den Auftrag ausgegeben oder aufgelöst (Öffnen zur Bearbeitung, Storno). | Eine Frist mit Erinnerung für nicht abgeholte Ware kann später ergänzt werden. |
-| A28 | Bis zur Entscheidung E1 bucht die Ausgabe an den Kunden den Verkauf im Bestand; bezahlt wird an der Kasse. | Die spätere Kassenanbindung darf diese Ware nicht ein zweites Mal abbuchen, sondern muss sich auf den Auftrag beziehen. |
+| A28 | Die Ausgabe an den Kunden bucht den Verkauf im Bestand; an der Kasse wird der Auftrag nur bezahlt (über die Auftragsnummer, je Steuersatz, ohne Bestandsbuchung). | Umgesetzt mit der Kasse (E1). Nach Storno einer Vorkasse zahlt die Kasse den nicht ausgegebenen Teil zurück. |
 | A29 | Fehlware wird beim Vorzugslieferanten als eigene Bestellung mit Kundenbezug bestellt. Sie zählt nicht als Zulauf für den Bestellvorschlag; die gelieferte Menge wird beim Wareneingang für den Auftrag reserviert. | Wird der Auftrag storniert, bleibt die Bestellung bestehen (Hinweis an Einkauf). |
 | A30 | Kunden werden nur mit Angaben gespeichert, die für Angebot, Auftrag und Abholung oder Lieferung nötig sind, und nie gelöscht, sondern deaktiviert. | Löschung bzw. Anonymisierung nach Aufbewahrungsfrist ist Teil von E10. |
-| A31 | Die Sortimentsanalyse bewertet den Absatz aus dem Bestandsbuch mit dem heute gültigen Verkaufspreis brutto (zentrale Preisliste), ohne Preis mit dem Einstandspreis. | Echte Kassenumsätze und Deckungsbeiträge folgen mit der Kassenanbindung (E1). |
+| A31 | Die Sortimentsanalyse bewertet den Absatz aus dem Bestandsbuch mit dem heute gültigen Verkaufspreis brutto (zentrale Preisliste), ohne Preis mit dem Einstandspreis. | Kassenverkäufe stehen als Verkaufsbuchungen im Bestandsbuch und zählen damit schon mit; Deckungsbeiträge aus Kassenumsätzen folgen. |
 | A32 | ABC-Grenzen 80 % / 95 % des kumulierten Umsatzes, XYZ-Grenzen Variationskoeffizient 0,5 / 1,0 über zwölf Perioden zu 30 Tagen; unter drei Perioden Historie bleibt XYZ offen. | Unter *Assortment Management → Vorgaben* änderbar, protokolliert. |
 | A33 | Langsamdreher: Bestand vorhanden und seit 90 Tagen kein Verkauf. Die Klassen werden nur auf Knopfdruck in den Artikelstamm übernommen, nie automatisch. | Frist änderbar; Übernahmen stehen im unveränderlichen Protokoll und in der Artikelhistorie. |
-| A34 | Kundenretouren werden je Zustand eingebucht: einwandfrei frei verfügbar, zu prüfen gesperrt, beschädigt als beschädigter Bestand. Die Erstattung steht nur auf dem Beleg und wird an der Kasse ausgezahlt. | Kassenanbindung (E1) entscheidet, ob die Erstattung künftig aus MÜLLER ONE gebucht wird. |
+| A34 | Kundenretouren werden je Zustand eingebucht: einwandfrei frei verfügbar, zu prüfen gesperrt, beschädigt als beschädigter Bestand. Die Erstattung steht nur auf dem Beleg und wird an der Kasse ausgezahlt. | Umgesetzt (E1): Die Kasse erstattet über die Retourennummer genau einmal, ohne erneute Bestandsbuchung. |
 | A35 | Mit Auftragsbezug kann höchstens die ausgegebene Menge zurückgenommen werden, Erstattung zum Auftragspreis nach Rabatt; ohne Bezug zum heutigen Regalpreis. Retouren ohne Kassenbon sind erlaubt. | Ob Retouren ohne Bon nur gegen Gutschein angenommen werden, entscheidet die Marktleitung (Hausregel). |
 | A36 | Lieferantenretouren buchen den Bestand beim Versand aus, nicht erst bei der Gutschrift; Gutschriftswert ist der Netto-EK aus der Bestellung bzw. vom Lieferanten. | Gutschriften ohne Rechnungsprüfung; Abgleich mit der Buchhaltung folgt mit DATEV (Phase 6). |
 | A37 | Gebuchte Kunden- und versendete Lieferantenretouren werden nicht storniert. Korrekturen laufen über Gegenbelege (Lieferantenretoure, Abschrift, Wareneingang). Ein Wareneingang mit Rücksendungen ist nicht mehr stornierbar. | Hält Bestandsbuch und Belege widerspruchsfrei. |
 | A38 | Facing-Bewertung aus dem Absatz der letzten 90 Tage im Markt: unter 3 Tagen Reichweite zu wenige, über 60 Tagen (bei mehr als einem Facing) zu viele Facings; der Vorschlag zielt auf 7 Tage. | Werte sind feste Vorgaben im Code; eine Pflege in der Oberfläche folgt bei Bedarf. |
 | A39 | Lage und Maße der Regale werden in cm als Zahlen gepflegt (Draufsicht, Drehung 0° oder 90°). Überschneidungen und Lage außerhalb der Grundfläche werden angezeigt, aber nicht verhindert. | Ein grafischer Editor folgt nur, wenn die Märkte ihn brauchen. |
+| A41 | Bis die Cloud-TSE eingerichtet ist, signiert eine TSE-Simulation. Solche Bons sind deutlich als Trainingsbeleg markiert und im Laden nicht gültig. | Echtbetrieb erst mit `TSE_PROVIDER=fiskaly` und Meldung der Kassen über ELSTER. |
+| A42 | Fällt die TSE aus, wird weiter kassiert; der Bon vermerkt den Ausfall, Z-Bon und Schicht zeigen die Zahl der Bons ohne Signatur. | Längere Ausfälle müssen dokumentiert und gemeldet werden (organisatorisch). |
+| A43 | Kartenzahlung wird an der Kasse nur bestätigt; ein Kartenterminal (ZVT/OPI) ist noch nicht angebunden. Gemischte Zahlung (bar + Karte) ist über die API möglich, in der Oberfläche eine Zahlart je Bon. | Terminalanbindung folgt mit dem Integration Hub. |
+| A44 | Verkauft wird aus dem Standardlagerplatz des Artikels im Markt, sonst aus dem Lagerplatz der Kasse; negativer Bestand folgt der Bestandsregel (A16). Gesperrte und nicht freigegebene Artikel und Artikel ohne Preis werden an der Kasse abgewiesen. | Ein abgeschlossener Bon wird nie storniert; Rückgaben laufen über die Kundenretoure. |
 | A40 | Ein Artikel kann auf mehreren Regalen stehen; sein Absatz wird für Umsatz je Regalmeter und Reichweite nach Facings aufgeteilt. Die Breite je Facing wird an der Platzierung erfasst, weil der Artikelstamm keine Maße führt. | Mit Artikelmaßen im Stamm (Phase 6) entfällt die Doppelpflege. |
-| A15 | Bis zur Entscheidung E1 werden Preisänderungen für die Kasse nur als CSV-Datei (Test-Adapter) bereitgestellt. | Jede Änderung wird genau einmal exportiert; eine echte Kassenanbindung fehlt. |
+| A15 | Die eigene Kasse (E1) liest Preise direkt aus der Preisliste des Marktes. Der CSV-Test-Adapter bleibt nur für Fremdsysteme bestehen. | Jede Änderung wird genau einmal exportiert. |
+
+## Getroffene Entscheidungen
+
+| Nr. | Entscheidung | Datum | Umsetzung |
+| --- | --- | --- | --- |
+| E1 | Eigene Kasse in MÜLLER ONE mit zertifizierter Cloud-TSE (vorgesehen fiskaly SIGN DE) statt Anbindung eines fremden Kassensystems. | 11.12.2026 | [20-kasse.md](20-kasse.md); bis zur Einrichtung der TSE läuft eine Simulation (A41) |
 
 ## Offene fachliche Entscheidungen
 
 | Nr. | Frage | Benötigt bis | Ansprechpartner |
 | --- | --- | --- | --- |
-| E1 | Welches Kassensystem (inkl. TSE) wird angebunden, und welche Schnittstelle bietet es (Artikel-, Preis-, Bonexport)? | Phase 2 (Preise) | Geschäftsführung / Kassenanbieter |
 | E2 | Welche Hagebau-/Verbandssysteme liefern Stammdaten (DATANORM, BMEcat, PRICAT) und in welcher Version? | Phase 6 | Einkauf / Verband |
 | E3 | Führendes System je Datenbereich im Parallelbetrieb (Artikel, Preise, Bestände). | vor Phase 7 | Geschäftsführung |
 | E4 | Nummernkreis für neue Artikelnummern (manuell, je Warengruppe, fortlaufend)? | Phase 1 (Ende) | Stammdatenpflege |

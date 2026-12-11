@@ -87,7 +87,7 @@ describe("REST-API mit Authentifizierung und Berechtigungen", () => {
   it("liefert eine gültige OpenAPI-Beschreibung", async () => {
     const doc = await openapiRoute().json();
     expect(doc.openapi).toBe("3.1.0");
-    expect(Object.keys(doc.paths)).toEqual(expect.arrayContaining(["/api/v1/products", "/api/v1/products/{id}", "/api/v1/imports/{id}/commit"]));
+    expect(Object.keys(doc.paths)).toEqual(expect.arrayContaining(["/api/v1/products", "/api/v1/products/{id}", "/api/v1/imports/{id}/commit", "/api/v1/pos/receipts/{id}/complete"]));
     expect(doc.components.schemas.ProductInput.properties.articleNumber).toBeDefined();
   });
 });

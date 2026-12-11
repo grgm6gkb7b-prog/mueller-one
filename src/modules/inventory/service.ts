@@ -80,6 +80,7 @@ export async function reversePosting(ctx: InventoryContext, postingId: string, i
       CustomerOrder: "wird im Kundenauftrag korrigiert",
       CustomerReturn: "aus einer Kundenretoure. Ware, die nicht wieder verkauft wird, über eine Lieferantenretoure oder Abschrift ausbuchen",
       SupplierReturn: "aus einer versendeten Lieferantenretoure. Zurückkommende Ware bitte als Wareneingang erfassen",
+      PosReceipt: "aus einem Kassenbon. Zurückgebrachte Ware bitte als Kundenretoure erfassen",
     };
     const text = where[posting.sourceType] ?? "wird über die Reservierung korrigiert";
     throw new ConflictError(text.startsWith("aus ") ? `Diese Buchung stammt ${text}.` : `Diese Buchung stammt aus einem Beleg und ${text}.`, { reason: "DOCUMENT_POSTING" });

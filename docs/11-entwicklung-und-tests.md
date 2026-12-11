@@ -53,9 +53,22 @@ Dienste: `db` (PostgreSQL), `migrate` (einmalig `prisma migrate deploy`), `app` 
 ## Teststrategie
 
 - **Unit-Tests** (`src/**/*.test.ts`): GTIN-Prüfziffern, Validierungsschemas, Qualitätsbewertung, Rechte-Matrix, Importzuordnung und -parser, Änderungsdiff.
-- **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes; ab Phase 2 zusätzlich Kalkulation, zeitgesteuerte Preise mit fester Uhr, Vier-Augen-Prinzip (auch per Datenbank-Constraint), idempotente Kassenübergabe, Druckaufträge und Etiketten-PDF; ab Phase 5 Kundenaufträge mit Reservierung, gleichzeitiger Bestätigung knapper Ware, Ausgabe und Fehlware über den Wareneingang, Sortimentsanalyse, Kunden- und Lieferantenretouren sowie Flächenmanagement.
+- **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes; ab Phase 2 zusätzlich Kalkulation, zeitgesteuerte Preise mit fester Uhr, Vier-Augen-Prinzip (auch per Datenbank-Constraint), idempotente Kassenübergabe, Druckaufträge und Etiketten-PDF; ab Phase 5 Kundenaufträge mit Reservierung, gleichzeitiger Bestätigung knapper Ware, Ausgabe und Fehlware über den Wareneingang, Sortimentsanalyse, Kunden- und Lieferantenretouren, Flächenmanagement sowie die Kasse (Bons, Zahlungen, TSE-Simulation und -Ausfall, Auftragszahlung, Retourenerstattung, Tagesabschluss).
 - **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, Kundenauftrag mit Reservierung und Ausgabe, Retouren, Marktplan und Regalplanung, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute).
 - Die Test-Setups brechen ab, wenn der Datenbankname nicht „test“ enthält, damit keine Entwicklungsdaten gelöscht werden.
+
+## Tatsächliche Ergebnisse Phase 5, Kasse (Stand 11.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESLint | ohne Befund |
+| TypeScript | ohne Fehler |
+| `next build` | erfolgreich |
+| Unit- und Integrationstests | 272 bestanden in 31 Dateien (PostgreSQL 16), neu: Bonbeträge und Steuer je Satz, Zahlungsprüfung mit Rückgeld und Auszahlung, offener Auftragsbetrag inkl. Rückzahlung nach Storno, DSFinV-K-Prozessdaten, QR-Code, X-/Z-Bon-Summen, fiskaly-Adapter gegen nachgebildete API; Kassen und Schichten, Scannen per Barcode und Artikelnummer, Barzahlung mit Rückgeld und Verkaufsbuchung, idempotenter Abschluss, Unveränderlichkeit per Trigger, Abbruch mit TSE-Signatur, TSE-Ausfall beim Start und beim Abschluss, Auftragszahlung ohne Bestandsbuchung, doppelte Zahlung an zwei Kassen, einmalige Retourenerstattung (auch per Index), Einlage/Entnahme, Tagesabschluss mit Differenz, Rechte |
+| E2E (Playwright, Chromium, inkl. axe) | 33 bestanden (Desktop und Tablet), neu: Kasse öffnen, scannen, bar mit Rückgeld bezahlen, Bonjournal, Tagesabschluss; Lager ohne Kassenzugriff |
+| Migrationen | `prisma migrate deploy` auf leerer Testdatenbank erfolgreich, Demodaten mit Kasse K1 |
+
+**Nicht geprüft:** fiskaly-Adapter gegen die echte Sandbox (kein Zugang), Druck auf einem echten Bondrucker.
 
 ## Tatsächliche Ergebnisse Phase 5, Flächenmanagement (Stand 11.12.2026)
 

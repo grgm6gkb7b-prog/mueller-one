@@ -75,6 +75,9 @@ model Organization {
 
   customers      Customer[]
   customerOrders CustomerOrder[]
+  cashRegisters  CashRegister[]
+  cashShifts     CashShift[]
+  posReceipts    PosReceipt[]
 
   @@map("organizations")
 }
@@ -101,6 +104,7 @@ model Store {
   priceLists      PriceList[]
   customerOrders  CustomerOrder[]
   customerReturns CustomerReturn[]
+  cashRegisters   CashRegister[]
 
   @@unique([organizationId, code])
   @@map("stores")
@@ -147,6 +151,7 @@ model WarehouseLocation {
   purchaseOrders      PurchaseOrder[]
   customerReturnItems CustomerReturnItem[]
   supplierReturnItems SupplierReturnItem[]
+  cashRegisters       CashRegister[]
 
   @@unique([warehouseId, code])
   @@map("warehouse_locations")
@@ -453,6 +458,7 @@ model Product {
   spacePlacements     SpacePlacement[]
   customerReturnItems CustomerReturnItem[]
   supplierReturnItems SupplierReturnItem[]
+  posReceiptLines     PosReceiptLine[]
 
   @@unique([organizationId, articleNumber])
   @@index([organizationId, status])
@@ -1669,6 +1675,7 @@ model Customer {
   organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   orders       CustomerOrder[]
   returns      CustomerReturn[]
+  posReceipts  PosReceipt[]
 
   @@unique([organizationId, customerNumber])
   @@index([organizationId, name])
@@ -1728,13 +1735,14 @@ model CustomerOrder {
   /// Grund für Storno bzw. Abschluss mit Restmenge
   closeReason       String?             @map("close_reason")
 
-  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  customer       Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  store          Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
-  items          CustomerOrderItem[]
-  reservations   StockReservation[]
-  purchaseOrders PurchaseOrder[]
-  returns        CustomerReturn[]
+  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customer        Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  store           Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  items           CustomerOrderItem[]
+  reservations    StockReservation[]
+  purchaseOrders  PurchaseOrder[]
+  returns         CustomerReturn[]
+  posReceiptLines PosReceiptLine[]
 
   @@unique([organizationId, number])
   @@index([organizationId, status, createdAt])
@@ -1916,6 +1924,7 @@ model CustomerReturnItem {
   product           Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
   customerOrderItem CustomerOrderItem? @relation(fields: [customerOrderItemId], references: [id], onDelete: Restrict)
   location          WarehouseLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  posReceiptLines   PosReceiptLine[]
 
   @@unique([returnId, lineNo])
   @@index([customerOrderItemId])
@@ -2068,4 +2077,197 @@ model SpacePlacement {
   @@unique([fixtureId, shelfNo, productId])
   @@index([productId])
   @@map("space_placements")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Kasse (Point of Sale) mit TSE – Phase 5, Entscheidung E1 (eigene Kasse mit Cloud-TSE)
+// ─────────────────────────────────────────────────────────────
+
+enum CashShiftStatus {
+  OPEN // Kasse geöffnet (Schicht läuft)
+  CLOSED // Tagesabschluss (Z-Bon) erstellt
+}
+
+enum PosReceiptKind {
+  SALE // Verkauf, Bezahlung von Kundenaufträgen, Erstattung von Retouren
+  CASH_IN // Einlage (z. B. Wechselgeld nachgelegt)
+  CASH_OUT // Entnahme (z. B. Bankeinzahlung)
+}
+
+enum PosReceiptStatus {
+  OPEN // in Erfassung
+  COMPLETED // bezahlt und abgeschlossen
+  VOIDED // abgebrochen (bleibt mit Nummer und TSE-Signatur erhalten)
+}
+
+enum PosLineKind {
+  PRODUCT // Artikel aus dem Regal (bucht beim Abschluss den Bestand aus)
+  ORDER_PAYMENT // Bezahlung eines Kundenauftrags je Steuersatz (keine Bestandsbuchung, siehe A28)
+  RETURN_REFUND // Erstattung einer gebuchten Kundenretoure (keine Bestandsbuchung)
+}
+
+enum PosPaymentMethod {
+  CASH // bar
+  CARD // Karte (EC/Kredit, unbar)
+}
+
+enum TseStatus {
+  STARTED // Transaktion in der TSE gestartet
+  PENDING // Beleg abgeschlossen, Signatur wird abgeholt
+  SIGNED // signiert
+  FAILED // TSE nicht erreichbar: Ausfall wird auf dem Bon vermerkt
+}
+
+/// Kasse eines Marktes. Jede Kasse ist ein eigener TSE-Client.
+model CashRegister {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  storeId        String   @map("store_id") @db.Uuid
+  /// Kassennummer, z. B. "K1"
+  code           String
+  name           String
+  /// Lagerplatz, aus dem verkauft wird, wenn der Artikel keinen Standardlagerplatz im Markt hat
+  locationId     String?  @map("location_id") @db.Uuid
+  /// Client-ID der Kasse in der TSE (UUID, bei fiskaly der Client)
+  tseClientId    String   @map("tse_client_id") @db.Uuid
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  store        Store              @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  location     WarehouseLocation? @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  shifts       CashShift[]
+  receipts     PosReceipt[]
+
+  @@unique([organizationId, code])
+  @@map("cash_registers")
+}
+
+/// Kassenschicht vom Öffnen (Wechselgeld) bis zum Tagesabschluss (Z-Bon). Je Kasse höchstens eine offene Schicht.
+model CashShift {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  registerId     String          @map("register_id") @db.Uuid
+  /// Fortlaufende Z-Nummer je Kasse
+  number         Int
+  status         CashShiftStatus @default(OPEN)
+  openingFloat   Decimal         @map("opening_float") @db.Decimal(14, 2)
+  openedAt       DateTime        @default(now()) @map("opened_at") @db.Timestamptz(3)
+  openedById     String          @map("opened_by_id")
+  openedByName   String          @map("opened_by_name")
+  closedAt       DateTime?       @map("closed_at") @db.Timestamptz(3)
+  closedByName   String?         @map("closed_by_name")
+  expectedCash   Decimal?        @map("expected_cash") @db.Decimal(14, 2)
+  countedCash    Decimal?        @map("counted_cash") @db.Decimal(14, 2)
+  difference     Decimal?        @db.Decimal(14, 2)
+  closeNote      String?         @map("close_note")
+  /// Unveränderliche Kopie des Z-Bons zum Abschlusszeitpunkt
+  report         Json?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  register     CashRegister @relation(fields: [registerId], references: [id], onDelete: Restrict)
+  receipts     PosReceipt[]
+
+  @@unique([registerId, number])
+  @@index([organizationId, openedAt])
+  @@map("cash_shifts")
+}
+
+/// Kassenbeleg (Bon). Unveränderlich nach Abschluss oder Abbruch (Trigger); nur die TSE-Daten werden nachgetragen.
+model PosReceipt {
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  organizationId      String           @map("organization_id") @db.Uuid
+  registerId          String           @map("register_id") @db.Uuid
+  shiftId             String           @map("shift_id") @db.Uuid
+  /// Fortlaufende Bonnummer je Kasse, z. B. "K1-000123"
+  number              String
+  kind                PosReceiptKind   @default(SALE)
+  status              PosReceiptStatus @default(OPEN)
+  customerId          String?          @map("customer_id") @db.Uuid
+  totalGross          Decimal          @default(0) @map("total_gross") @db.Decimal(14, 2)
+  changeGiven         Decimal?         @map("change_given") @db.Decimal(14, 2)
+  note                String?
+  postingId           String?          @map("posting_id") @db.Uuid
+  createdById         String           @map("created_by_id")
+  createdByName       String           @map("created_by_name")
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  completedAt         DateTime?        @map("completed_at") @db.Timestamptz(3)
+  voidedAt            DateTime?        @map("voided_at") @db.Timestamptz(3)
+  voidReason          String?          @map("void_reason")
+  /// SIMULATION (Test/Training, kein gültiger Beleg) oder FISKALY (Cloud-TSE)
+  tseMode             String           @map("tse_mode")
+  tseStatus           TseStatus        @map("tse_status")
+  tseTxId             String           @map("tse_tx_id") @db.Uuid
+  tseTxNumber         Int?             @map("tse_tx_number")
+  tseSignatureCounter Int?             @map("tse_signature_counter")
+  tseSignature        String?          @map("tse_signature")
+  tseAlgorithm        String?          @map("tse_algorithm")
+  tsePublicKey        String?          @map("tse_public_key")
+  tseSerial           String?          @map("tse_serial")
+  tseClientSerial     String?          @map("tse_client_serial")
+  tseStartAt          DateTime?        @map("tse_start_at") @db.Timestamptz(3)
+  tseEndAt            DateTime?        @map("tse_end_at") @db.Timestamptz(3)
+  tseProcessType      String?          @map("tse_process_type")
+  tseProcessData      String?          @map("tse_process_data")
+  tseError            String?          @map("tse_error")
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  register     CashRegister     @relation(fields: [registerId], references: [id], onDelete: Restrict)
+  shift        CashShift        @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+  customer     Customer?        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  lines        PosReceiptLine[]
+  payments     PosPayment[]
+
+  @@unique([organizationId, number])
+  @@index([shiftId])
+  @@index([organizationId, status, createdAt])
+  @@map("pos_receipts")
+}
+
+/// Bonposition. Beträge brutto; Erstattungen negativ.
+model PosReceiptLine {
+  id                   String      @id @default(uuid(7)) @db.Uuid
+  receiptId            String      @map("receipt_id") @db.Uuid
+  lineNo               Int         @map("line_no")
+  kind                 PosLineKind
+  productId            String?     @map("product_id") @db.Uuid
+  customerOrderId      String?     @map("customer_order_id") @db.Uuid
+  customerReturnItemId String?     @map("customer_return_item_id") @db.Uuid
+  text                 String
+  quantity             Decimal     @db.Decimal(14, 3)
+  unitPrice            Decimal     @map("unit_price") @db.Decimal(14, 4)
+  discountPercent      Decimal     @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  taxRatePercent       Decimal     @map("tax_rate_percent") @db.Decimal(5, 2)
+  gross                Decimal     @db.Decimal(14, 2)
+  /// Erstattungsanspruch belegt (false nach Abbruch des Bons): je Retourenposition höchstens ein aktiver Anspruch
+  claimActive          Boolean     @default(true) @map("claim_active")
+  createdAt            DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  receipt            PosReceipt          @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  product            Product?            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  customerOrder      CustomerOrder?      @relation(fields: [customerOrderId], references: [id], onDelete: Restrict)
+  customerReturnItem CustomerReturnItem? @relation(fields: [customerReturnItemId], references: [id], onDelete: Restrict)
+
+  @@unique([receiptId, lineNo])
+  @@index([customerOrderId])
+  @@index([productId])
+  @@map("pos_receipt_lines")
+}
+
+/// Zahlung zu einem Bon. Negative Beträge sind Auszahlungen (Erstattung, Entnahme).
+model PosPayment {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  receiptId String           @map("receipt_id") @db.Uuid
+  method    PosPaymentMethod
+  amount    Decimal          @db.Decimal(14, 2)
+  /// Gegebener Betrag bei Barzahlung (Rückgeld = gegeben − Betrag)
+  tendered  Decimal?         @db.Decimal(14, 2)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  receipt PosReceipt @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+
+  @@index([receiptId])
+  @@map("pos_payments")
 }

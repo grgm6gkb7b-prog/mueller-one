@@ -55,6 +55,9 @@
 | `return.supplier` | Lieferantenretouren erfassen, versenden, Gutschrift erfassen, verwerfen |
 | `space.read` | Marktplan, Regale, Platzierungen und Facing-Hinweise einsehen |
 | `space.manage` | Regale anlegen, ändern, löschen, Artikel platzieren, Grundfläche pflegen |
+| `pos.read` | Kassenbelege, Schichten und Tagesabschlüsse einsehen |
+| `pos.sell` | Kasse öffnen, kassieren, Aufträge und Retouren abrechnen, Einlage/Entnahme, Tagesabschluss |
+| `pos.manage` | Kassen anlegen und verwalten |
 
 ## Rollenmatrix
 
@@ -100,6 +103,9 @@
 | return.supplier | ✓ | ✓ | – | ✓ | ✓ | – |
 | space.read | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | space.manage | ✓ | ✓ | – | ✓ | – | – |
+| pos.read | ✓ | ✓ | – | – | – | ✓ |
+| pos.sell | ✓ | ✓ | – | – | – | ✓ |
+| pos.manage | ✓ | ✓ | – | – | – | – |
 
 Vier-Augen-Prinzip für Preise: Antragsteller ≠ Freigebender wird im Dienst und per CHECK-Constraint in der Datenbank erzwungen (siehe [13-preismanagement.md](13-preismanagement.md)). Für Bestellungen gilt dasselbe ab der Freigabeschwelle (`purchase_orders_four_eyes`, siehe [15-einkauf-bestellwesen.md](15-einkauf-bestellwesen.md)); die Rolle Einkauf kann bestellen, aber nicht freigeben. Fehlware aus Kundenaufträgen beim Lieferanten zu bestellen braucht zusätzlich `purchase.order` (siehe [16-kundenauftraege.md](16-kundenauftraege.md)).
 

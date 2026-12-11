@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addToReceiptSchema, cashMovementSchema, completeSchema, lineUpdateSchema, receiptListQuerySchema, registerCreateSchema, registerUpdateSchema, shiftCloseSchema, shiftOpenSchema, voidSchema } from "@/modules/pos/schema";
 import { customerReturnCreateSchema, customerReturnItemCreateSchema, customerReturnItemUpdateSchema, customerReturnUpdateSchema, returnCancelSchema, returnListQuerySchema, supplierCreditSchema, supplierReturnCreateSchema, supplierReturnItemCreateSchema, supplierReturnItemUpdateSchema, supplierReturnUpdateSchema } from "@/modules/returns/schema";
 import { fixtureCreateSchema, fixtureUpdateSchema, floorSchema, placementCreateSchema, placementUpdateSchema, spaceQuerySchema } from "@/modules/space/schema";
 import { assortmentApplySchema, assortmentQuerySchema, assortmentSettingsSchema } from "@/modules/assortment/schema";
@@ -82,7 +83,7 @@ export function buildOpenApiDocument() {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.8.0",
+      version: "0.9.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -156,6 +157,15 @@ export function buildOpenApiDocument() {
         SpacePlacementInput: schema(placementCreateSchema),
         SpacePlacementUpdate: schema(placementUpdateSchema),
         SpaceFloor: schema(floorSchema),
+        PosRegisterInput: schema(registerCreateSchema),
+        PosRegisterUpdate: schema(registerUpdateSchema),
+        PosShiftOpen: schema(shiftOpenSchema),
+        PosShiftClose: schema(shiftCloseSchema),
+        PosCashMovement: schema(cashMovementSchema),
+        PosAddToReceipt: schema(addToReceiptSchema),
+        PosLineUpdate: schema(lineUpdateSchema),
+        PosComplete: schema(completeSchema),
+        PosVoid: schema(voidSchema),
       },
     },
     security: [{ session: [] }],
@@ -505,6 +515,29 @@ export function buildOpenApiDocument() {
         get: { summary: "Vorgaben der Sortimentsanalyse", responses: ok("Vorgaben") },
         put: { summary: "Vorgaben ändern", description: "Benötigt assortment.manage.", requestBody: body("AssortmentSettings"), responses: ok("Gespeichert") },
       },
+      "/api/v1/pos/registers": {
+        get: { summary: "Kassen mit offener Schicht", description: "Benötigt pos.read.", responses: ok("Liste") },
+        post: { summary: "Kasse anlegen", description: "Benötigt pos.manage. Kassennummer je Organisation eindeutig; jede Kasse erhält eine eigene TSE-Client-ID.", requestBody: body("PosRegisterInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },
+      },
+      "/api/v1/pos/registers/{id}": {
+        get: { summary: "Kassenansicht: Kasse, offene Schicht mit X-Bon-Summen, Bon in Erfassung", description: "Benötigt pos.read.", parameters: [idParam], responses: ok("Kasse") },
+        patch: { summary: "Kasse ändern (Name, Lagerplatz, aktiv)", description: "Benötigt pos.manage. Eine geöffnete Kasse kann nicht deaktiviert werden.", parameters: [idParam], requestBody: body("PosRegisterUpdate"), responses: ok("Gespeichert") },
+      },
+      "/api/v1/pos/registers/{id}/shifts": { post: { summary: "Kasse öffnen (Schicht mit Wechselgeld)", description: "Benötigt pos.sell. Je Kasse höchstens eine offene Schicht (409).", parameters: [idParam], requestBody: body("PosShiftOpen"), responses: { "201": { description: "Geöffnet" }, ...errResponses } } },
+      "/api/v1/pos/registers/{id}/lines": { post: { summary: "Artikel, Kundenauftrag oder Kundenretoure auf den offenen Bon legen", description: "Benötigt pos.sell. Genau eines von code (Barcode/Artikelnummer, mit quantity), orderNumber (offener Betrag je Steuersatz, keine Bestandsbuchung) oder returnNumber (Erstattung einer gebuchten Retoure, einmalig). Legt bei Bedarf einen neuen Bon an und startet den TSE-Vorgang.", parameters: [idParam], requestBody: body("PosAddToReceipt"), responses: ok("Bon") } },
+      "/api/v1/pos/registers/{id}/cash-movements": { post: { summary: "Einlage oder Entnahme", description: "Benötigt pos.sell. Eigener, sofort abgeschlossener und signierter Beleg. Entnahme höchstens bis zum Soll-Bestand.", parameters: [idParam], requestBody: body("PosCashMovement"), responses: { "201": { description: "Gebucht" }, ...errResponses } } },
+      "/api/v1/pos/shifts/{id}": { get: { summary: "Schicht mit Summen (X-Bon bzw. Z-Bon) und Belegen", parameters: [idParam], responses: ok("Schicht") } },
+      "/api/v1/pos/shifts/{id}/close": { post: { summary: "Tagesabschluss (Z-Bon)", description: "Benötigt pos.sell. Kein Bon darf in Erfassung sein. Soll aus allen Barzahlungen, Ist gezählt, Differenz wird festgehalten; danach unveränderlich.", parameters: [idParam], requestBody: body("PosShiftClose"), responses: ok("Abgeschlossen") } },
+      "/api/v1/pos/shifts/{id}/pdf": { get: { summary: "X-Bon bzw. Z-Bon als PDF (80 mm)", parameters: [idParam], responses: { "200": { description: "PDF" }, ...errResponses } } },
+      "/api/v1/pos/receipts": { get: { summary: "Bonjournal", description: "Benötigt pos.read.", parameters: queryParams(receiptListQuerySchema), responses: ok("Liste") } },
+      "/api/v1/pos/receipts/{id}": { get: { summary: "Kassenbon mit Positionen, Zahlungen und TSE-Daten (inkl. QR-Code-Inhalt)", parameters: [idParam], responses: ok("Bon") } },
+      "/api/v1/pos/receipts/{id}/lines/{lineId}": {
+        patch: { summary: "Menge und Rabatt einer Artikelposition ändern (nur offener Bon)", parameters: [idParam, { name: "lineId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], requestBody: body("PosLineUpdate"), responses: ok("Bon") },
+        delete: { summary: "Position entfernen (nur offener Bon)", parameters: [idParam, { name: "lineId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: ok("Bon") },
+      },
+      "/api/v1/pos/receipts/{id}/complete": { post: { summary: "Bezahlen und abschließen", description: "Benötigt pos.sell. Zahlungen müssen den Bonbetrag genau decken (Rückgeld aus tendered bei Barzahlung, Auszahlungen negativ). Bucht verkaufte Artikel aus (SALE, Quelle PosReceipt) und holt die TSE-Signatur. Idempotent (201 bzw. 200 bei Wiederholung). 409, wenn sich der offene Betrag eines Auftrags geändert hat.", parameters: [idParam], requestBody: body("PosComplete"), responses: { "201": { description: "Abgeschlossen" }, "200": { description: "Bereits abgeschlossen" }, ...errResponses } } },
+      "/api/v1/pos/receipts/{id}/void": { post: { summary: "Offenen Bon abbrechen", description: "Benötigt pos.sell. Der Bon bleibt mit Nummer erhalten und wird in der TSE als Abbruch signiert; Erstattungsansprüche werden frei.", parameters: [idParam], requestBody: body("PosVoid"), responses: ok("Bon") } },
+      "/api/v1/pos/receipts/{id}/pdf": { get: { summary: "Kassenbon als PDF (80 mm) mit TSE-Daten und QR-Code", parameters: [idParam], responses: { "200": { description: "PDF" }, ...errResponses } } },
       "/api/health": { get: { summary: "Health-Check", security: [], responses: { "200": { description: "OK" }, "503": { description: "Datenbank nicht erreichbar" } } } },
     },
   };

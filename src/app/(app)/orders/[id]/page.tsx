@@ -16,6 +16,7 @@ import type { PurchaseOrderStatus } from "@/modules/purchasing/schema";
 import { CUSTOMER_TYPE_LABELS, FULFILLMENT_LABELS, SALES_ACTION_LABELS, SALES_STATUS_LABELS, SALES_STATUS_VARIANT } from "@/modules/sales/labels";
 import { getSalesOrder } from "@/modules/sales/orders";
 import { CustomerReturnFromOrderButton } from "@/components/returns/forms";
+import { orderPaymentStatus } from "@/modules/pos/service";
 import { customerReturnsForOrder } from "@/modules/returns/customer";
 import { CUSTOMER_RETURN_STATUS_LABELS, RETURN_STATUS_VARIANT } from "@/modules/returns/labels";
 import { hasPermission } from "@/server/authz/guard";
@@ -56,6 +57,7 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
   const delivered = o.handovers.length > 0;
   const openPos = o.purchaseOrders.filter((p) => p.open);
   const returns = await customerReturnsForOrder(ctx, o.id);
+  const payment = await orderPaymentStatus(ctx, o.id);
   const canReturn = hasPermission(ctx, "return.customer") && ["PARTIALLY_DELIVERED", "COMPLETED", "CLOSED"].includes(o.status) && delivered;
 
   return (
@@ -212,6 +214,24 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
           )}
         </Card>
       </div>
+
+      {payment && (
+        <Card>
+          <CardHeader><CardTitle>Bezahlung an der Kasse</CardTitle></CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <p>
+              Auftragswert {fmtEuro(payment.due)} · bezahlt {fmtEuro(payment.paid)} ·{" "}
+              {Number(payment.open) === 0 ? <Badge variant="success">vollständig bezahlt</Badge> : Number(payment.open) > 0 ? <span className="font-medium">offen {fmtEuro(payment.open)}</span> : <span className="font-medium text-danger">Rückzahlung {fmtEuro(-Number(payment.open))}</span>}
+            </p>
+            {Number(payment.open) !== 0 && <p className="text-muted-foreground">An der Kasse unter „Kundenauftrag“ die Nummer {o.number} eingeben. Die Ware wird nur bei der Ausgabe gebucht, nicht an der Kasse.</p>}
+            {payment.receipts.length > 0 && (
+              <ul className="text-xs">
+                {payment.receipts.map((r) => <li key={r.id}><Link className="font-mono hover:underline" href={`/pos/receipts/${r.id}`}>{r.number}</Link> · {formatDateTime(r.completedAt)} · {fmtEuro(r.amount)}</li>)}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {o.handovers.length > 0 && (
         <Card>

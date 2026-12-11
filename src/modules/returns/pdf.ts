@@ -10,7 +10,7 @@ import { getSupplierReturn, type SupplierReturnView } from "./supplier";
 /**
  * Belege zu Retouren als PDF (A4, Helvetica):
  * - Retourenbeleg (Kundenretoure): zurückgenommene Ware mit Grund, Zustand und Erstattungsbetrag
- *   (brutto), Unterschriftsfelder. Ausgezahlt bzw. gutgeschrieben wird an der Kasse (E1).
+ *   (brutto), Unterschriftsfelder. Ausgezahlt bzw. gutgeschrieben wird an der Kasse über die Retourennummer.
  * - Rücksendeschein (Lieferantenretoure): Ware mit Lieferanten-Artikelnummer, Grund, Menge und
  *   erwarteter Gutschrift (netto) als Begleitpapier für die Sendung.
  */

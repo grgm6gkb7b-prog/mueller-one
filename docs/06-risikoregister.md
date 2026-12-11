@@ -5,7 +5,7 @@ Bewertung: Eintrittswahrscheinlichkeit (W) und Auswirkung (A) jeweils 1 (gering)
 | ID | Risiko | W | A | R | Gegenmaßnahme | Status |
 | --- | --- | :-: | :-: | :-: | --- | --- |
 | R01 | Doppelte oder verlorene Bestandsbuchungen bei gleichzeitigen Vorgängen | 3 | 3 | 9 | Ledger mit Idempotenzschlüssel und Unique-Constraint, Transaktionen mit Zeilensperren, Nebenläufigkeitstests | geplant (Phase 3); Muster bereits beim Import umgesetzt und getestet |
-| R02 | Unklare Kassenschnittstelle verzögert Preis- und Absatzfunktionen | 3 | 3 | 9 | Frühe Klärung (E1), Adapterarchitektur mit klar gekennzeichnetem Testadapter | offen |
+| R02 | Unklare Kassenschnittstelle verzögert Preis- und Absatzfunktionen | 3 | 3 | 9 | E1 entschieden (eigene Kasse, Cloud-TSE); offen bleibt die Einrichtung der echten TSE (fiskaly-Adapter ungeprüft gegen die Sandbox) | gemindert |
 | R03 | Rechtliche Anforderungen (GoBD, KassenSichV, DSGVO) falsch eingeschätzt | 2 | 3 | 6 | Keine eigene Kasse/TSE, unveränderliche Protokolle, externe Prüfung vor Produktivstart (E10) | offen |
 | R04 | Datenqualität der Altdaten unzureichend für Migration | 3 | 2 | 6 | Data Quality Score, Testimport ohne Buchung, Fehlerberichte je Zeile | teilweise umgesetzt |
 | R05 | Suchperformance bei 500.000 Artikeln | 2 | 2 | 4 | Trigramm-Indizes, serverseitige Paginierung, Lasttest mit synthetischen Daten | Indizes umgesetzt, Lasttest offen |

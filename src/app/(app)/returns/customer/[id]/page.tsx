@@ -43,7 +43,7 @@ export default async function CustomerReturnPage({ params }: { params: Promise<{
         }
       />
       <ReturnsTabs current="/returns" />
-      {r.status === "POSTED" && <Alert variant="success" title={`Gebucht am ${formatDateTime(r.postedAt!)} von ${r.postedByName}`}>Erstattung {fmtEuro(r.total)} brutto an der Kasse gegen Vorlage des Retourenbelegs auszahlen bzw. gutschreiben.</Alert>}
+      {r.status === "POSTED" && <Alert variant="success" title={`Gebucht am ${formatDateTime(r.postedAt!)} von ${r.postedByName}`}>Erstattung {fmtEuro(r.total)} brutto an der Kasse auszahlen: dort unter „Retoure“ die Nummer {r.number} eingeben. Jede Retoure wird nur einmal erstattet.</Alert>}
       {r.status === "CANCELLED" && <Alert variant="warning" title={`Verworfen am ${formatDateTime(r.cancelledAt!)} von ${r.cancelledByName}`}>{r.cancelReason}</Alert>}
       {r.note && <Alert variant="info" title="Hinweis">{r.note}</Alert>}
       {r.order && <p className="text-sm">Kundenauftrag: <Link className="font-mono hover:underline" href={`/orders/${r.order.id}`}>{r.order.number}</Link></p>}

@@ -13,7 +13,7 @@ einteilt, Langsamdreher erkennt und die Klassen in den Artikelstamm übernimmt. 
   statt Kalendermonaten machen die Perioden gleich lang und schließen den laufenden Monat ein.
 - Bewertung (Umsatz): Absatzmenge × heute gültiger Verkaufspreis brutto der zentralen Preisliste. Ohne
   Verkaufspreis wird mit dem Einstandspreis des Hauptlieferanten bewertet („zum EK“), ohne beides mit 0
-  (Hinweis auf der Seite). Echte Kassenumsätze und Deckungsbeiträge folgen mit der Kassenanbindung (E1).
+  (Hinweis auf der Seite). Kassenverkäufe sind Verkaufsbuchungen im Bestandsbuch und zählen mit; Deckungsbeiträge aus Kassenumsätzen folgen.
 - Analysiert werden Artikel im Status *aktiv*, *Auslaufartikel* und *gesperrt*; Entwürfe und ausgelistete Artikel nicht.
 
 ## ABC-Analyse
@@ -93,7 +93,7 @@ bleibt. Die Buchungen sind als Demodaten gekennzeichnet und werden nur einmal an
 
 ## Grenzen dieses Stands
 
-- Umsatz zu heutigen Preisen statt tatsächlicher Kassenumsätze; kein Deckungsbeitrag (E1).
+- Umsatz zu heutigen Preisen statt tatsächlicher Kassenumsätze; kein Deckungsbeitrag.
 - Keine automatische Anpassung von Mindestbestand oder Sicherheitsbestand aus der Klasse.
 - Keine Analyse je Markt; ausgewertet wird der gesamte Mandant.
 - Die Berechnung läuft bei jedem Aufruf; bei sehr großem Sortiment wäre eine nächtliche Vorberechnung nötig
