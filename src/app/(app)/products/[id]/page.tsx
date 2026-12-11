@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PRODUCT_FIELD_LABELS } from "@/modules/products/labels";
 import { ASSORTMENT_LABELS } from "@/modules/products/schema";
 import { getProduct, getProductHistory } from "@/modules/products/service";
+import { placementsForProduct } from "@/modules/space/service";
 import { hasPermission } from "@/server/authz/guard";
 import { NotFoundError } from "@/server/errors";
 import { pageContext } from "@/server/page-context";
@@ -37,6 +38,7 @@ export default async function ProductDetailPage({ params, searchParams }: { para
   });
   const canHistory = hasPermission(ctx, "product.history");
   const history = canHistory ? await getProductHistory(ctx, id) : [];
+  const placements = await placementsForProduct(ctx, id);
   const d = product.display;
   const f = product.fields;
   const L = PRODUCT_FIELD_LABELS;
@@ -126,7 +128,22 @@ export default async function ProductDetailPage({ params, searchParams }: { para
                 <Row label={L.replenishmentDays} value={f.replenishmentDays} />
                 <Row label={L.defaultLocation} value={f.defaultLocation} mono />
               </dl>
-              <p className="mt-3 text-xs text-muted-foreground">Bestände und Warenbewegungen folgen mit dem Modul Inventory Management (Phase 3).</p>
+              {hasPermission(ctx, "space.read") && (
+                <div className="mt-3 text-sm">
+                  <p className="text-muted-foreground">Regalplätze</p>
+                  {placements.length === 0 ? (
+                    <p>Auf keinem Regal platziert.</p>
+                  ) : (
+                    <ul>
+                      {placements.map((pl) => (
+                        <li key={`${pl.fixtureId}-${pl.shelfNo}`}>
+                          <Link className="font-mono text-xs hover:underline" href={`/space/fixtures/${pl.fixtureId}`}>{pl.fixtureCode}</Link> {pl.fixtureName}, Boden {pl.shelfNo}: {pl.facings} Facings, Kapazität {pl.capacity}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
           {f.longDescription && (

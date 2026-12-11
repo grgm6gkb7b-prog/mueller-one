@@ -27,6 +27,7 @@ import { createCustomer } from "../src/modules/sales/customers";
 import { addSalesItem, confirmSalesOrder, createSalesOrder, getSalesOrder } from "../src/modules/sales/orders";
 import { addCustomerReturnItem, createCustomerReturn, postCustomerReturn } from "../src/modules/returns/customer";
 import { addSupplierReturnItem, createSupplierReturn, shipSupplierReturn } from "../src/modules/returns/supplier";
+import { addPlacement, createFixture, updateFloor } from "../src/modules/space/service";
 
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "Demo-Passwort-2026!";
 
@@ -128,6 +129,7 @@ async function main() {
     const sold = await seedSales(existing.id);
     const histories = await seedSalesHistory(existing.id);
     const returns = await seedReturns(existing.id);
+    const fixtures = await seedSpace(existing.id);
     console.log(
       `Demo-Mandant „${existing.name}“ ist bereits vorhanden – Artikel bleiben unverändert, Rollen abgeglichen` +
         (added ? `, ${added} Benutzer ergänzt` : "") +
@@ -137,6 +139,7 @@ async function main() {
         (sold ? `, ${sold} Demo-Kundenaufträge angelegt` : "") +
         (histories ? `, Absatzhistorie für ${histories} Artikel gebucht` : "") +
         (returns ? `, ${returns} Demo-Retouren angelegt` : "") +
+        (fixtures ? `, Marktplan mit ${fixtures} Regalen angelegt` : "") +
         ".",
     );
     return;
@@ -256,7 +259,8 @@ async function main() {
   const sold = await seedSales(orgId);
   const histories = await seedSalesHistory(orgId);
   const returns = await seedReturns(orgId);
-  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren.`);
+  const fixtures = await seedSpace(orgId);
+  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen.`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
 
@@ -576,6 +580,44 @@ async function seedReturns(orgId: string): Promise<number> {
   n++;
   await addSupplierReturnItem(ctx, sr.id, { productId: drill.id, quantity: "1", reason: "DEFECT", bucket: "BLOCKED", locationId: added.items[0].locationId });
   await shipSupplierReturn(ctx, sr.id);
+  return n;
+}
+
+/**
+ * DEMODATEN Marktplan: Grundfläche 48 × 30 m mit Gondeln je Warengruppe, Kopfregal, Gartenfläche und
+ * Palettenplatz. Facings bewusst teils zu knapp bzw. zu großzügig, damit die Hinweise sichtbar sind.
+ * Läuft nur, solange der Markt keine Regale hat.
+ */
+type SeedFixture = { code: string; name: string; type: "SHELF" | "GONDOLA" | "END_CAP" | "TABLE" | "PALLET" | "OUTDOOR"; category: string | null; x: number; y: number; widthCm: number; depthCm: number; rotation?: 0 | 90; shelfCount: number; items: [string, number, number, number, number | null][] };
+const SPACE_PLAN: SeedFixture[] = [
+  // [Artikelnummer, Boden, Facings, Stück je Facing, Breite je Facing]
+  { code: "R-01", name: "Elektrowerkzeuge", type: "GONDOLA", category: "1010", x: 600, y: 600, widthCm: 500, depthCm: 120, shelfCount: 5, items: [["100001", 3, 2, 3, 40], ["100002", 3, 1, 2, 45], ["100003", 2, 1, 3, 40], ["100010", 4, 2, 6, 25], ["100012", 1, 1, 5, 65]] },
+  { code: "R-02", name: "Messen und Befestigen", type: "GONDOLA", category: "1030", x: 600, y: 900, widthCm: 500, depthCm: 120, shelfCount: 5, items: [["100011", 4, 1, 4, 20], ["100020", 3, 3, 20, 15], ["100021", 3, 2, 20, 15]] },
+  { code: "R-03", name: "Sanitär und Installation", type: "GONDOLA", category: "2010", x: 1400, y: 600, widthCm: 500, depthCm: 120, shelfCount: 5, items: [["200001", 4, 2, 2, 30], ["200002", 3, 1, 2, 60], ["200010", 1, 2, 10, 40], ["200011", 1, 1, 20, 50], ["200012", 2, 2, 25, 20]] },
+  { code: "R-04", name: "Elektroinstallation und Licht", type: "GONDOLA", category: "3010", x: 1400, y: 900, widthCm: 500, depthCm: 120, shelfCount: 5, items: [["300001", 4, 1, 12, 15], ["300002", 4, 1, 6, 15], ["300010", 1, 1, 6, 50], ["300011", 3, 1, 10, 25], ["300012", 2, 2, 4, 35]] },
+  { code: "K-01", name: "Kopfregal Aktion", type: "END_CAP", category: null, x: 1100, y: 600, widthCm: 120, depthCm: 60, rotation: 90, shelfCount: 4, items: [["100001", 3, 1, 4, 40]] },
+  { code: "G-01", name: "Gartenfläche", type: "OUTDOOR", category: "4010", x: 3000, y: 300, widthCm: 1200, depthCm: 600, shelfCount: 1, items: [["400001", 1, 2, 2, 60], ["400002", 1, 2, 5, 50], ["400003", 1, 1, 6, 30], ["400010", 1, 3, 30, 80], ["400011", 1, 2, 20, 60], ["400020", 1, 4, 3, 60]] },
+  { code: "P-01", name: "Palettenplatz Baustoffe", type: "PALLET", category: "5010", x: 3000, y: 1500, widthCm: 240, depthCm: 120, shelfCount: 1, items: [["500001", 1, 2, 40, 120]] },
+];
+
+async function seedSpace(orgId: string): Promise<number> {
+  const store = await db.store.findFirst({ where: { organizationId: orgId, isActive: true }, orderBy: { code: "asc" } });
+  if (!store || (await db.spaceFixture.count({ where: { storeId: store.id } }))) return 0;
+  const users = await db.user.findMany({ where: { organizationId: orgId }, include: { roles: { include: { role: true } } } });
+  const planner = users.find((u) => u.roles.some((r) => r.role.key === "MARKTLEITUNG")) ?? users[0];
+  const ctx: ServiceContext = { userId: planner.id, userName: planner.name, organizationId: orgId, permissions: new Set(ALL_PERMISSIONS) };
+  await updateFloor(ctx, store.id, { floorWidthCm: 4800, floorDepthCm: 3000 });
+  const products = await db.product.findMany({ where: { organizationId: orgId } });
+  const categories = await db.productCategory.findMany({ where: { organizationId: orgId } });
+  let n = 0;
+  for (const f of SPACE_PLAN) {
+    const created = await createFixture(ctx, { storeId: store.id, code: f.code, name: f.name, type: f.type, categoryId: categories.find((c) => c.code === f.category)?.id ?? null, x: f.x, y: f.y, widthCm: f.widthCm, depthCm: f.depthCm, rotation: f.rotation ?? 0, shelfCount: f.shelfCount, note: "Demodaten" });
+    n++;
+    for (const [nr, shelfNo, facings, unitsPerFacing, facingWidthCm] of f.items) {
+      const p = products.find((x) => x.articleNumber === nr);
+      if (p) await addPlacement(ctx, created.id, { productId: p.id, shelfNo, facings, unitsPerFacing, facingWidthCm }).catch(() => undefined);
+    }
+  }
   return n;
 }
 

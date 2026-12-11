@@ -53,9 +53,22 @@ Dienste: `db` (PostgreSQL), `migrate` (einmalig `prisma migrate deploy`), `app` 
 ## Teststrategie
 
 - **Unit-Tests** (`src/**/*.test.ts`): GTIN-Prüfziffern, Validierungsschemas, Qualitätsbewertung, Rechte-Matrix, Importzuordnung und -parser, Änderungsdiff.
-- **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes; ab Phase 2 zusätzlich Kalkulation, zeitgesteuerte Preise mit fester Uhr, Vier-Augen-Prinzip (auch per Datenbank-Constraint), idempotente Kassenübergabe, Druckaufträge und Etiketten-PDF; ab Phase 5 Kundenaufträge mit Reservierung, gleichzeitiger Bestätigung knapper Ware, Ausgabe und Fehlware über den Wareneingang, Sortimentsanalyse sowie Kunden- und Lieferantenretouren.
-- **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, Kundenauftrag mit Reservierung und Ausgabe, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute).
+- **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes; ab Phase 2 zusätzlich Kalkulation, zeitgesteuerte Preise mit fester Uhr, Vier-Augen-Prinzip (auch per Datenbank-Constraint), idempotente Kassenübergabe, Druckaufträge und Etiketten-PDF; ab Phase 5 Kundenaufträge mit Reservierung, gleichzeitiger Bestätigung knapper Ware, Ausgabe und Fehlware über den Wareneingang, Sortimentsanalyse, Kunden- und Lieferantenretouren sowie Flächenmanagement.
+- **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, Kundenauftrag mit Reservierung und Ausgabe, Retouren, Marktplan und Regalplanung, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute).
 - Die Test-Setups brechen ab, wenn der Datenbankname nicht „test“ enthält, damit keine Entwicklungsdaten gelöscht werden.
+
+## Tatsächliche Ergebnisse Phase 5, Flächenmanagement (Stand 11.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESLint | ohne Befund |
+| TypeScript | ohne Fehler |
+| `next build` | erfolgreich |
+| Unit- und Integrationstests | 253 bestanden in 28 Dateien (PostgreSQL 16), neu: Kapazität, Reichweite, Facing-Vorschlag und -Hinweise, Bodenbelegung, Drehung, Überschneidung und Lage außerhalb der Grundfläche, Umsatz je Regalmeter; Regal anlegen mit doppelter Regalnummer, Platzierung nur auf vorhandenem Boden, keine Bodenreduzierung unter belegte Böden (auch per Trigger), ausgelistete Artikel, Löschen nur leerer Regale, Aufteilung des Absatzes nach Facings, Artikel ohne Regalplatz, Rechte |
+| E2E (Playwright, Chromium, inkl. axe) | 31 bestanden (Desktop und Tablet), neu: Marktplan mit Hinweisen für den Verkauf ohne Planungsrechte, Facings erhöhen und Regal anlegen mit Platzierung durch die Marktleitung |
+| Migrationen | `prisma migrate deploy` auf leerer Testdatenbank erfolgreich (E2E-Setup), Demodaten idempotent |
+
+**Nicht geprüft:** Darstellung des Marktplans mit echten Grundrissen großer Märkte (mehrere hundert Regale).
 
 ## Tatsächliche Ergebnisse Phase 5, Retouren (Stand 11.12.2026)
 

@@ -118,7 +118,7 @@ Status: ✅ implementiert · 🟡 Struktur angelegt, Funktion folgt · ⏳ gepla
 
 | Entität | Status | Kernbeziehungen und Regeln |
 | --- | --- | --- |
-| organizations, stores, warehouses, warehouse_locations | ✅ / 🟡 | Standortstruktur; Pflege-UI folgt |
+| organizations, stores, warehouses, warehouse_locations | ✅ / 🟡 | Standortstruktur; `stores` mit optionaler Grundfläche (`floor_width_cm`, `floor_depth_cm`); Pflege-UI folgt |
 | users, roles, permissions (+ user_roles, role_permissions) | ✅ | Rechte je Rolle, Rollen je Organisation |
 | products, product_variants, product_barcodes, product_categories, product_units, unit_conversions | ✅ / 🟡 (Varianten-UI) | siehe oben |
 | suppliers, supplier_products | ✅ (4) | mehrere Lieferanten je Artikel; Lieferant mit Bestellkonditionen (Mindestbestellwert, frachtfrei ab, Lieferzeit, Zahlungsbedingungen), Versionsnummer, `CHECK` Beträge ≥ 0, Lieferzeit 0–365 |
@@ -138,6 +138,7 @@ Status: ✅ implementiert · 🟡 Struktur angelegt, Funktion folgt · ⏳ gepla
 | inventory_sessions, inventory_session_locations, inventory_items, inventory_counts, inventory_settings | ✅ (3) | Stichtag mit Buchbestands-Schnappschuss, Blind- und Mehrfachzählung, Sperre der Lagerplätze, unveränderliche Einzelzählungen, Bestandsregeln je Mandant |
 | number_sequences | ✅ (3) | lückenlose Belegnummern (WE-2026-00001, INV-2026-0001, BE-2026-00001, KA-2026-00001, KD-00001) |
 | customer_returns, customer_return_items, supplier_returns, supplier_return_items | ✅ (5) | Kundenretouren (KR-) und Lieferantenretouren (LR-) mit Grund, Zustand bzw. Bestandsart, Lagerplatz und Preis je Position; Bezug zu Auftrags- bzw. Wareneingangsposition; `CHECK` auf Status/Zeitstempel und Mengen, Trigger für Statuswechsel, Löschschutz und Positionen nur im Entwurf |
+| space_fixtures, space_placements | ✅ (5) | Regale je Markt (Typ, Lage, Maße, Drehung, Böden, optional Warengruppe/Lagerplatz) und Platzierungen (Boden, Position, Facings, Stück je Facing, Breite je Facing); `CHECK` auf Geometrie und Werte, Trigger für Boden- und Mandantenprüfung, kein Marktwechsel, keine Bodenreduzierung unter belegte Böden |
 | assortment_settings, assortment_runs | ✅ (5) | Vorgaben der ABC/XYZ-Analyse je Mandant (`CHECK` A < B < 100, 0 < X < Y, Zeitraum 3–36, Frist 7–730); Übernahmeprotokoll mit Zeitraum, Vorgaben und Matrix, unveränderlich (Trigger); ABC/XYZ-Klassen selbst stehen am Artikel |
 | promotions | ⏳ (5) | Aktionspreise mit Zeitraum |
 | tasks | ⏳ (6) | Workflow-Aufgaben (Freigaben für Preise siehe approval_requests) |

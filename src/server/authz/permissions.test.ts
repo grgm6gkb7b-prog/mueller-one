@@ -28,9 +28,10 @@ describe("Berechtigungskonzept", () => {
       "return.customer",
       "return.read",
       "return.supplier",
+      "space.read",
       "stocktaking.count",
     ]);
-    expect([...permissionsForRoles(["VERKAUF"])].sort()).toEqual(["customer.manage", "customer.read", "inventory.read", "inventory.reserve", "label.print", "order.fulfill", "order.manage", "order.read", "price.read", "product.read", "return.customer", "return.read"]);
+    expect([...permissionsForRoles(["VERKAUF"])].sort()).toEqual(["customer.manage", "customer.read", "inventory.read", "inventory.reserve", "label.print", "order.fulfill", "order.manage", "order.read", "price.read", "product.read", "return.customer", "return.read", "space.read"]);
   });
 
   it("trennt Inventurzählung und Inventurbuchung", () => {
@@ -87,6 +88,14 @@ describe("Berechtigungskonzept", () => {
     expect(permissionsForRoles(["LAGER"]).has("return.customer")).toBe(true);
     expect(permissionsForRoles(["LAGER"]).has("return.supplier")).toBe(true);
     expect(permissionsForRoles(["STAMMDATEN"]).has("return.read")).toBe(false);
+  });
+
+  it("Flächen: alle Fachrollen sehen den Marktplan, planen dürfen Marktleitung und Einkauf", () => {
+    for (const r of ["MARKTLEITUNG", "STAMMDATEN", "EINKAUF", "LAGER", "VERKAUF"]) expect(permissionsForRoles([r]).has("space.read")).toBe(true);
+    expect(permissionsForRoles(["MARKTLEITUNG"]).has("space.manage")).toBe(true);
+    expect(permissionsForRoles(["EINKAUF"]).has("space.manage")).toBe(true);
+    expect(permissionsForRoles(["LAGER"]).has("space.manage")).toBe(false);
+    expect(permissionsForRoles(["VERKAUF"]).has("space.manage")).toBe(false);
   });
 
   it("erlaubt dem Einkauf Pflege, aber keine Statusänderung und keinen Import", () => {

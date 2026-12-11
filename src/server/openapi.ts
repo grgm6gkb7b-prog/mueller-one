@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { customerReturnCreateSchema, customerReturnItemCreateSchema, customerReturnItemUpdateSchema, customerReturnUpdateSchema, returnCancelSchema, returnListQuerySchema, supplierCreditSchema, supplierReturnCreateSchema, supplierReturnItemCreateSchema, supplierReturnItemUpdateSchema, supplierReturnUpdateSchema } from "@/modules/returns/schema";
+import { fixtureCreateSchema, fixtureUpdateSchema, floorSchema, placementCreateSchema, placementUpdateSchema, spaceQuerySchema } from "@/modules/space/schema";
 import { assortmentApplySchema, assortmentQuerySchema, assortmentSettingsSchema } from "@/modules/assortment/schema";
 import { customerFieldsSchema, customerListQuerySchema, customerUpdateSchema, salesCloseSchema, salesHandoverSchema, salesItemCreateSchema, salesItemUpdateSchema, salesListQuerySchema, salesOrderCreateSchema, salesOrderUpdateSchema, salesProcureSchema } from "@/modules/sales/schema";
 import { productFieldsSchema, productListQuerySchema, productUpdateSchema } from "@/modules/products/schema";
@@ -81,7 +82,7 @@ export function buildOpenApiDocument() {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.7.0",
+      version: "0.8.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -150,6 +151,11 @@ export function buildOpenApiDocument() {
         SupplierReturnItemUpdate: schema(supplierReturnItemUpdateSchema),
         SupplierReturnCredit: schema(supplierCreditSchema),
         ReturnCancel: schema(returnCancelSchema),
+        SpaceFixtureInput: schema(fixtureCreateSchema),
+        SpaceFixtureUpdate: schema(fixtureUpdateSchema),
+        SpacePlacementInput: schema(placementCreateSchema),
+        SpacePlacementUpdate: schema(placementUpdateSchema),
+        SpaceFloor: schema(floorSchema),
       },
     },
     security: [{ session: [] }],
@@ -479,6 +485,19 @@ export function buildOpenApiDocument() {
       "/api/v1/supplier-returns/{id}/credit": { post: { summary: "Gutschrift erfassen", description: "Nur nach dem Versand. Die Abweichung zum erwarteten Wert wird festgehalten.", parameters: [idParam], requestBody: body("SupplierReturnCredit"), responses: ok("Beleg") } },
       "/api/v1/supplier-returns/{id}/cancel": { post: { summary: "Entwurf verwerfen", description: "Versendete Rücksendungen können nicht verworfen werden.", parameters: [idParam], requestBody: body("ReturnCancel"), responses: ok("Beleg") } },
       "/api/v1/supplier-returns/{id}/pdf": { get: { summary: "Rücksendeschein als PDF", parameters: [idParam], responses: { "200": { description: "PDF" }, ...errResponses } } },
+      "/api/v1/space": { get: { summary: "Marktplan mit Regalen, Kennzahlen, Facing-Hinweisen und verkauften Artikeln ohne Regalplatz", description: "Benötigt space.read. Ohne storeId der erste aktive Markt. Absatz der letzten 90 Tage aus dem Bestandsbuch (Lagerplätze des Marktes).", parameters: queryParams(spaceQuerySchema), responses: ok("Übersicht") } },
+      "/api/v1/space/fixtures": { post: { summary: "Regal anlegen", description: "Benötigt space.manage. Maße und Lage in Zentimetern; Regalnummer je Markt eindeutig.", requestBody: body("SpaceFixtureInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } } },
+      "/api/v1/space/fixtures/{id}": {
+        get: { summary: "Regal mit Böden, Platzierungen, Kapazität, Reichweite und Facing-Vorschlag", parameters: [idParam], responses: ok("Regal") },
+        put: { summary: "Regal ändern", description: "Optimistische Sperre über version. Böden mit Artikeln können nicht entfernt werden.", parameters: [idParam], requestBody: body("SpaceFixtureUpdate"), responses: { ...ok("Gespeichert"), "409": { description: "Version veraltet oder Regalnummer vergeben" } } },
+        delete: { summary: "Leeres Regal löschen", parameters: [idParam], responses: { ...ok("Gelöscht"), "409": { description: "Regal hat noch Platzierungen" } } },
+      },
+      "/api/v1/space/fixtures/{id}/placements": { post: { summary: "Artikel platzieren", description: "Ohne Position ans Ende des Bodens. Ausgelistete Artikel können nicht platziert werden.", parameters: [idParam], requestBody: body("SpacePlacementInput"), responses: { "201": { description: "Platziert" }, ...errResponses } } },
+      "/api/v1/space/fixtures/{id}/placements/{placementId}": {
+        put: { summary: "Platzierung ändern (Boden, Position, Facings)", parameters: [idParam, { name: "placementId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], requestBody: body("SpacePlacementUpdate"), responses: ok("Regal") },
+        delete: { summary: "Platzierung entfernen", parameters: [idParam, { name: "placementId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: ok("Regal") },
+      },
+      "/api/v1/space/stores/{storeId}/floor": { put: { summary: "Grundfläche des Verkaufsraums setzen (Zentimeter)", parameters: [{ name: "storeId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], requestBody: body("SpaceFloor"), responses: ok("Gespeichert") } },
       "/api/v1/assortment": { get: { summary: "ABC/XYZ-Analyse, Matrix und Langsamdreher", description: "Benötigt assortment.read. Rechnet bei jedem Aufruf aus dem Bestandsbuch (Verkäufe abzüglich Kundenretouren und Stornos), bewertet zum heutigen Verkaufspreis brutto, ohne Preis zum Einstandspreis.", parameters: queryParams(assortmentQuerySchema), responses: ok("Analyse") } },
       "/api/v1/assortment/export": { get: { summary: "Analyse als CSV (Semikolon, deutsches Zahlenformat)", parameters: queryParams(assortmentQuerySchema), responses: { "200": { description: "CSV" }, ...errResponses } } },
       "/api/v1/assortment/apply": { post: { summary: "Berechnete Klassen in den Artikelstamm übernehmen", description: "Benötigt assortment.manage. Ohne productIds alle Artikel mit geänderter Klasse. Eine offene XYZ-Klasse lässt den bisherigen Wert stehen. Jede Änderung steht in der Artikelhistorie, die Übernahme im unveränderlichen Protokoll.", requestBody: body("AssortmentApply"), responses: { "201": { description: "Übernommen" }, ...errResponses } } },
