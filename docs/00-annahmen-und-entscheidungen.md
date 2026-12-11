@@ -36,6 +36,10 @@
 | A31 | Die Sortimentsanalyse bewertet den Absatz aus dem Bestandsbuch mit dem heute gültigen Verkaufspreis brutto (zentrale Preisliste), ohne Preis mit dem Einstandspreis. | Echte Kassenumsätze und Deckungsbeiträge folgen mit der Kassenanbindung (E1). |
 | A32 | ABC-Grenzen 80 % / 95 % des kumulierten Umsatzes, XYZ-Grenzen Variationskoeffizient 0,5 / 1,0 über zwölf Perioden zu 30 Tagen; unter drei Perioden Historie bleibt XYZ offen. | Unter *Assortment Management → Vorgaben* änderbar, protokolliert. |
 | A33 | Langsamdreher: Bestand vorhanden und seit 90 Tagen kein Verkauf. Die Klassen werden nur auf Knopfdruck in den Artikelstamm übernommen, nie automatisch. | Frist änderbar; Übernahmen stehen im unveränderlichen Protokoll und in der Artikelhistorie. |
+| A34 | Kundenretouren werden je Zustand eingebucht: einwandfrei frei verfügbar, zu prüfen gesperrt, beschädigt als beschädigter Bestand. Die Erstattung steht nur auf dem Beleg und wird an der Kasse ausgezahlt. | Kassenanbindung (E1) entscheidet, ob die Erstattung künftig aus MÜLLER ONE gebucht wird. |
+| A35 | Mit Auftragsbezug kann höchstens die ausgegebene Menge zurückgenommen werden, Erstattung zum Auftragspreis nach Rabatt; ohne Bezug zum heutigen Regalpreis. Retouren ohne Kassenbon sind erlaubt. | Ob Retouren ohne Bon nur gegen Gutschein angenommen werden, entscheidet die Marktleitung (Hausregel). |
+| A36 | Lieferantenretouren buchen den Bestand beim Versand aus, nicht erst bei der Gutschrift; Gutschriftswert ist der Netto-EK aus der Bestellung bzw. vom Lieferanten. | Gutschriften ohne Rechnungsprüfung; Abgleich mit der Buchhaltung folgt mit DATEV (Phase 6). |
+| A37 | Gebuchte Kunden- und versendete Lieferantenretouren werden nicht storniert. Korrekturen laufen über Gegenbelege (Lieferantenretoure, Abschrift, Wareneingang). Ein Wareneingang mit Rücksendungen ist nicht mehr stornierbar. | Hält Bestandsbuch und Belege widerspruchsfrei. |
 | A15 | Bis zur Entscheidung E1 werden Preisänderungen für die Kasse nur als CSV-Datei (Test-Adapter) bereitgestellt. | Jede Änderung wird genau einmal exportiert; eine echte Kassenanbindung fehlt. |
 
 ## Offene fachliche Entscheidungen

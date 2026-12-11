@@ -14,6 +14,7 @@ import { loadInventorySettings } from "@/modules/inventory/settings";
 import { receiptCancelSchema, receiptCreateSchema, receiptItemUpdateSchema, receiptScanSchema, receiptUpdateSchema } from "@/modules/inventory/schema";
 import { applyReceiptToOrderTx, orderForReceipt } from "@/modules/purchasing/orders";
 import { releaseFromReceiptTx, reserveFromReceiptTx } from "@/modules/sales/orders";
+import { activeReturnsForReceipt } from "@/modules/returns/supplier";
 
 /**
  * Digitaler Wareneingang: Lieferschein erfassen, Ware scannen, Mengen und Differenzen prüfen, buchen.
@@ -552,6 +553,11 @@ export async function cancelReceipt(ctx: InventoryContext, id: string, input: un
   await db.$transaction(async (tx) => {
     const locked = await tx.goodsReceipt.updateMany({ where: { id, status: "POSTED" }, data: { version: { increment: 1 } } });
     if (locked.count === 0) throw new ConflictError("Der Wareneingang wurde bereits storniert.");
+    // Rücksendungen an den Lieferanten aus diesem Wareneingang verhindern das Storno
+    const returns = await activeReturnsForReceipt(tx, id);
+    if (returns.length) {
+      throw new ConflictError(`Zu diesem Wareneingang gibt es Lieferantenretouren (${returns.map((x) => x.number).join(", ")}). Offene Rücksendungen bitte zuerst verwerfen; nach dem Versand ist kein Storno mehr möglich.`, { reason: "SUPPLIER_RETURNS", returns: returns.map((x) => x.number) });
+    }
     // Für Kundenaufträge reservierte Ware aus diesem Wareneingang zuerst wieder freigeben
     await releaseFromReceiptTx(tx, { organizationId: ctx.organizationId, receiptId: id, receiptNumber: r.number, actor: actorOf(ctx), now });
     const rev = await postStockTx(tx, {

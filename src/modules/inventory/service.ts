@@ -74,8 +74,15 @@ export async function reversePosting(ctx: InventoryContext, postingId: string, i
   if (!posting) throw new NotFoundError("Buchung nicht gefunden.");
   if (posting.type === "REVERSAL") throw new ConflictError("Eine Stornobuchung kann nicht storniert werden. Bitte stattdessen neu buchen.");
   if (posting.sourceType !== "MANUAL") {
-    const where = posting.sourceType === "GoodsReceipt" ? "im Wareneingang" : posting.sourceType === "InventorySession" ? "über eine neue Inventur" : posting.sourceType === "CustomerOrder" ? "im Kundenauftrag" : "über die Reservierung";
-    throw new ConflictError(`Diese Buchung stammt aus einem Beleg und wird ${where} korrigiert.`, { reason: "DOCUMENT_POSTING" });
+    const where: Record<string, string> = {
+      GoodsReceipt: "wird im Wareneingang korrigiert",
+      InventorySession: "wird über eine neue Inventur korrigiert",
+      CustomerOrder: "wird im Kundenauftrag korrigiert",
+      CustomerReturn: "aus einer Kundenretoure. Ware, die nicht wieder verkauft wird, über eine Lieferantenretoure oder Abschrift ausbuchen",
+      SupplierReturn: "aus einer versendeten Lieferantenretoure. Zurückkommende Ware bitte als Wareneingang erfassen",
+    };
+    const text = where[posting.sourceType] ?? "wird über die Reservierung korrigiert";
+    throw new ConflictError(text.startsWith("aus ") ? `Diese Buchung stammt ${text}.` : `Diese Buchung stammt aus einem Beleg und ${text}.`, { reason: "DOCUMENT_POSTING" });
   }
   if (posting.reversedBy) {
     // Wiederholung desselben Stornos: vorhandenen Beleg liefern

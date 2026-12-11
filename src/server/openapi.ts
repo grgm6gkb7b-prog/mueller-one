@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { customerReturnCreateSchema, customerReturnItemCreateSchema, customerReturnItemUpdateSchema, customerReturnUpdateSchema, returnCancelSchema, returnListQuerySchema, supplierCreditSchema, supplierReturnCreateSchema, supplierReturnItemCreateSchema, supplierReturnItemUpdateSchema, supplierReturnUpdateSchema } from "@/modules/returns/schema";
 import { assortmentApplySchema, assortmentQuerySchema, assortmentSettingsSchema } from "@/modules/assortment/schema";
 import { customerFieldsSchema, customerListQuerySchema, customerUpdateSchema, salesCloseSchema, salesHandoverSchema, salesItemCreateSchema, salesItemUpdateSchema, salesListQuerySchema, salesOrderCreateSchema, salesOrderUpdateSchema, salesProcureSchema } from "@/modules/sales/schema";
 import { productFieldsSchema, productListQuerySchema, productUpdateSchema } from "@/modules/products/schema";
@@ -80,7 +81,7 @@ export function buildOpenApiDocument() {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.6.0",
+      version: "0.7.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -139,6 +140,16 @@ export function buildOpenApiDocument() {
         CustomerOrderProcure: schema(salesProcureSchema),
         AssortmentApply: schema(assortmentApplySchema),
         AssortmentSettings: schema(assortmentSettingsSchema),
+        CustomerReturnInput: schema(customerReturnCreateSchema),
+        CustomerReturnUpdate: schema(customerReturnUpdateSchema),
+        CustomerReturnItemInput: schema(customerReturnItemCreateSchema),
+        CustomerReturnItemUpdate: schema(customerReturnItemUpdateSchema),
+        SupplierReturnInput: schema(supplierReturnCreateSchema),
+        SupplierReturnUpdate: schema(supplierReturnUpdateSchema),
+        SupplierReturnItemInput: schema(supplierReturnItemCreateSchema),
+        SupplierReturnItemUpdate: schema(supplierReturnItemUpdateSchema),
+        SupplierReturnCredit: schema(supplierCreditSchema),
+        ReturnCancel: schema(returnCancelSchema),
       },
     },
     security: [{ session: [] }],
@@ -431,6 +442,43 @@ export function buildOpenApiDocument() {
       "/api/v1/customer-orders/{id}/handover": { post: { summary: "Ware an den Kunden ausgeben", description: "Benötigt order.fulfill. Bucht einen Verkauf aus dem reservierten Bestand (fehlende Reservierung wird aus freiem Bestand ergänzt). Idempotent über idempotencyKey bzw. Header Idempotency-Key (200 bei Wiederholung).", parameters: [idParam], requestBody: body("CustomerOrderHandover"), responses: { "201": { description: "Gebucht" }, "200": { description: "Wiederholung, nichts gebucht" }, ...errResponses } } },
       "/api/v1/customer-orders/{id}/procure": { post: { summary: "Fehlware beim Lieferanten bestellen", description: "Benötigt order.read und purchase.order. Legt je Vorzugslieferant einen Bestellentwurf mit Kundenbezug an. Die Ware wird beim Wareneingang für den Auftrag reserviert und zählt nicht als Zulauf für die Disposition.", parameters: [idParam], requestBody: body("CustomerOrderProcure"), responses: { "201": { description: "Bestellentwürfe angelegt" }, "409": { description: "Bereits bestellt" }, ...errResponses } } },
       "/api/v1/customer-orders/{id}/pdf": { get: { summary: "Angebot, Auftragsbestätigung oder Abholschein als PDF", parameters: [idParam, { name: "type", in: "query", schema: { type: "string", enum: ["quote", "confirmation", "pickup"] } }], responses: { "200": { description: "PDF" }, ...errResponses } } },
+      "/api/v1/customer-returns": {
+        get: { summary: "Kundenretouren mit Zählern je Status", description: "Benötigt return.read. status=DRAFT|POSTED|CANCELLED, q sucht in Nummer, Kunde, Auftrag und Artikel.", parameters: queryParams(returnListQuerySchema), responses: ok("Liste") },
+        post: { summary: "Kundenretoure anlegen", description: "Benötigt return.customer. Mit customerOrderId werden Kunde und Markt aus dem Auftrag übernommen; der Auftrag muss ausgegebene Ware haben. Ohne Kunde: Laufkundschaft (customerName optional).", requestBody: body("CustomerReturnInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },
+      },
+      "/api/v1/customer-returns/{id}": {
+        get: { summary: "Kundenretoure mit Positionen, zurücknehmbaren Auftragspositionen und Verlauf", parameters: [idParam], responses: ok("Beleg") },
+        patch: { summary: "Name und Hinweis ändern (nur Entwurf)", parameters: [idParam], requestBody: body("CustomerReturnUpdate"), responses: { ...ok("Gespeichert"), "409": { description: "Version veraltet oder gebucht" } } },
+      },
+      "/api/v1/customer-returns/{id}/items": {
+        post: { summary: "Position hinzufügen", description: "Mit Auftragsbezug höchstens ausgegeben minus bereits zurückgenommen (inkl. offener Entwürfe). Ohne Preis: Preis aus dem Auftrag nach Rabatt, sonst aktueller Verkaufspreis brutto. Ohne Lagerplatz: Standardplatz des Artikels im Markt, sonst erster Platz.", parameters: [idParam], requestBody: body("CustomerReturnItemInput"), responses: { "201": { description: "Hinzugefügt" }, ...errResponses } },
+      },
+      "/api/v1/customer-returns/{id}/items/{itemId}": {
+        patch: { summary: "Position ändern (nur Entwurf)", parameters: [idParam, itemParam], requestBody: body("CustomerReturnItemUpdate"), responses: ok("Beleg") },
+        delete: { summary: "Position entfernen (nur Entwurf)", parameters: [idParam, itemParam], responses: ok("Beleg") },
+      },
+      "/api/v1/customer-returns/{id}/post": { post: { summary: "Retoure buchen", description: "Benötigt return.customer. Bucht „Kundenretoure“ je Zustand: einwandfrei → frei verfügbar, zu prüfen → gesperrt, beschädigt → beschädigt. Idempotent (201 bei Buchung, 200 bei Wiederholung).", parameters: [idParam], responses: { "201": { description: "Gebucht" }, "200": { description: "Bereits gebucht" }, ...errResponses } } },
+      "/api/v1/customer-returns/{id}/cancel": { post: { summary: "Entwurf verwerfen", description: "Gebuchte Retouren können nicht verworfen werden.", parameters: [idParam], requestBody: body("ReturnCancel"), responses: ok("Beleg") } },
+      "/api/v1/customer-returns/{id}/pdf": { get: { summary: "Retourenbeleg als PDF", parameters: [idParam], responses: { "200": { description: "PDF" }, ...errResponses } } },
+      "/api/v1/supplier-returns": {
+        get: { summary: "Lieferantenretouren mit Zählern und offenen Gutschriften", description: "Benötigt return.read. status=DRAFT|SHIPPED|CREDITED|CANCELLED. creditOverdue markiert Versand vor mehr als 30 Tagen ohne Gutschrift.", parameters: queryParams(returnListQuerySchema), responses: ok("Liste") },
+        post: { summary: "Lieferantenretoure anlegen", description: "Benötigt return.supplier. Mit goodsReceiptId (gebuchter Wareneingang) wird der Lieferant übernommen.", requestBody: body("SupplierReturnInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },
+      },
+      "/api/v1/supplier-returns/{id}": {
+        get: { summary: "Lieferantenretoure mit Positionen, Bestand am Platz, rücksendbaren Wareneingangspositionen und Verlauf", parameters: [idParam], responses: ok("Beleg") },
+        patch: { summary: "RMA-Nummer und Hinweis ändern (Entwurf und versendet)", parameters: [idParam], requestBody: body("SupplierReturnUpdate"), responses: { ...ok("Gespeichert"), "409": { description: "Version veraltet" } } },
+      },
+      "/api/v1/supplier-returns/{id}/items": {
+        post: { summary: "Position hinzufügen", description: "Mit Wareneingangsbezug höchstens geliefert (einwandfrei + beschädigt) minus bereits zurückgesendet. Bestandsart ohne Angabe nach Grund. Preis ohne Angabe aus der Bestellung, sonst Netto-EK des Lieferanten.", parameters: [idParam], requestBody: body("SupplierReturnItemInput"), responses: { "201": { description: "Hinzugefügt" }, ...errResponses } },
+      },
+      "/api/v1/supplier-returns/{id}/items/{itemId}": {
+        patch: { summary: "Position ändern (nur Entwurf)", parameters: [idParam, itemParam], requestBody: body("SupplierReturnItemUpdate"), responses: ok("Beleg") },
+        delete: { summary: "Position entfernen (nur Entwurf)", parameters: [idParam, itemParam], responses: ok("Beleg") },
+      },
+      "/api/v1/supplier-returns/{id}/ship": { post: { summary: "Versenden und ausbuchen", description: "Benötigt return.supplier. Bucht „Lieferantenretoure“ aus der gewählten Bestandsart; nur vorhandener Bestand. Idempotent.", parameters: [idParam], responses: { "201": { description: "Versendet" }, "200": { description: "Bereits versendet" }, ...errResponses } } },
+      "/api/v1/supplier-returns/{id}/credit": { post: { summary: "Gutschrift erfassen", description: "Nur nach dem Versand. Die Abweichung zum erwarteten Wert wird festgehalten.", parameters: [idParam], requestBody: body("SupplierReturnCredit"), responses: ok("Beleg") } },
+      "/api/v1/supplier-returns/{id}/cancel": { post: { summary: "Entwurf verwerfen", description: "Versendete Rücksendungen können nicht verworfen werden.", parameters: [idParam], requestBody: body("ReturnCancel"), responses: ok("Beleg") } },
+      "/api/v1/supplier-returns/{id}/pdf": { get: { summary: "Rücksendeschein als PDF", parameters: [idParam], responses: { "200": { description: "PDF" }, ...errResponses } } },
       "/api/v1/assortment": { get: { summary: "ABC/XYZ-Analyse, Matrix und Langsamdreher", description: "Benötigt assortment.read. Rechnet bei jedem Aufruf aus dem Bestandsbuch (Verkäufe abzüglich Kundenretouren und Stornos), bewertet zum heutigen Verkaufspreis brutto, ohne Preis zum Einstandspreis.", parameters: queryParams(assortmentQuerySchema), responses: ok("Analyse") } },
       "/api/v1/assortment/export": { get: { summary: "Analyse als CSV (Semikolon, deutsches Zahlenformat)", parameters: queryParams(assortmentQuerySchema), responses: { "200": { description: "CSV" }, ...errResponses } } },
       "/api/v1/assortment/apply": { post: { summary: "Berechnete Klassen in den Artikelstamm übernehmen", description: "Benötigt assortment.manage. Ohne productIds alle Artikel mit geänderter Klasse. Eine offene XYZ-Klasse lässt den bisherigen Wert stehen. Jede Änderung steht in der Artikelhistorie, die Übernahme im unveränderlichen Protokoll.", requestBody: body("AssortmentApply"), responses: { "201": { description: "Übernommen" }, ...errResponses } } },

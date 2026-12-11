@@ -53,9 +53,23 @@ Dienste: `db` (PostgreSQL), `migrate` (einmalig `prisma migrate deploy`), `app` 
 ## Teststrategie
 
 - **Unit-Tests** (`src/**/*.test.ts`): GTIN-Prüfziffern, Validierungsschemas, Qualitätsbewertung, Rechte-Matrix, Importzuordnung und -parser, Änderungsdiff.
-- **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes; ab Phase 2 zusätzlich Kalkulation, zeitgesteuerte Preise mit fester Uhr, Vier-Augen-Prinzip (auch per Datenbank-Constraint), idempotente Kassenübergabe, Druckaufträge und Etiketten-PDF; ab Phase 5 Kundenaufträge mit Reservierung, gleichzeitiger Bestätigung knapper Ware, Ausgabe und Fehlware über den Wareneingang.
+- **Integrationstests** (`tests/integration`): echte PostgreSQL-Datenbank. Prüfen Anlage, Bearbeitung, optimistische Sperre, Mandantentrennung, Rechte, Änderungshistorie, Lösch- und Änderungsschutz per Trigger, Suche, Import (Validierung, Dubletten, Idempotenz), Export und die REST-API inklusive Fehlercodes; ab Phase 2 zusätzlich Kalkulation, zeitgesteuerte Preise mit fester Uhr, Vier-Augen-Prinzip (auch per Datenbank-Constraint), idempotente Kassenübergabe, Druckaufträge und Etiketten-PDF; ab Phase 5 Kundenaufträge mit Reservierung, gleichzeitiger Bestätigung knapper Ware, Ausgabe und Fehlware über den Wareneingang, Sortimentsanalyse sowie Kunden- und Lieferantenretouren.
 - **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, Kundenauftrag mit Reservierung und Ausgabe, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute).
 - Die Test-Setups brechen ab, wenn der Datenbankname nicht „test“ enthält, damit keine Entwicklungsdaten gelöscht werden.
+
+## Tatsächliche Ergebnisse Phase 5, Retouren (Stand 11.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESLint | ohne Befund |
+| TypeScript | ohne Fehler |
+| `next build` | erfolgreich |
+| Unit-Tests | 134 bestanden, neu: zurücknehmbare Menge, Rundung und Summe, bereits zurückgegebene Mengen je Bezugsposition, Bestandsart je Zustand und Vorschlag je Grund, Rechte der Retouren |
+| Integrationstests | 114 bestanden (PostgreSQL 16), neu: Kundenretoure aus Auftrag mit Preis nach Rabatt, Mengengrenze inkl. offener Entwürfe, Einbuchung je Zustand, idempotentes Buchen, Unveränderlichkeit per Trigger, kein Storno über das Bestandsbuch; Laufkundschaft mit Regalpreis; Lieferantenretoure aus Wareneingang mit Bestandsart nach Grund, Ausbuchung nur aus vorhandenem Bestand, Gutschrift mit Abweichung, Sperre des Wareneingang-Stornos, offene und überfällige Gutschriften; Belege als PDF |
+| E2E (Playwright, Chromium, inkl. axe) | 29 bestanden (Desktop und Tablet), neu: Kundenretoure durch den Verkauf anlegen und buchen, Gutschrift durch den Einkauf, kein Zugriff für die Stammdatenpflege |
+| Migrationen | `prisma migrate deploy` auf leerer Testdatenbank erfolgreich (E2E-Setup), Demodaten zweimal hintereinander eingespielt (idempotent) |
+
+**Nicht geprüft:** Druckbild der Retourenbelege auf echten Druckern.
 
 ## Tatsächliche Ergebnisse Phase 5, Sortimentsanalyse (Stand 11.12.2026)
 
