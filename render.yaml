@@ -1,0 +1,33 @@
+# MÜLLER ONE – Online-Testversion auf Render (https://render.com)
+# Einrichtung: Render-Dashboard > New > Blueprint > dieses Repository wählen > Apply.
+# Legt eine kostenlose Postgres-Datenbank und einen kostenlosen Webdienst in Frankfurt an.
+# Nur synthetische Demodaten, Kasse im Trainingsmodus (TSE-Simulation).
+services:
+  - type: web
+    name: mueller-one-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile.demo
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mueller-one-demo-db
+          property: connectionString
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: TSE_PROVIDER
+        value: simulation
+      - key: PRICE_SCHEDULER_INTERVAL_SECONDS
+        value: "60"
+
+databases:
+  - name: mueller-one-demo-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "17"
+    databaseName: mueller_one
+    user: mueller

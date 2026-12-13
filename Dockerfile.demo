@@ -1,0 +1,22 @@
+# MÜLLER ONE – Online-Testversion (Demo) mit synthetischen Demodaten
+# Wird von render.yaml verwendet. Beim Start: Migrationen, Demodaten (idempotent), dann Server.
+# NICHT für den Echtbetrieb: dafür das normale Dockerfile verwenden.
+FROM node:22-bookworm-slim
+WORKDIR /app
+# Die Prisma-Migrations-Engine benötigt OpenSSL
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json prisma.config.ts ./
+COPY prisma ./prisma
+RUN npm ci
+COPY . .
+ENV NEXT_OUTPUT=standalone \
+    NEXT_TELEMETRY_DISABLED=1
+RUN npx prisma generate && npm run build \
+    && cp -r .next/static .next/standalone/.next/static \
+    && cp -r public .next/standalone/public
+ENV NODE_ENV=production \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0 \
+    TSE_PROVIDER=simulation
+EXPOSE 3000
+CMD ["sh", "docker/demo/start.sh"]
