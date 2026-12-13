@@ -11,7 +11,7 @@
   Datensätze anderer Organisationen liefern „nicht gefunden“ (keine Informationspreisgabe, getestet).
 - **Minimalprinzip:** Jede Rolle erhält nur die Rechte ihres Arbeitsbereichs. Der Verkauf führt Kundenaufträge, kann aber nicht beim Lieferanten bestellen; das Lager gibt Ware aus, legt aber keine Aufträge an.
 
-## Rechte (Stand Phase 5)
+## Rechte (Stand Phase 5, Benutzerverwaltung)
 
 | Recht | Beschreibung |
 | --- | --- |
@@ -35,6 +35,7 @@
 | `label.print` | Etiketten-Druckaufträge anlegen, drucken, bestätigen |
 | `label.design` | Etikettenvorlagen gestalten |
 | `admin.users` | Benutzer und Rollen einsehen |
+| `admin.manage` | Benutzer anlegen, sperren, Rollen zuweisen, Passwort und Zwei-Faktor zurücksetzen, MFA-Pflicht je Rolle |
 | `inventory.read` | Bestände, Buchungsjournal und Reservierungen einsehen |
 | `inventory.post` | Manuelle Bestandsbuchungen (Umlagerung, Abschrift, Bruch, Retoure …) |
 | `inventory.reverse` | Buchungen und gebuchte Wareneingänge stornieren (Gegenbuchung) |
@@ -83,6 +84,7 @@
 | label.print | ✓ | ✓ | ✓ | – | ✓ | ✓ |
 | label.design | ✓ | ✓ | ✓ | – | – | – |
 | admin.users | ✓ | – | – | – | – | – |
+| admin.manage | ✓ | – | – | – | – | – |
 | inventory.read | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | inventory.post | ✓ | ✓ | – | – | ✓ | – |
 | inventory.reverse | ✓ | ✓ | – | – | – | – |
@@ -112,12 +114,14 @@ Vier-Augen-Prinzip für Preise: Antragsteller ≠ Freigebender wird im Dienst un
 Quelle der Wahrheit ist `src/server/authz/permissions.ts`; der Seed gleicht Tabellen `permissions`, `roles` und
 `role_permissions` daraus ab. Die Seite *Administration* zeigt die tatsächlich in der Datenbank hinterlegte Matrix.
 
+## Zwei-Faktor-Anmeldung und Benutzerverwaltung
+
+TOTP über das Better-Auth-Plugin `twoFactor`. Pflicht je Rolle (`roles.requires_mfa`), voreingestellt für Administration und Marktleitung (Entscheidung E9), für Administration nicht abschaltbar. Solange Startpasswort oder verlangte MFA-Einrichtung offen sind, ist nur „Mein Konto“ erreichbar. Details: [21-benutzerverwaltung.md](21-benutzerverwaltung.md).
+
 ## Geplante Erweiterungen
 
 | Thema | Planung |
 | --- | --- |
-| MFA | TOTP über das Better-Auth-Plugin `twoFactor`, Pflicht für Administration und Marktleitung (Entscheidung E9) |
 | Standortbezogene Rechte | `user_roles` um `store_id` erweitern (Rolle gilt nur für einen Markt) |
 | Vier-Augen-Prinzip | Für Preise (Phase 2), Inventurdifferenzen ab Schwellenwert (Phase 3) und Bestellungen ab Wertgrenze (Phase 4) umgesetzt. Weitere kritische Änderungen (Auslistung, Inventurdifferenzen) werden beantragt und von einer zweiten Person mit Freigaberecht bestätigt; Antragsteller ≠ Freigebender wird serverseitig erzwungen |
-| Benutzerverwaltung | Anlegen, Sperren, Rollen zuweisen in der Oberfläche; jede Änderung im Audit Log |
 | Rechte je Phase | z. B. `price.update`, `price.approve`, `stock.post`, `stock.correct`, `inventory.approve`, `purchase.approve` |

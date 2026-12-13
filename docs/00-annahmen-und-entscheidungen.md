@@ -54,6 +54,7 @@
 | Nr. | Entscheidung | Datum | Umsetzung |
 | --- | --- | --- | --- |
 | E1 | Eigene Kasse in MÜLLER ONE mit zertifizierter Cloud-TSE (vorgesehen fiskaly SIGN DE) statt Anbindung eines fremden Kassensystems. | 11.12.2026 | [20-kasse.md](20-kasse.md); bis zur Einrichtung der TSE läuft eine Simulation (A41) |
+| E9 | Zwei-Faktor-Anmeldung (TOTP) ist Pflicht für Administration und Marktleitung; die Administration kann sie für weitere Rollen einschalten, für die Administration bleibt sie immer Pflicht. | 11.12.2026 | [21-benutzerverwaltung.md](21-benutzerverwaltung.md) |
 
 ## Offene fachliche Entscheidungen
 
@@ -66,7 +67,6 @@
 | E6 | Freigabeprozess (Vier-Augen-Prinzip) für welche Änderungen: Preise, Auslistung, Inventurdifferenzen ab Betrag X? – Vorgaben siehe A14, A17 | Phase 2 | Marktleitung |
 | E7 | Wo werden Produktbilder, Sicherheitsdatenblätter und Lieferscheine gespeichert (lokal, S3-kompatibler Speicher)? Aufbewahrungsfristen? | Phase 1 (Dokumente) | IT / Datenschutz |
 | E8 | Werden mehrere Organisationen (z. B. Schwesterunternehmen) in einer Instanz betrieben? | Phase 1 (Ende) | Geschäftsführung |
-| E9 | Ist MFA für alle Benutzer oder nur für privilegierte Rollen verpflichtend? | Phase 1 (Ende) | IT-Sicherheit |
 | E11 | Werden elektronische Preisschilder (ESL) eingesetzt, und welches System? | Phase 6 | Marktleitung / IT |
 | E12 | Wer gibt Bestellungen frei (Marktleitung, Geschäftsführung, je Warengruppe)? Die Grenze ist entschieden: ab 2.500 € netto (10.12.2026). Vorgabe bis zur Klärung: Marktleitung, siehe A21 | Phase 4 | Geschäftsführung / Marktleitung |
 | E10 | Rechtliche Prüfung GoBD/DSGVO (Verfahrensdokumentation, Löschkonzept) durch Steuerberatung/Datenschutzbeauftragte. | vor Produktivstart | extern |

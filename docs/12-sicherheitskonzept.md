@@ -19,7 +19,7 @@
 ## Offen (siehe Backlog und Risikoregister)
 
 - Content-Security-Policy mit Nonces
-- Zwei-Faktor-Anmeldung, Passwort-Reset, Benutzerverwaltung in der Oberfläche
+- Passwort-Reset per E-Mail (Benutzerverwaltung und Zwei-Faktor-Anmeldung sind umgesetzt, siehe [21-benutzerverwaltung.md](21-benutzerverwaltung.md))
 - Datenschutz-Funktionen: Auskunft, Löschkonzept für personenbezogene Daten, Aufbewahrungsfristen
 - Backup und Wiederherstellung: geplant sind tägliche `pg_dump`-Sicherungen plus WAL-Archivierung, verschlüsselt und außerhalb des Servers gespeichert, mit regelmäßigen Wiederherstellungstests. Noch nicht umgesetzt.
 - Protokollierung sicherheitsrelevanter Ereignisse (Anmeldungen, Rechteänderungen) und Monitoring

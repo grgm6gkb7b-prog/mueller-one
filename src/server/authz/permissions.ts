@@ -49,6 +49,7 @@ export const PERMISSIONS = {
   "pos.sell": { module: "pos", description: "Kasse öffnen, kassieren, Kundenaufträge und Retouren abrechnen, Einlagen/Entnahmen und Tagesabschluss" },
   "pos.manage": { module: "pos", description: "Kassen anlegen und verwalten" },
   "admin.users": { module: "administration", description: "Benutzer und Rollen einsehen" },
+  "admin.manage": { module: "administration", description: "Benutzer anlegen, sperren, Rollen zuweisen, Passwort und Zwei-Faktor zurücksetzen, MFA-Pflicht je Rolle festlegen" },
 } as const;
 
 export type PermissionKey = keyof typeof PERMISSIONS;
@@ -59,6 +60,8 @@ export type RoleDefinition = {
   key: string;
   name: string;
   description: string;
+  /** Voreinstellung der MFA-Pflicht beim Anlegen der Rolle (danach in der Administration änderbar, außer ADMIN). */
+  requiresMfa?: boolean;
   permissions: readonly PermissionKey[];
 };
 
@@ -68,12 +71,14 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
     key: "ADMIN",
     name: "Administration",
     description: "Vollzugriff inkl. Benutzerverwaltung",
+    requiresMfa: true,
     permissions: ALL_PERMISSIONS,
   },
   {
     key: "MARKTLEITUNG",
     name: "Marktleitung",
     description: "Fachlicher Vollzugriff auf Artikel, ohne Systemadministration",
+    requiresMfa: true,
     permissions: [
       "product.read",
       "product.create",
@@ -167,3 +172,6 @@ export function permissionsForRoles(roleKeys: readonly string[]): Set<Permission
   }
   return result;
 }
+
+/** Rollen, deren MFA-Pflicht nicht abgeschaltet werden kann. */
+export const MFA_ALWAYS_REQUIRED_ROLES: readonly string[] = ["ADMIN"];

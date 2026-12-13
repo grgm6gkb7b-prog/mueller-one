@@ -23,8 +23,8 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 | --- | --- | :-: | :-: |
 | B-ADM-01 | Anmeldung mit E-Mail und Passwort, ohne Selbstregistrierung | M | ✅ |
 | B-ADM-02 | Rollen- und Rechteprüfung serverseitig | M | ✅ |
-| B-ADM-03 | Benutzer anlegen, sperren, Rollen zuweisen in der Oberfläche | M | ⏳ |
-| B-ADM-04 | MFA (TOTP) für privilegierte Rollen | M | ⏳ |
+| B-ADM-03 | Benutzer anlegen, sperren, Rollen zuweisen in der Oberfläche | M | ✅ |
+| B-ADM-04 | MFA (TOTP) für privilegierte Rollen | M | ✅ |
 | B-ADM-05 | Standorte, Lager und Lagerplätze pflegen | M | ⏳ |
 | B-ADM-06 | Passwort zurücksetzen per E-Mail (Mailversand klären) | S | ⏳ |
 | B-ADM-07 | Standortbezogene Rollen | S | ⏳ |

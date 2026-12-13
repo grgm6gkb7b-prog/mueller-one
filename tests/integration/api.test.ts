@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { auth } from "@/server/auth";
+import { db } from "@/server/db";
 import { createUser } from "@/server/setup/organization";
 import { GET as listRoute, POST as createRoute } from "@/app/api/v1/products/route";
 import { GET as getRoute, PUT as putRoute } from "@/app/api/v1/products/[id]/route";
@@ -37,6 +38,15 @@ describe("REST-API mit Authentifizierung und Berechtigungen", () => {
     const res = await listRoute(req("/api/v1/products"), noParams);
     expect(res.status).toBe(401);
     expect((await res.json()).error.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("sperrt die API, bis die verlangte Zwei-Faktor-Anmeldung eingerichtet ist", async () => {
+    const blocked = await listRoute(req("/api/v1/products", { cookie: cookies.admin }), noParams);
+    expect(blocked.status).toBe(403);
+    expect(await blocked.json()).toMatchObject({ error: { code: "ACCOUNT_SETUP_REQUIRED", details: { step: "MFA" } } });
+    // Einrichtung simuliert (der TOTP-Ablauf selbst ist im E2E-Test abgedeckt)
+    await db.user.updateMany({ where: { email: "admin@test.local" }, data: { twoFactorEnabled: true } });
+    expect((await listRoute(req("/api/v1/products", { cookie: cookies.admin }), noParams)).status).toBe(200);
   });
 
   it("lehnt falsche Passwörter ab", async () => {
@@ -87,7 +97,7 @@ describe("REST-API mit Authentifizierung und Berechtigungen", () => {
   it("liefert eine gültige OpenAPI-Beschreibung", async () => {
     const doc = await openapiRoute().json();
     expect(doc.openapi).toBe("3.1.0");
-    expect(Object.keys(doc.paths)).toEqual(expect.arrayContaining(["/api/v1/products", "/api/v1/products/{id}", "/api/v1/imports/{id}/commit", "/api/v1/pos/receipts/{id}/complete"]));
+    expect(Object.keys(doc.paths)).toEqual(expect.arrayContaining(["/api/v1/products", "/api/v1/products/{id}", "/api/v1/imports/{id}/commit", "/api/v1/pos/receipts/{id}/complete", "/api/v1/users/{id}/mfa-reset"]));
     expect(doc.components.schemas.ProductInput.properties.articleNumber).toBeDefined();
   });
 });

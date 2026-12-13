@@ -65,7 +65,7 @@ export const NAV_MODULES: NavModule[] = [
   { slug: "workflow", label: "Workflow Center", description: "Aufgaben, Freigaben und Eskalationen", href: "/modules/workflow", icon: Workflow, status: "planned", phase: 6 },
   { slug: "integration", label: "Integration Hub", description: "Kasse, EDI (EANCOM), DATANORM, BMEcat, DATEV", href: "/modules/integration", icon: PlugZap, status: "planned", phase: 6, scope: ["CSV/Excel-Artikelimport ist bereits in Product Intelligence verfügbar"] },
   { slug: "retail-ai", label: "Retail AI", description: "KI-Assistent mit kontrolliertem Datenzugriff", href: "/modules/retail-ai", icon: Brain, status: "planned", phase: 6 },
-  { slug: "administration", label: "Administration", description: "Benutzer, Rollen und Berechtigungen", href: "/administration", icon: Cog, status: "partial", phase: 1, permission: "admin.users", scope: ["Rollen- und Rechteübersicht, Benutzerliste (nur lesend)", "Benutzer anlegen/bearbeiten und MFA (geplant)"] },
+  { slug: "administration", label: "Administration", description: "Benutzer, Rollen und Berechtigungen", href: "/administration", icon: Cog, status: "active", phase: 1, permission: "admin.users", scope: ["Benutzer anlegen, Rollen zuweisen, sperren, Passwort und Zwei-Faktor zurücksetzen", "Zwei-Faktor-Pflicht je Rolle, Rechtematrix, Änderungsverlauf"] },
 ];
 
 export const STATUS_TEXT: Record<ModuleStatus, string> = {

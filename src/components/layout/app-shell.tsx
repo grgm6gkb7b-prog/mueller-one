@@ -1,5 +1,5 @@
 "use client";
-import { LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from "lucide-react";
+import { LogOut, Menu, UserCog, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -190,10 +190,13 @@ export function AppShell({ user, org, children }: { user: ShellUser; org: ShellO
               <Sun className="hidden dark:block" />
               <Moon className="dark:hidden" />
             </Button>
-            <div className="hidden text-right leading-tight lg:block">
+            <Link href="/account" className="hidden rounded-md px-2 py-1 text-right leading-tight hover:bg-muted lg:block" title="Mein Konto">
               <div className="text-sm font-medium">{user.name}</div>
               <div className="text-xs text-muted-foreground">{user.roles.join(", ") || "Keine Rolle"}</div>
-            </div>
+            </Link>
+            <Button asChild variant="ghost" size="icon" className="lg:hidden">
+              <Link href="/account" aria-label="Mein Konto" title="Mein Konto"><UserCog /></Link>
+            </Button>
             <Button variant="ghost" size="icon" onClick={signOut} aria-label="Abmelden" title="Abmelden">
               <LogOut />
             </Button>
@@ -203,7 +206,7 @@ export function AppShell({ user, org, children }: { user: ShellUser; org: ShellO
           {children}
         </main>
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-6 py-3 text-xs text-muted-foreground">
-          <span>MÜLLER ONE · Phase 1 (Entwicklungsstand)</span>
+          <span>MÜLLER ONE · Entwicklungsstand</span>
           <span className="flex items-center gap-2">
             <Badge variant="outline">{org.name}</Badge>
           </span>

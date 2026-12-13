@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ownPasswordSchema, passwordResetSchema, roleMfaSchema, userCreateSchema, userUpdateSchema } from "@/modules/users/schema";
 import { addToReceiptSchema, cashMovementSchema, completeSchema, lineUpdateSchema, receiptListQuerySchema, registerCreateSchema, registerUpdateSchema, shiftCloseSchema, shiftOpenSchema, voidSchema } from "@/modules/pos/schema";
 import { customerReturnCreateSchema, customerReturnItemCreateSchema, customerReturnItemUpdateSchema, customerReturnUpdateSchema, returnCancelSchema, returnListQuerySchema, supplierCreditSchema, supplierReturnCreateSchema, supplierReturnItemCreateSchema, supplierReturnItemUpdateSchema, supplierReturnUpdateSchema } from "@/modules/returns/schema";
 import { fixtureCreateSchema, fixtureUpdateSchema, floorSchema, placementCreateSchema, placementUpdateSchema, spaceQuerySchema } from "@/modules/space/schema";
@@ -83,7 +84,7 @@ export function buildOpenApiDocument() {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.9.0",
+      version: "0.10.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -157,6 +158,11 @@ export function buildOpenApiDocument() {
         SpacePlacementInput: schema(placementCreateSchema),
         SpacePlacementUpdate: schema(placementUpdateSchema),
         SpaceFloor: schema(floorSchema),
+        UserCreate: schema(userCreateSchema),
+        UserUpdate: schema(userUpdateSchema),
+        PasswordReset: schema(passwordResetSchema),
+        OwnPasswordChange: schema(ownPasswordSchema),
+        RoleMfa: schema(roleMfaSchema),
         PosRegisterInput: schema(registerCreateSchema),
         PosRegisterUpdate: schema(registerUpdateSchema),
         PosShiftOpen: schema(shiftOpenSchema),
@@ -515,6 +521,20 @@ export function buildOpenApiDocument() {
         get: { summary: "Vorgaben der Sortimentsanalyse", responses: ok("Vorgaben") },
         put: { summary: "Vorgaben ändern", description: "Benötigt assortment.manage.", requestBody: body("AssortmentSettings"), responses: ok("Gespeichert") },
       },
+      "/api/v1/users": {
+        get: { summary: "Benutzer der Organisation", description: "Benötigt admin.users. Filter q (Name/E-Mail) und status=active|inactive.", responses: ok("Liste") },
+        post: { summary: "Benutzer anlegen", description: "Benötigt admin.manage. Startpasswort (mind. 12 Zeichen) muss bei der ersten Anmeldung geändert werden. E-Mail-Adresse systemweit eindeutig (409).", requestBody: body("UserCreate"), responses: { "201": { description: "Angelegt" }, ...errResponses } },
+      },
+      "/api/v1/users/{id}": {
+        get: { summary: "Benutzer mit Änderungsverlauf", description: "Benötigt admin.users.", parameters: [idParam], responses: ok("Benutzer") },
+        patch: { summary: "Name, Rollen, sperren/entsperren", description: "Benötigt admin.manage. Nicht das eigene Konto sperren oder sich selbst die Benutzerverwaltung entziehen; mindestens ein aktiver Administrator bleibt (409). Sperren beendet alle Sitzungen.", parameters: [idParam], requestBody: body("UserUpdate"), responses: ok("Gespeichert") },
+      },
+      "/api/v1/users/{id}/password-reset": { post: { summary: "Neues Startpasswort setzen", description: "Benötigt admin.manage. Beendet alle Sitzungen des Benutzers.", parameters: [idParam], requestBody: body("PasswordReset"), responses: ok("Zurückgesetzt") } },
+      "/api/v1/users/{id}/mfa-reset": { post: { summary: "Zwei-Faktor-Einrichtung entfernen", description: "Benötigt admin.manage. Nicht für das eigene Konto. Beendet alle Sitzungen; bei Pflichtrollen wird die Einrichtung erneut verlangt.", parameters: [idParam], responses: ok("Zurückgesetzt") } },
+      "/api/v1/roles": { get: { summary: "Rollen mit MFA-Pflicht", description: "Benötigt admin.users.", responses: ok("Liste") } },
+      "/api/v1/roles/{id}": { patch: { summary: "MFA-Pflicht einer Rolle festlegen", description: "Benötigt admin.manage. Für ADMIN immer Pflicht (409).", parameters: [idParam], requestBody: body("RoleMfa"), responses: ok("Gespeichert") } },
+      "/api/v1/account": { get: { summary: "Eigenes Konto mit offenem Pflichtschritt (PASSWORD, MFA)", description: "Auch erreichbar, solange ein Pflichtschritt offen ist. Andere Endpunkte antworten dann mit 403 ACCOUNT_SETUP_REQUIRED.", responses: ok("Konto") } },
+      "/api/v1/account/password": { post: { summary: "Eigenes Passwort ändern", description: "Prüft das bisherige Passwort; beendet alle anderen Sitzungen.", requestBody: body("OwnPasswordChange"), responses: { "204": { description: "Geändert" }, ...errResponses } } },
       "/api/v1/pos/registers": {
         get: { summary: "Kassen mit offener Schicht", description: "Benötigt pos.read.", responses: ok("Liste") },
         post: { summary: "Kasse anlegen", description: "Benötigt pos.manage. Kassennummer je Organisation eindeutig; jede Kasse erhält eine eigene TSE-Client-ID.", requestBody: body("PosRegisterInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },

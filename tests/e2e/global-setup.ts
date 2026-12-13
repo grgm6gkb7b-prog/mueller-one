@@ -8,4 +8,5 @@ export default function globalSetup() {
   execSync("npx prisma migrate deploy", { env, stdio: "inherit" });
   execSync("npx tsx tests/support/reset-test-db.ts", { env, stdio: "inherit" });
   execSync("npx tsx prisma/seed.ts", { env, stdio: "inherit" });
+  execSync("npx tsx tests/support/enroll-e2e-mfa.ts", { env, stdio: "inherit" });
 }

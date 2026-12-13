@@ -46,3 +46,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+
+# E2E: TOTP-Schlüssel der Testbenutzer (nur Testdatenbank)
+/tests/e2e/.auth/
