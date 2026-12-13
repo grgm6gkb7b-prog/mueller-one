@@ -132,6 +132,7 @@ async function main() {
     const returns = await seedReturns(existing.id);
     const fixtures = await seedSpace(existing.id);
     const registers = await seedPos(existing.id);
+    await seedLinks(existing.id);
     console.log(
       `Demo-Mandant „${existing.name}“ ist bereits vorhanden – Artikel bleiben unverändert, Rollen abgeglichen` +
         (added ? `, ${added} Benutzer ergänzt` : "") +
@@ -264,6 +265,7 @@ async function main() {
   const returns = await seedReturns(orgId);
   const fixtures = await seedSpace(orgId);
   const registers = await seedPos(orgId);
+  await seedLinks(orgId);
   console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen, ${registers} Kasse (TSE-Simulation).`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
@@ -632,6 +634,19 @@ async function seedPos(orgId: string): Promise<number> {
   if (!store) return 0;
   await db.cashRegister.create({ data: { organizationId: orgId, storeId: store.id, code: "K1", name: "Hauptkasse (Demo)", tseClientId: randomUUID() } });
   return 1;
+}
+
+/** DEMODATEN Bezüge: Alternativen und Zubehör an Elektrowerkzeugen. Läuft nur ohne vorhandene Bezüge. */
+async function seedLinks(orgId: string): Promise<void> {
+  if (await db.productRelation.count({ where: { product: { organizationId: orgId } } })) return;
+  const products = await db.product.findMany({ where: { organizationId: orgId, articleNumber: { in: ["100001", "100002", "100010", "100021"] } } });
+  const id = (nr: string) => products.find((p) => p.articleNumber === nr)?.id;
+  const links: [string, string, "ALTERNATIVE" | "ACCESSORY"][] = [["100001", "100002", "ALTERNATIVE"], ["100001", "100010", "ACCESSORY"], ["100002", "100021", "ACCESSORY"]];
+  for (const [a, b, type] of links) {
+    const productId = id(a);
+    const relatedProductId = id(b);
+    if (productId && relatedProductId) await db.productRelation.create({ data: { productId, relatedProductId, type } });
+  }
 }
 
 main()

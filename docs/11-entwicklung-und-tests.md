@@ -57,6 +57,16 @@ Dienste: `db` (PostgreSQL), `migrate` (einmalig `prisma migrate deploy`), `app` 
 - **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, Kundenauftrag mit Reservierung und Ausgabe, Retouren, Marktplan und Regalplanung, Benutzerverwaltung mit Zwei-Faktor-Einrichtung, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung (auch für die Code-Prüfung) über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute). Für Administration und Marktleitung richtet das globale Setup TOTP-Schlüssel ein; der Login-Helfer berechnet die Codes.
 - Die Test-Setups brechen ab, wenn der Datenbankname nicht „test“ enthält, damit keine Entwicklungsdaten gelöscht werden.
 
+## Tatsächliche Ergebnisse Phase 1, Varianten und Bezüge (Stand 13.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESLint | ohne Befund |
+| TypeScript | ohne Fehler |
+| `next build` | erfolgreich |
+| Unit- und Integrationstests | 302 bestanden in 36 Dateien (PostgreSQL 16), neu: Varianten mit Merkmalen, eine Ebene, ein Hauptartikel; Ersatzartikel ohne Doppel und Kreis; Alternativen in beide Richtungen; Vorschläge über die Ersatzkette; Hinweis an Kasse und Kundenauftrag; Historie beider Artikel |
+| E2E (Playwright, Chromium, inkl. axe) | 37 bestanden (Desktop und Tablet), neu: Zubehör und Variante am Artikel pflegen, Anzeige bei der Variante |
+
 ## Tatsächliche Ergebnisse Phase 5, DSFinV-K-Export (Stand 13.12.2026)
 
 | Prüfung | Ergebnis |

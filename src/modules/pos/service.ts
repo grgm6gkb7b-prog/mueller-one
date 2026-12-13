@@ -9,6 +9,7 @@ import { postStockTx, TX_OPTIONS, type Actor, type StockIssue } from "@/modules/
 import { nextNumber } from "@/modules/inventory/numbers";
 import { checkQuantity } from "@/modules/inventory/quantity";
 import { loadPriceLists, resolvePrices } from "@/modules/pricing/data";
+import { suggestionText } from "@/modules/products/relations";
 import { checkPayments, orderOutstanding, posLineGross, processData, shiftReport, sum, taxGroups, tseQrCode, type ShiftReport, type TaxGroup } from "./calc";
 import type { PosLineKind, PosPaymentMethod, PosReceiptKind, PosReceiptStatus, TseStatus } from "./labels";
 import { addToReceiptSchema, cashMovementSchema, completeSchema, lineUpdateSchema, receiptListQuerySchema, registerCreateSchema, registerUpdateSchema, shiftCloseSchema, shiftOpenSchema, voidSchema } from "./schema";
@@ -639,7 +640,7 @@ export async function addToReceipt(ctx: InventoryContext, registerId: string, in
   if (v.code) {
     const p = await findProduct(ctx.organizationId, v.code);
     if (!p) throw new ValidationError(`Kein Artikel zu „${v.code}“ gefunden.`, { code: ["Artikel nicht gefunden. Bitte Barcode oder Artikelnummer prüfen."] });
-    if (NOT_SELLABLE[p.status]) throw new ValidationError(`${p.articleNumber} ${p.name} ${NOT_SELLABLE[p.status]} und kann nicht verkauft werden.`, { code: [`Artikel ${NOT_SELLABLE[p.status]}.`] });
+    if (NOT_SELLABLE[p.status]) throw new ValidationError(`${p.articleNumber} ${p.name} ${NOT_SELLABLE[p.status]} und kann nicht verkauft werden.${await suggestionText(ctx.organizationId, p.id)}`, { code: [`Artikel ${NOT_SELLABLE[p.status]}.`] });
     if (!p.taxCode) throw new ValidationError(`${p.articleNumber} ${p.name} hat keinen Steuerschlüssel. Bitte im Artikelstamm ergänzen.`, { code: ["Steuerschlüssel fehlt."] });
     const qc = checkQuantity(v.quantity, { unitDecimals: p.baseUnit.decimals, unitLabel: p.baseUnit.name });
     if (!qc.ok) throw new ValidationError(`${p.articleNumber}: ${qc.message}`, { quantity: [qc.message] });

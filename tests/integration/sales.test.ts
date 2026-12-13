@@ -8,6 +8,7 @@ import { ensurePricingSetup, loadPriceLists } from "@/modules/pricing/data";
 import { getOrder, markOrdered, submitOrder } from "@/modules/purchasing/orders";
 import { buildSuggestions } from "@/modules/purchasing/suggestions";
 import { cancelReceipt, createReceipt, postReceipt, scanReceiptItem } from "@/modules/receiving/service";
+import { addRelation } from "@/modules/products/relations";
 import { createCustomer, getCustomer, listCustomers, updateCustomer } from "@/modules/sales/customers";
 import {
   addSalesItem,
@@ -143,6 +144,15 @@ describe("Angebot und Auftrag", () => {
     expect(u).toMatchObject({ requestedDate: "2026-12-14", deliveryAddress: "Baustelle\nGartenweg 4\n12345 Musterstadt" });
     await expect(updateSalesOrder(sell(), o.id, { customerId: c.id, version: o.version })).rejects.toBeInstanceOf(ConflictError);
     expect((await getSalesOrder(sell(), o.id, { now: new Date("2026-12-20T10:00:00Z") })).overdue).toBe(true);
+  });
+  it("nimmt ausgelistete Artikel nicht auf und schlägt den Ersatzartikel vor", async () => {
+    const c = await customer();
+    const old = await product("9.99", { name: "Altes Modell" });
+    const successor = await product("11.99", { name: "Neues Modell" });
+    await db.product.update({ where: { id: old.id }, data: { status: "DELISTED" } });
+    await addRelation(org.ctx(), old.id, { relatedProductId: successor.id, type: "REPLACEMENT" });
+    const o = await createSalesOrder(sell(), { customerId: c.id }, { now: T0 });
+    await expect(addSalesItem(sell(), o.id, { productId: old.id, quantity: "1" })).rejects.toThrow(new RegExp(`ausgelistet.*Vorschlag: ${successor.fields.articleNumber} Neues Modell`));
   });
 });
 

@@ -7,6 +7,7 @@ import { ConflictError, InsufficientStockError, NotFoundError, ValidationError }
 import { actorOf, isUuid, parse, type Clock, type InventoryContext } from "@/modules/inventory/context";
 import { postStockTx, TX_OPTIONS, type Actor, type StockIssue } from "@/modules/inventory/ledger";
 import { nextDocumentNumber } from "@/modules/inventory/numbers";
+import { suggestionText } from "@/modules/products/relations";
 import { checkQuantity } from "@/modules/inventory/quantity";
 import { loadInventorySettings } from "@/modules/inventory/settings";
 import { loadPriceLists, resolvePrices } from "@/modules/pricing/data";
@@ -514,7 +515,7 @@ export async function addSalesItem(ctx: InventoryContext, id: string, input: unk
   const p = await db.product.findFirst({ where: { id: v.productId, organizationId: ctx.organizationId }, include: { baseUnit: true, taxCode: true } });
   if (!p) throw new ValidationError("Bitte prüfen Sie die markierten Felder.", { productId: ["Artikel nicht gefunden."] });
   if (NOT_SALEABLE.includes(p.status) || p.status === "DRAFT") {
-    throw new ValidationError(`Artikel ${p.articleNumber} ist ${p.status === "DRAFT" ? "noch in Anlage" : p.status === "BLOCKED" ? "gesperrt" : "ausgelistet"} und kann nicht verkauft werden.`, { productId: ["Artikel kann nicht verkauft werden."] });
+    throw new ValidationError(`Artikel ${p.articleNumber} ist ${p.status === "DRAFT" ? "noch in Anlage" : p.status === "BLOCKED" ? "gesperrt" : "ausgelistet"} und kann nicht verkauft werden.${await suggestionText(ctx.organizationId, p.id)}`, { productId: ["Artikel kann nicht verkauft werden."] });
   }
   if (!p.taxCode) throw new ValidationError(`Für Artikel ${p.articleNumber} ist kein Steuerschlüssel gepflegt. Bitte im Artikelstamm ergänzen.`, { productId: ["Steuerschlüssel fehlt."] });
   const qc = checkQuantity(v.quantity, { unitDecimals: p.baseUnit.decimals, unitLabel: p.baseUnit.name });
