@@ -152,6 +152,32 @@ In Erfassung ──► abschließen ──► ohne Abweichung: Zur Zahlung freig
 Rechte: Ansehen `purchase.read`, Erfassen/Abschließen/Stornieren `purchase.order`, Abweichungen entscheiden
 `purchase.approve`. Toleranzen ändern `purchase.settings` (Einkaufsregeln).
 
+## Konditionen (Staffeln, Aktionspreise, Jahresbonus)
+
+Am Lieferanten (Karte **Konditionen**) pflegt der Einkauf mit `supplier.manage`:
+
+- **Staffelpreis**: Netto-EK je Basiseinheit für einen Artikel ab einer Bestellmenge, unbefristet oder mit
+  Zeitraum. Ein befristeter Preis ab Menge 0 ist ein Aktions- oder Zeitpreis (auch eine angekündigte
+  Preiserhöhung ab einem Datum).
+- **Jahresbonus**: Prozentsatz auf das gesamte Bezugsvolumen eines Zeitraums ab einer Umsatzschwelle;
+  mehrere Stufen mit demselben Zeitraum bilden eine Bonusstaffel, es gilt die höchste erreichte Stufe.
+
+Preisfindung beim Bestellen (`src/modules/purchasing/conditions-calc.ts`): Für Menge (Basiseinheiten) und
+Tag gilt die **günstigste anwendbare Kondition**, sonst der Listen-EK abzüglich Sofortrabatt. Das gilt für
+neue Positionen, den Bestellvorschlag und das Anlegen aus dem Vorschlag. Die Position zeigt einen Hinweis,
+wenn ihr Preis vom gültigen Konditionspreis abweicht, und nennt die nächste günstigere Staffel
+(„Staffel: ab 400 gilt 3,95 €“). Der Bestellpreis wird mit der Position gespeichert; die Rechnungsprüfung
+prüft gegen ihn, spätere Konditionsänderungen ändern bestehende Bestellungen nicht.
+
+Konditionen werden nicht geändert oder gelöscht (Trigger), sondern mit Begründung **beendet** und neu
+angelegt; Anlegen und Beenden stehen im Audit Log (`SupplierCondition`). Dieselbe Staffel (Artikel, Menge,
+Zeitraum) bzw. dieselbe Bonusschwelle im selben Zeitraum ist nur einmal aktiv (409).
+
+**Bonusstand** (mit `purchase.read`): Bezugsvolumen netto seit Beginn des Zeitraums = gebuchte
+Wareneingänge zu Bestellpreisen (einwandfrei + beschädigt, ohne Zurückweisungen) abzüglich versandter
+Lieferantenretouren (A47); dazu erreichte Stufe, Bonus bisher, Abstand zur nächsten Stufe und der
+vergangene Anteil des Zeitraums.
+
 ## Lieferantenbewertung
 
 Einkauf → **Bewertung** (`/purchasing/ratings`) zeigt eine Rangliste aller Lieferanten mit Belegen im
@@ -201,15 +227,17 @@ einzelnen Bestellung, Lieferung, Retoure oder Rechnung zurückverfolgen.
 | `GET/POST /api/v1/supplier-invoices`, `GET/PATCH …/{id}` | Lieferantenrechnungen (Liste mit Zählern, Erfassen, Kopfdaten) |
 | `POST …/{id}/items`, `PATCH/DELETE …/items/{itemId}` | Rechnungspositionen |
 | `POST …/{id}/submit`, `…/decision`, `…/reopen`, `…/cancel` | Abschließen, Abweichung freigeben/beanstanden, wieder bearbeiten, stornieren |
+| `GET/POST /api/v1/suppliers/{id}/conditions` | Konditionen mit Bonusstand; Staffelpreis bzw. Bonusstufe anlegen |
+| `POST /api/v1/suppliers/{id}/conditions/{conditionId}/end` | Kondition mit Begründung beenden |
 | `GET /api/v1/supplier-ratings?from=&to=` | Lieferantenbewertung: Rangliste (`purchase.read`) |
 | `GET /api/v1/supplier-ratings/{supplierId}?from=&to=` | Bewertung eines Lieferanten mit Auffälligkeiten und Monatsverlauf |
 
-Alle Schemas stehen in der OpenAPI-Beschreibung (`/api/v1/openapi.json`, Version 0.15.0).
+Alle Schemas stehen in der OpenAPI-Beschreibung (`/api/v1/openapi.json`, Version 0.16.0).
 
 ## Grenzen dieses Stands
 
-- Keine Staffelpreise, Boni oder befristeten Konditionen (B-SUP-03); der EK kommt aus Listen-EK und Rabatt je Artikel.
+- Konditionen wirken auf den Bestellpreis; Einstand und Kalkulation im Preismanagement rechnen weiter mit Listen-EK und nachgelagerten Konditionen % am Artikel. Boni werden angezeigt, aber noch nicht gebucht oder abgerechnet (DATEV folgt).
 - Rechnungen werden manuell erfasst (keine XRechnung/ZUGFeRD-Einlesung) und noch nicht an die Buchhaltung (DATEV) übergeben; Gutschriften werden nicht gegen Rechnungen verrechnet. Eine Rechnung gehört zu genau einer Bestellung.
 - Keine Prognose- oder Saisonverfahren; der Tagesbedarf ist ein einfacher Durchschnitt.
 - Kein automatischer Versand des Bestellscheins (E-Mail/EDI folgt mit Phase 6).
-- Die Lieferantenbewertung hat feste Gewichte und Notengrenzen (A46); sie sind noch nicht je Mandant einstellbar, und Preisentwicklung sowie Konditionen (B-SUP-03) fließen noch nicht ein.
+- Die Lieferantenbewertung hat feste Gewichte und Notengrenzen (A46); sie sind noch nicht je Mandant einstellbar, und die Preisentwicklung fließt noch nicht ein.

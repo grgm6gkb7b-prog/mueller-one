@@ -161,7 +161,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                     <TD>
                       <span className="font-mono text-xs">{i.articleNumber}</span> {i.name}
                       {i.supplierArticleNumber && <div className="text-xs text-muted-foreground">Lief.-Nr. {i.supplierArticleNumber}</div>}
-                      {i.hints.length > 0 && <div className="flex flex-wrap gap-1 pt-0.5">{i.hints.map((h) => <Badge key={h.code} variant="warning" title={h.message}>{h.message}</Badge>)}</div>}
+                      {i.hints.length > 0 && <div className="flex flex-wrap gap-1 pt-0.5">{i.hints.map((h) => <Badge key={h.code} variant={h.code === "NEXT_TIER" ? "accent" : "warning"} title={h.message}>{h.message}</Badge>)}</div>}
                       {i.note && <div className="text-xs text-muted-foreground">{i.note}</div>}
                     </TD>
                     <TD className="text-right">

@@ -124,7 +124,7 @@ Status: ✅ implementiert · 🟡 Struktur angelegt, Funktion folgt · ⏳ gepla
 | two_factors | ✅ | TOTP-Schlüssel und Backup-Codes, verschlüsselt (Better Auth), ein Eintrag je Benutzer |
 | products, product_variants, product_barcodes, product_categories, product_units, unit_conversions | ✅ | siehe oben |
 | suppliers, supplier_products | ✅ (4) | mehrere Lieferanten je Artikel; Lieferant mit Bestellkonditionen (Mindestbestellwert, frachtfrei ab, Lieferzeit, Zahlungsbedingungen), Versionsnummer, `CHECK` Beträge ≥ 0, Lieferzeit 0–365 |
-| supplier_conditions | ⏳ (4) | Rabatte, Staffeln, Boni je `supplier_products`, Gültigkeitszeitraum |
+| supplier_conditions | ✅ | Staffel- und Aktionspreise je Artikel, Jahresbonusstufen je Lieferant, Gültigkeitszeitraum; unveränderlich, nur beendbar |
 | price_lists, price_history, pricing_settings, product_pricing | ✅ (2) | Zentrale und Marktpreislisten, unveränderliche Preishistorie mit `valid_from/valid_to/effective_from` und Freigabestatus (Trigger), Preisregeln, Kalkulationsvorgaben je Artikel |
 | approval_requests | ✅ (2, Preise) | Vier-Augen-Prinzip, `CHECK decided_by_id <> requested_by_id`, nicht löschbar |
 | label_templates, label_template_versions, label_print_jobs, label_print_job_items | ✅ (2) | Vorlagen mit unveränderlichen Versionen, Druckaufträge (höchstens ein offener automatischer Auftrag je Preisliste und Tag), nicht löschbar |

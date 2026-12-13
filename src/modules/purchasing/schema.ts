@@ -183,3 +183,44 @@ export const invoiceListQuerySchema = z.object({
   supplierId: z.preprocess((v) => (v === "" ? undefined : v), z.uuid().optional()),
   q: z.preprocess((v) => (typeof v === "string" ? v.trim() || undefined : v), z.string().max(100).optional()),
 });
+
+// ─── Konditionen (B-SUP-03) ──────────────────────────────────
+const zeroOrQuantity = z.preprocess(
+  (v) => (v === "" || v === undefined || v === null ? "0" : normalizeQuantityInput(v) ?? v),
+  z.string().regex(/^\d{1,11}(\.\d{1,3})?$/, "Bitte eine Menge ≥ 0 mit höchstens 3 Nachkommastellen angeben."),
+);
+const requiredPercent = z.preprocess(
+  (v) => (typeof v === "string" ? v.trim().replace(",", ".") : typeof v === "number" ? String(v) : v),
+  z.string({ error: "Bitte einen Prozentsatz angeben." }).regex(/^\d{1,3}(\.\d{1,2})?$/, "Bitte einen Prozentsatz mit höchstens 2 Nachkommastellen angeben.")
+    .refine((v) => Number(v) > 0 && Number(v) <= 100, "Bitte einen Prozentsatz über 0 und höchstens 100 angeben."),
+);
+const requiredAmount = z.preprocess(
+  (v) => (typeof v === "string" ? v.trim().replace(/\./g, (m, i, all: string) => (all.includes(",") ? "" : m)).replace(",", ".") : typeof v === "number" ? String(v) : v),
+  z.string({ error: "Bitte einen Betrag angeben." }).regex(/^\d{1,12}(\.\d{1,2})?$/, "Bitte einen Betrag ≥ 0 mit höchstens 2 Nachkommastellen angeben."),
+);
+const validity = (v: { validFrom: unknown; validTo: unknown }, ctx: z.RefinementCtx) => {
+  if (typeof v.validFrom === "string" && typeof v.validTo === "string" && v.validTo < v.validFrom) ctx.addIssue({ code: "custom", message: "Das Ende liegt vor dem Beginn.", path: ["validTo"] });
+};
+export const tierConditionSchema = z
+  .object({
+    kind: z.literal("TIER_PRICE"),
+    productId: z.uuid({ error: "Bitte einen Artikel wählen." }),
+    minQuantity: zeroOrQuantity,
+    netPrice: requiredMoney,
+    validFrom: optionalDate,
+    validTo: optionalDate,
+    note: text(300),
+  })
+  .superRefine(validity);
+export const bonusConditionSchema = z
+  .object({
+    kind: z.literal("BONUS"),
+    thresholdAmount: requiredAmount,
+    percent: requiredPercent,
+    validFrom: requiredDate("Bitte den Beginn des Bonuszeitraums angeben."),
+    validTo: requiredDate("Bitte das Ende des Bonuszeitraums angeben."),
+    note: text(300),
+  })
+  .superRefine(validity);
+export const conditionCreateSchema = z.discriminatedUnion("kind", [tierConditionSchema, bonusConditionSchema], { error: "Bitte die Art der Kondition wählen." });
+export const conditionEndSchema = z.object({ reason: requiredText(200, "Bitte einen Grund angeben.") });

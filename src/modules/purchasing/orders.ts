@@ -7,6 +7,7 @@ import { isUuid, parse, type Clock, type InventoryContext } from "@/modules/inve
 import { nextDocumentNumber } from "@/modules/inventory/numbers";
 import { checkQuantity } from "@/modules/inventory/quantity";
 import { baseQuantity, lineHints, lineValue, netPurchasePrice, openQuantity, orderValue, type LineHint } from "./calc";
+import { conditionPrice, type TierCondition } from "./conditions-calc";
 import { INCOMING_STATUSES, ORDER_STATUS_LABELS } from "./labels";
 import { loadPurchasingSettings } from "./settings";
 import { orderCloseSchema, orderConfirmSchema, orderCreateSchema, orderDecisionSchema, orderItemCreateSchema, orderItemUpdateSchema, orderListQuerySchema, orderUpdateSchema, type PurchaseOrderStatus } from "./schema";
@@ -93,7 +94,7 @@ const orderInclude = {
     orderBy: { lineNo: "asc" },
     include: {
       orderUnit: true,
-      product: { include: { baseUnit: true, purchaseUnit: true, unitConversions: true, supplierProducts: { where: { isActive: true } } } },
+      product: { include: { baseUnit: true, purchaseUnit: true, unitConversions: true, supplierProducts: { where: { isActive: true } }, supplierConditions: { where: { isActive: true, kind: "TIER_PRICE" } } } },
     },
   },
   goodsReceipts: { orderBy: { createdAt: "asc" } },
@@ -101,8 +102,16 @@ const orderInclude = {
 } satisfies Prisma.PurchaseOrderInclude;
 type OrderRow = Prisma.PurchaseOrderGetPayload<{ include: typeof orderInclude }>;
 
-const productPurchaseInclude = { baseUnit: true, purchaseUnit: true, unitConversions: true, supplierProducts: { where: { isActive: true } } } satisfies Prisma.ProductInclude;
+export const productPurchaseInclude = { baseUnit: true, purchaseUnit: true, unitConversions: true, supplierProducts: { where: { isActive: true } }, supplierConditions: { where: { isActive: true, kind: "TIER_PRICE" } } } satisfies Prisma.ProductInclude;
 type PurchaseProduct = Prisma.ProductGetPayload<{ include: typeof productPurchaseInclude }>;
+
+const tierOf = (c: { id: string; minQuantity: Prisma.Decimal | null; netPrice: Prisma.Decimal | null; validFrom: Date | null; validTo: Date | null }): TierCondition => ({
+  id: c.id,
+  minQuantity: c.minQuantity!.toString(),
+  netPrice: c.netPrice!.toString(),
+  validFrom: c.validFrom?.toISOString().slice(0, 10) ?? null,
+  validTo: c.validTo?.toISOString().slice(0, 10) ?? null,
+});
 
 /** Berliner Kalenderdatum als "YYYY-MM-DD" */
 export function berlinDay(at: Date): string {
@@ -120,6 +129,8 @@ export function purchaseInfo(p: PurchaseProduct, supplierId: string) {
   const conv = p.purchaseUnitId && p.purchaseUnitId !== p.baseUnitId ? p.unitConversions.find((c) => c.fromUnitId === p.purchaseUnitId && c.toUnitId === p.baseUnitId) : undefined;
   if (conv && p.purchaseUnit) units.push({ id: p.purchaseUnitId!, code: p.purchaseUnit.code, factor: new Decimal(conv.factor.toString()).toString(), decimals: p.purchaseUnit.decimals });
   const link = p.supplierProducts.find((sp) => sp.supplierId === supplierId) ?? null;
+  const listNet = link?.listPurchasePrice ? netPurchasePrice(link.listPurchasePrice.toString(), link.discountPercent?.toString() ?? null) : null;
+  const tiers = p.supplierConditions.filter((c) => c.supplierId === supplierId).map(tierOf);
   const packSize = conv ? new Decimal(conv.factor.toString()).toFixed(3) : p.packagingQuantity && p.packagingQuantity.gt(0) ? p.packagingQuantity.toFixed(3) : null;
   return {
     units,
@@ -127,12 +138,14 @@ export function purchaseInfo(p: PurchaseProduct, supplierId: string) {
     packSize,
     minOrderQuantity: link?.minOrderQuantity ? link.minOrderQuantity.toFixed(3) : null,
     link,
-    netPrice: link?.listPurchasePrice ? netPurchasePrice(link.listPurchasePrice.toString(), link.discountPercent?.toString() ?? null) : null,
+    netPrice: listNet,
+    /** Gültiger Netto-EK nach Konditionen (Staffel, befristeter Preis) für Menge und Tag, sonst Listen-EK */
+    priceFor: (quantity: string, day: string) => conditionPrice({ listNet, tiers, quantity, day }),
     leadTimeDays: link?.leadTimeDays ?? null,
   };
 }
 
-function itemView(o: OrderRow, i: OrderRow["items"][number]): OrderItemView {
+function itemView(o: OrderRow, i: OrderRow["items"][number], day: string): OrderItemView {
   const info = purchaseInfo(i.product, o.supplierId);
   const quantity = i.quantity.toFixed(3);
   const unitPrice = i.unitPrice.toFixed(4);
@@ -156,7 +169,7 @@ function itemView(o: OrderRow, i: OrderRow["items"][number]): OrderItemView {
     receivedQuantity: i.receivedQuantity.toFixed(3),
     openQuantity: openQuantity(quantity, i.receivedQuantity.toFixed(3)),
     note: i.note,
-    hints: o.status === "DRAFT" ? lineHints({ quantity, minOrderQuantity: info.minOrderQuantity, packSize: info.packSize, linked: Boolean(info.link), unitPrice, listNetPrice: info.netPrice }) : [],
+    hints: o.status === "DRAFT" ? lineHints({ quantity, minOrderQuantity: info.minOrderQuantity, packSize: info.packSize, linked: Boolean(info.link), unitPrice, condition: info.priceFor(quantity, day) }) : [],
     unitOptions: info.units.map((u) => ({ id: u.id, code: u.code, factor: u.factor })),
   };
 }
@@ -169,7 +182,7 @@ function dueDateOf(o: { confirmedDeliveryDate: Date | null; expectedDeliveryDate
 
 async function toView(o: OrderRow, now: Date): Promise<OrderView> {
   const settings = await loadPurchasingSettings(o.organizationId);
-  const items = o.items.map((i) => itemView(o, i));
+  const items = o.items.map((i) => itemView(o, i, berlinDay(now)));
   const value = orderValue(items);
   const openValue = orderValue(items.map((i) => ({ quantity: i.openQuantity, unitPrice: i.unitPrice })));
   const warnings: OrderView["warnings"] = [];
@@ -405,12 +418,12 @@ function resolveLine(p: PurchaseProduct, supplierId: string, orderQuantity: stri
 const PRODUCT_NOT_ORDERABLE = ["BLOCKED", "DELISTED"];
 
 /** Fügt einem Entwurf eine Position hinzu (innerhalb einer Transaktion). */
-export async function addItemTx(tx: Tx, orderId: string, supplierId: string, p: PurchaseProduct, v: { orderQuantity: string; orderUnitId: string | null; unitPrice: string | null; note: string | null }) {
+export async function addItemTx(tx: Tx, orderId: string, supplierId: string, p: PurchaseProduct, v: { orderQuantity: string; orderUnitId: string | null; unitPrice: string | null; note: string | null }, day: string = berlinDay(new Date())) {
   if (PRODUCT_NOT_ORDERABLE.includes(p.status)) {
     throw new ValidationError(`Artikel ${p.articleNumber} ist ${p.status === "BLOCKED" ? "gesperrt" : "ausgelistet"} und kann nicht bestellt werden.`, { productId: ["Artikel kann nicht bestellt werden."] });
   }
   const { info, unit, quantity } = resolveLine(p, supplierId, v.orderQuantity, v.orderUnitId);
-  const unitPrice = v.unitPrice ?? info.netPrice;
+  const unitPrice = v.unitPrice ?? info.priceFor(quantity, day).price;
   if (unitPrice === null) {
     throw new ValidationError("Für diesen Artikel ist beim Lieferanten kein Einkaufspreis hinterlegt. Bitte den Netto-EK angeben.", { unitPrice: ["Bitte den Netto-EK je Basiseinheit angeben."] });
   }
@@ -449,7 +462,7 @@ export async function addOrderItem(ctx: InventoryContext, id: string, input: unk
   await db.$transaction(async (tx) => {
     const locked = await tx.purchaseOrder.updateMany({ where: { id, status: "DRAFT" }, data: { version: { increment: 1 } } });
     if (locked.count === 0) throw new ConflictError("Die Bestellung wurde zwischenzeitlich übermittelt. Bitte neu laden.");
-    const item = await addItemTx(tx, id, o.supplierId, p, v);
+    const item = await addItemTx(tx, id, o.supplierId, p, v, berlinDay(clock.now ?? new Date()));
     await audit(tx, ctx, id, "ITEM_ADD", { lineNo: item.lineNo, productId: p.id, articleNumber: p.articleNumber, orderQuantity: v.orderQuantity, quantity: item.quantity.toFixed(3), unitPrice: item.unitPrice.toFixed(4) });
   });
   return getOrder(ctx, id, clock);

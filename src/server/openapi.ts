@@ -50,6 +50,8 @@ import {
   suggestionAcceptSchema,
   supplierFieldsSchema,
   supplierUpdateSchema,
+  conditionCreateSchema,
+  conditionEndSchema,
 } from "@/modules/purchasing/schema";
 
 /**
@@ -93,7 +95,7 @@ export function buildOpenApiDocument() {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.15.0",
+      version: "0.16.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -132,6 +134,8 @@ export function buildOpenApiDocument() {
         StocktakingPost: schema(sessionPostSchema),
         SupplierInput: schema(supplierFieldsSchema),
         SupplierUpdate: schema(supplierUpdateSchema),
+        SupplierConditionInput: schema(conditionCreateSchema),
+        SupplierConditionEnd: schema(conditionEndSchema),
         PurchaseOrderInput: schema(orderCreateSchema),
         PurchaseOrderUpdate: schema(orderUpdateSchema),
         PurchaseOrderItemInput: schema(orderItemCreateSchema),
@@ -431,6 +435,11 @@ export function buildOpenApiDocument() {
         get: { summary: "Lieferant mit Artikeln, Bestellungen und Änderungshistorie", parameters: [idParam], responses: ok("Lieferant") },
         patch: { summary: "Lieferant ändern oder deaktivieren", description: "Benötigt supplier.manage. Optimistische Sperre über version. Deaktivieren ist bei offenen Bestellungen nicht möglich.", parameters: [idParam], requestBody: body("SupplierUpdate"), responses: { ...ok("Gespeichert"), "409": { description: "Version veraltet" } } },
       },
+      "/api/v1/suppliers/{id}/conditions": {
+        get: { summary: "Einkaufskonditionen: Staffelpreise, befristete EK, Jahresboni und Bonusstand", description: "Benötigt supplier.read; der Bonusstand (Bezugsvolumen) zusätzlich purchase.read.", parameters: [idParam], responses: ok("Konditionen") },
+        post: { summary: "Kondition anlegen", description: "Benötigt supplier.manage. TIER_PRICE: Netto-EK je Basiseinheit ab Menge, optional befristet; BONUS: Prozent auf das Bezugsvolumen ab Schwelle im Zeitraum. Gleiche Staffel bzw. Schwelle im gleichen Zeitraum nur einmal aktiv (409).", parameters: [idParam], requestBody: body("SupplierConditionInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },
+      },
+      "/api/v1/suppliers/{id}/conditions/{conditionId}/end": { post: { summary: "Kondition beenden (unveränderlich, nicht löschbar)", description: "Benötigt supplier.manage. Begründung Pflicht.", parameters: [idParam, { name: "conditionId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], requestBody: body("SupplierConditionEnd"), responses: ok("Konditionen") } },
       "/api/v1/purchase-orders": {
         get: { summary: "Bestellungen mit Zählern je Filter", description: "Benötigt purchase.read.", parameters: Object.keys((schema(orderListQuerySchema) as { properties: Record<string, object> }).properties).map((name) => ({ name, in: "query", required: false, schema: { type: "string" } })), responses: ok("Liste") },
         post: { summary: "Bestellentwurf anlegen", description: "Benötigt purchase.order.", requestBody: body("PurchaseOrderInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },

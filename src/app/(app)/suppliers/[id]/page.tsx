@@ -14,6 +14,8 @@ import { STATUS_LABELS } from "@/modules/products/schema";
 import { ORDER_STATUS_LABELS, ORDER_STATUS_VARIANT, SUPPLIER_FIELD_LABELS } from "@/modules/purchasing/labels";
 import type { PurchaseOrderStatus } from "@/modules/purchasing/schema";
 import { supplierRating } from "@/modules/purchasing/rating";
+import { getConditions } from "@/modules/purchasing/conditions";
+import { ConditionsCard } from "@/components/purchasing/conditions-card";
 import { getSupplier } from "@/modules/purchasing/suppliers";
 import { CriterionValue, fmtScore, GradeBadge } from "@/components/purchasing/rating-parts";
 import { hasPermission } from "@/server/authz/guard";
@@ -39,7 +41,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
   });
   const canManage = hasPermission(ctx, "supplier.manage");
   const canOrders = hasPermission(ctx, "purchase.read");
-  const rating = canOrders ? await supplierRating(ctx, id) : null;
+  const [rating, conditions] = await Promise.all([canOrders ? supplierRating(ctx, id) : Promise.resolve(null), getConditions(ctx, id)]);
   const { version, articles, orders, history } = s;
   const fields = Object.fromEntries(Object.keys(SUPPLIER_FIELD_LABELS).map((k) => [k, s[k as keyof typeof s]])) as unknown as SupplierFormValues;
   const facts: [string, React.ReactNode][] = [
@@ -102,6 +104,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
               </CardContent>
             </Card>
           )}
+          <ConditionsCard c={conditions} canManage={canManage} />
           <Card>
             <CardHeader>
               <CardTitle>Artikel</CardTitle>

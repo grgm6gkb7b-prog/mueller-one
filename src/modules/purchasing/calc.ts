@@ -161,18 +161,30 @@ export function openQuantity(quantity: Num, received: Num): string {
   return q3(Decimal.max(d(quantity).minus(d(received)), 0));
 }
 
-export type LineHint = { code: "BELOW_MOQ" | "NOT_PACK_MULTIPLE" | "NO_SUPPLIER_LINK" | "PRICE_DEVIATION"; message: string };
+export type LineHint = { code: "BELOW_MOQ" | "NOT_PACK_MULTIPLE" | "NO_SUPPLIER_LINK" | "PRICE_DEVIATION" | "NEXT_TIER"; message: string };
+
+const eur = (v: Num) => `${d(v).toFixed(2).replace(".", ",")} €`;
 
 /** Hinweise zu einer Bestellposition (keine Fehler: die Einkäuferin entscheidet) */
-export function lineHints(input: { quantity: string; minOrderQuantity: string | null; packSize: string | null; linked: boolean; unitPrice: string; listNetPrice: string | null }): LineHint[] {
+export function lineHints(input: {
+  quantity: string;
+  minOrderQuantity: string | null;
+  packSize: string | null;
+  linked: boolean;
+  unitPrice: string;
+  /** Gültiger EK nach Konditionen für Menge und Tag (siehe conditions-calc) */
+  condition: { price: string | null; source: "CONDITION" | "LIST" | null; nextTier: { minQuantity: string; netPrice: string } | null };
+}): LineHint[] {
   const hints: LineHint[] = [];
   if (!input.linked) hints.push({ code: "NO_SUPPLIER_LINK", message: "Artikel ist diesem Lieferanten im Artikelstamm nicht zugeordnet." });
   if (input.minOrderQuantity && d(input.quantity).lt(input.minOrderQuantity)) hints.push({ code: "BELOW_MOQ", message: `Unter der Mindestbestellmenge von ${fmt(input.minOrderQuantity)}.` });
   if (input.packSize && d(input.packSize).gt(0) && !d(input.quantity).mod(input.packSize).isZero()) {
     hints.push({ code: "NOT_PACK_MULTIPLE", message: `Keine volle Verpackungseinheit (je ${fmt(input.packSize)}).` });
   }
-  if (input.listNetPrice !== null && !d(input.unitPrice).eq(input.listNetPrice)) {
-    hints.push({ code: "PRICE_DEVIATION", message: `Preis weicht vom hinterlegten Netto-EK ${d(input.listNetPrice).toFixed(2).replace(".", ",")} € ab.` });
+  const c = input.condition;
+  if (c.price !== null && !d(input.unitPrice).eq(c.price)) {
+    hints.push({ code: "PRICE_DEVIATION", message: `Preis weicht vom ${c.source === "CONDITION" ? "gültigen Konditionspreis" : "hinterlegten Netto-EK"} ${eur(c.price)} ab.` });
   }
+  if (c.nextTier) hints.push({ code: "NEXT_TIER", message: `Staffel: ab ${fmt(c.nextTier.minQuantity)} gilt ${eur(c.nextTier.netPrice)}.` });
   return hints;
 }
