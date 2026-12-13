@@ -21,6 +21,7 @@ import { proposePrice, updatePricingParams } from "../src/modules/pricing/servic
 import { ensureDefaultTemplate } from "../src/modules/labels/service";
 import { createManualPosting } from "../src/modules/inventory/service";
 import { createReservation } from "../src/modules/inventory/reservations";
+import { addToReceipt, closeShift, completeReceipt, getShift, openShift } from "../src/modules/pos/service";
 import { createReceipt, scanReceiptItem } from "../src/modules/receiving/service";
 import { addOrderItem, confirmOrder, createOrder, markOrdered, submitOrder } from "../src/modules/purchasing/orders";
 import { buildSuggestions, createOrdersFromSuggestion } from "../src/modules/purchasing/suggestions";
@@ -132,6 +133,7 @@ async function main() {
     const returns = await seedReturns(existing.id);
     const fixtures = await seedSpace(existing.id);
     const registers = await seedPos(existing.id);
+    const posSales = await seedPosSales(existing.id);
     await seedLinks(existing.id);
     console.log(
       `Demo-Mandant „${existing.name}“ ist bereits vorhanden – Artikel bleiben unverändert, Rollen abgeglichen` +
@@ -144,6 +146,7 @@ async function main() {
         (returns ? `, ${returns} Demo-Retouren angelegt` : "") +
         (fixtures ? `, Marktplan mit ${fixtures} Regalen angelegt` : "") +
         (registers ? `, ${registers} Demokasse angelegt` : "") +
+        (posSales ? `, ${posSales} Demo-Tagesabschlüsse gebucht` : "") +
         ".",
     );
     return;
@@ -265,8 +268,9 @@ async function main() {
   const returns = await seedReturns(orgId);
   const fixtures = await seedSpace(orgId);
   const registers = await seedPos(orgId);
+  const posSales = await seedPosSales(orgId);
   await seedLinks(orgId);
-  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen, ${registers} Kasse (TSE-Simulation).`);
+  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen, ${registers} Kasse (TSE-Simulation) mit ${posSales} Demo-Tagesabschlüssen.`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
 
@@ -634,6 +638,73 @@ async function seedPos(orgId: string): Promise<number> {
   if (!store) return 0;
   await db.cashRegister.create({ data: { organizationId: orgId, storeId: store.id, code: "K1", name: "Hauptkasse (Demo)", tseClientId: randomUUID() } });
   return 1;
+}
+
+/**
+ * DEMODATEN Kassenbons für die Kennzahlen: vier Tagesabschlüsse an Kasse K1 in den letzten vier Wochen
+ * (TSE-Simulation, Trainingsbelege). Die Erstpreise werden dafür auf 60 Tage vor heute zurückdatiert.
+ * Läuft nur, wenn es noch keinen Bon gibt.
+ */
+async function seedPosSales(orgId: string): Promise<number> {
+  if (await db.posReceipt.count({ where: { organizationId: orgId } })) return 0;
+  const register = await db.cashRegister.findFirst({ where: { organizationId: orgId, code: "K1" } });
+  const seller = await db.user.findFirst({ where: { organizationId: orgId, email: { startsWith: "verkauf@" } } });
+  if (!register || !seller) return 0;
+  const now = Date.now();
+  const back = new Date(now - 60 * 86_400_000);
+  // Preise sind revisionssicher und nicht rückwirkend änderbar: für die Absatzhistorie wird je
+  // Normalpreis ein gleich hoher, bereits abgelaufener Vorpreis angelegt (endet mit Beginn des Erstpreises).
+  const current = await db.price.findMany({ where: { organizationId: orgId, type: "REGULAR", status: "APPROVED", validFrom: { gt: back, lte: new Date(now) }, validTo: null } });
+  for (const p of current) {
+    await db.price.create({
+      data: {
+        organizationId: orgId, priceListId: p.priceListId, productId: p.productId, type: "REGULAR", status: "APPROVED",
+        grossPrice: p.grossPrice, netPrice: p.netPrice, taxRatePercent: p.taxRatePercent, validFrom: back, validTo: p.validFrom,
+        effectiveFrom: back, activatedAt: back, endProcessedAt: p.validFrom, reason: "Vorpreis (Demodaten, Absatzhistorie)",
+        landedCost: p.landedCost, marginPercent: p.marginPercent, markupPercent: p.markupPercent,
+        createdById: p.createdById, createdByName: p.createdByName, createdAt: back,
+      },
+    });
+  }
+  const ctx: ServiceContext = { userId: seller.id, userName: seller.name, organizationId: orgId, permissions: new Set(ALL_PERMISSIONS) };
+  // Nur Artikel mit Regalplatz und ohne Bezug zu den Inventur-Demos (300001), damit die übrigen Demos stimmen
+  const BASKETS: [string, string][][] = [
+    [["500001", "4"], ["100021", "1"]],
+    [["100001", "1"], ["100010", "1"]],
+    [["300012", "2"], ["100011", "1"]],
+    [["400010", "3"]],
+    [["100020", "2"], ["100011", "1"], ["100012", "1"]],
+    [["500001", "3"], ["100012", "1"]],
+  ];
+  let shifts = 0;
+  for (const [n, daysAgo] of [25, 18, 11, 4].entries()) {
+    const at = (hour: number) => {
+      const d = new Date(now - daysAgo * 86_400_000);
+      d.setUTCHours(hour, 0, 0, 0);
+      return { now: d };
+    };
+    const shift = await openShift(ctx, register.id, { openingFloat: "150" }, at(7));
+    for (const [i, basket] of BASKETS.entries()) {
+      if ((i + n) % 5 === 4) continue; // nicht jeden Tag jeder Bon
+      let receiptId = "";
+      let total = "0.00";
+      for (const [nr, quantity] of basket) {
+        try {
+          const view = await addToReceipt(ctx, register.id, { code: nr, quantity }, at(8 + i));
+          receiptId = view.id;
+          total = view.total;
+        } catch {
+          // Artikel ohne Preis oder gesperrt: in den Demodaten überspringen
+        }
+      }
+      if (!receiptId) continue;
+      await completeReceipt(ctx, receiptId, { payments: [{ method: i % 3 === 1 ? "CARD" : "CASH", amount: total }] }, at(8 + i));
+    }
+    const x = await getShift(ctx, shift.id);
+    await closeShift(ctx, shift.id, { countedCash: x.report.expectedCash }, at(18));
+    shifts++;
+  }
+  return shifts;
 }
 
 /** DEMODATEN Bezüge: Alternativen und Zubehör an Elektrowerkzeugen. Läuft nur ohne vorhandene Bezüge. */

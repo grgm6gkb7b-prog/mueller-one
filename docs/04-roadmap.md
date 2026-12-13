@@ -93,7 +93,11 @@ Details: [15-einkauf-bestellwesen.md](15-einkauf-bestellwesen.md)
 Details: [16-kundenauftraege.md](16-kundenauftraege.md), [17-sortimentsanalyse.md](17-sortimentsanalyse.md), [18-retouren.md](18-retouren.md), [19-flaechenmanagement.md](19-flaechenmanagement.md), [20-kasse.md](20-kasse.md), [22-dsfinvk.md](22-dsfinvk.md)
 
 ### Phase 6 – Integration, BI, KI
-- [ ] KPI-Katalog mit Formeln und Datenherkunft, Drill-down; EDI-Adapter; KI mit offengelegten Annahmen
+- [x] KPI-Katalog mit Formeln und Datenherkunft, Drill-down bis zum Beleg (15 Kennzahlen aus Kasse, Bestand, Einkauf, Kundenaufträgen)
+- [ ] Vorberechnete Tagesverdichtung für lange Zeiträume, Export der Kennzahlen, eigene Dashboards
+- [ ] EDI-Adapter; KI mit offengelegten Annahmen
+
+Details: [23-business-intelligence.md](23-business-intelligence.md)
 
 ### Phase 7 – Produktivsetzung
 - [ ] Migration Wizard für alle Datenbereiche, Cutover-/Rollback-Konzept, Restore-Test, Penetrationstest, Lasttests

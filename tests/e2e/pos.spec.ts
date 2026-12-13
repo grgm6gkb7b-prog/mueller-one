@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { expectNoSeriousA11yViolations, login } from "./helpers";
 
 /**
- * Phase 5: Kasse (Entscheidung E1, TSE-Simulation). Die Demodaten enthalten die geschlossene Kasse K1.
+ * Phase 5: Kasse (Entscheidung E1, TSE-Simulation). Die Demodaten enthalten die geschlossene Kasse K1
+ * mit vier Demo-Tagesabschlüssen; die Bonnummern werden daher nicht fest erwartet.
  */
 test.describe.serial("Kasse", () => {
   test("Verkauf öffnet die Kasse, scannt, kassiert bar mit Rückgeld und macht den Tagesabschluss", async ({ page }) => {
@@ -23,13 +24,15 @@ test.describe.serial("Kasse", () => {
 
     await page.getByRole("button", { name: "100,00 €" }).click();
     await page.getByRole("button", { name: "Bar bezahlen" }).click();
-    await expect(page.getByText(/Bon K1-000002 abgeschlossen/)).toBeVisible();
+    const done = page.getByText(/Bon K1-\d{6} abgeschlossen/);
+    await expect(done).toBeVisible();
+    const number = (await done.textContent())!.match(/K1-\d{6}/)![0];
     await expect(page.getByTestId("pos-change")).toContainText("Rückgeld");
     await expect(page.getByRole("link", { name: "Bon drucken" })).toBeVisible();
 
     await page.goto("/pos/receipts");
-    await expect(page.getByRole("row").filter({ hasText: "K1-000002" })).toContainText("abgeschlossen");
-    await page.getByRole("link", { name: "K1-000002" }).click();
+    await expect(page.getByRole("row").filter({ hasText: number })).toContainText("abgeschlossen");
+    await page.getByRole("link", { name: number }).click();
     await expect(page.getByText("Signaturzähler")).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 

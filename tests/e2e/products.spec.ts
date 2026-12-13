@@ -82,7 +82,7 @@ test.describe("Artikelmanagement (vertikaler Durchstich)", () => {
     await variant.fill("100012");
     await variant.press("Enter");
     await page.getByLabel("Merkmale", { exact: true }).fill("Länge: 60 cm");
-    await page.getByRole("button", { name: "Variante zuordnen" }).click();
+    await page.getByRole("button", { name: "Variante zuordnen", exact: true }).click();
     await expect(page.getByLabel("Merkmale von 100012")).toHaveValue("Länge: 60 cm");
     await expectNoSeriousA11yViolations(page);
 
