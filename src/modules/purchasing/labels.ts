@@ -1,7 +1,7 @@
 /**
  * Anzeigetexte des Einkaufs (ohne Serverabhängigkeiten, auch in Client-Komponenten nutzbar).
  */
-import type { PurchaseOrderStatus } from "./schema";
+import type { PurchaseOrderStatus, SupplierInvoiceStatus } from "./schema";
 
 export const ORDER_STATUS_LABELS: Record<PurchaseOrderStatus, string> = {
   DRAFT: "Entwurf",
@@ -66,3 +66,30 @@ export const SUPPLIER_FIELD_LABELS: Record<string, string> = {
   note: "Notiz",
   isActive: "Aktiv",
 };
+
+export const INVOICE_STATUS_LABELS: Record<SupplierInvoiceStatus, string> = {
+  DRAFT: "In Erfassung",
+  PENDING_APPROVAL: "Abweichung, wartet auf Freigabe",
+  APPROVED: "Zur Zahlung freigegeben",
+  DISPUTED: "Beanstandet",
+  CANCELLED: "Storniert",
+};
+
+export const INVOICE_STATUS_VARIANT: Record<SupplierInvoiceStatus, "neutral" | "accent" | "success" | "warning" | "danger" | "outline"> = {
+  DRAFT: "neutral",
+  PENDING_APPROVAL: "warning",
+  APPROVED: "success",
+  DISPUTED: "danger",
+  CANCELLED: "outline",
+};
+
+/** Filter der Rechnungsübersicht */
+export const INVOICE_FILTERS = [
+  { key: "OPEN", label: "Offen" },
+  { key: "DRAFT", label: "In Erfassung" },
+  { key: "PENDING_APPROVAL", label: "Zur Freigabe" },
+  { key: "DISPUTED", label: "Beanstandet" },
+  { key: "APPROVED", label: "Freigegeben" },
+  { key: "CANCELLED", label: "Storniert" },
+  { key: "ALL", label: "Alle" },
+] as const;

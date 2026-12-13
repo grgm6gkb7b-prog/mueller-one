@@ -72,7 +72,7 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 | B-GR-* | Wareneingang mit Scanner, Differenzen, Einräum- und Preisschildaufträge | M | 3 |
 | B-INV-* | Inventur (Stichtag, permanent, Blindzählung) | M | 3 |
 | B-PO-* | Bestellwesen, Bestellvorschlag, Freigabe, Bestellschein, Wareneingang gegen Bestellung – **umgesetzt** | M | 4 |
-| B-PO-10 | Rechnungsprüfung Bestellung ↔ Wareneingang ↔ Rechnung | M | 4/6 |
+| B-PO-10 | ~~Rechnungsprüfung Bestellung ↔ Wareneingang ↔ Rechnung~~ erledigt 13.12.2026 ([15](15-einkauf-bestellwesen.md#rechnungsprüfung)); offen: DATEV-Übergabe | M | 4/6 |
 | B-PO-11 | Bestellschein per E-Mail versenden, EDI ORDERS/ORDRSP | S | 6 |
 | B-PO-12 | Lieferantenretoure aus Bestellung/Wareneingang | S | 5 |
 | B-CUS-* | Kunden, Angebote, Kundenaufträge mit Reservierung, Fehlware bestellen, Ausgabe – **umgesetzt** | S | 5 |

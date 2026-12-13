@@ -26,22 +26,22 @@ datasource db {
 // ─────────────────────────────────────────────────────────────
 
 model Organization {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  name      String
+  id         String   @id @default(uuid(7)) @db.Uuid
+  name       String
   /// Demodaten-Mandant: wird in der Oberfläche deutlich als DEMODATEN gekennzeichnet.
-  isDemo    Boolean  @default(false) @map("is_demo")
+  isDemo     Boolean  @default(false) @map("is_demo")
   /// Unternehmensdaten für Kassenbelege und DSFinV-K (Stamm_Abschluss)
-  legalName  String? @map("legal_name")
+  legalName  String?  @map("legal_name")
   street     String?
-  postalCode String? @map("postal_code")
+  postalCode String?  @map("postal_code")
   city       String?
-  country    String  @default("DEU")
+  country    String   @default("DEU")
   /// Steuernummer des Unternehmens
-  taxNumber  String? @map("tax_number")
+  taxNumber  String?  @map("tax_number")
   /// Umsatzsteuer-Identifikationsnummer
-  vatId      String? @map("vat_id")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  vatId      String?  @map("vat_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   stores        Store[]
   users         User[]
@@ -80,6 +80,7 @@ model Organization {
   assortmentRuns     AssortmentRun[]
   customerReturns    CustomerReturn[]
   supplierReturns    SupplierReturn[]
+  supplierInvoices   SupplierInvoice[]
   spaceFixtures      SpaceFixture[]
   purchaseOrders     PurchaseOrder[]
 
@@ -172,20 +173,20 @@ model WarehouseLocation {
 // ─────────────────────────────────────────────────────────────
 
 model User {
-  id             String   @id
-  name           String
-  email          String   @unique
-  emailVerified  Boolean  @default(false) @map("email_verified")
-  image          String?
-  organizationId String   @map("organization_id") @db.Uuid
-  isActive       Boolean  @default(true) @map("is_active")
+  id                 String    @id
+  name               String
+  email              String    @unique
+  emailVerified      Boolean   @default(false) @map("email_verified")
+  image              String?
+  organizationId     String    @map("organization_id") @db.Uuid
+  isActive           Boolean   @default(true) @map("is_active")
   /// Better Auth Zwei-Faktor (TOTP) eingerichtet und bestätigt
-  twoFactorEnabled Boolean @default(false) @map("two_factor_enabled")
+  twoFactorEnabled   Boolean   @default(false) @map("two_factor_enabled")
   /// Von der Administration gesetztes Startpasswort: bei der nächsten Anmeldung ändern
-  mustChangePassword Boolean @default(false) @map("must_change_password")
-  lastLoginAt    DateTime? @map("last_login_at") @db.Timestamptz(3)
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   sessions     Session[]
@@ -466,34 +467,35 @@ model Product {
   createdById               String?        @map("created_by_id")
   updatedById               String?        @map("updated_by_id")
 
-  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  category            ProductCategory?     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  taxCode             TaxCode?             @relation(fields: [taxCodeId], references: [id], onDelete: Restrict)
-  baseUnit            ProductUnit          @relation("ProductBaseUnit", fields: [baseUnitId], references: [id], onDelete: Restrict)
-  salesUnit           ProductUnit?         @relation("ProductSalesUnit", fields: [salesUnitId], references: [id], onDelete: Restrict)
-  purchaseUnit        ProductUnit?         @relation("ProductPurchaseUnit", fields: [purchaseUnitId], references: [id], onDelete: Restrict)
-  barcodes            ProductBarcode[]
-  unitConversions     UnitConversion[]
-  supplierProducts    SupplierProduct[]
-  variantsAsParent    ProductVariant[]     @relation("VariantParent")
-  variantOf           ProductVariant?      @relation("VariantChild")
-  relations           ProductRelation[]    @relation("RelationSource")
-  relatedFrom         ProductRelation[]    @relation("RelationTarget")
-  pricing             ProductPricing?
-  prices              Price[]
-  labelJobItems       LabelPrintJobItem[]
-  stockMovements      StockMovement[]
-  stockBalances       StockBalance[]
-  reservations        StockReservation[]
-  receiptItems        GoodsReceiptItem[]
-  putawayTasks        PutawayTask[]
-  inventoryItems      InventoryItem[]
-  purchaseItems       PurchaseOrderItem[]
-  customerItems       CustomerOrderItem[]
-  spacePlacements     SpacePlacement[]
-  customerReturnItems CustomerReturnItem[]
-  supplierReturnItems SupplierReturnItem[]
-  posReceiptLines     PosReceiptLine[]
+  organization         Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  category             ProductCategory?      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  taxCode              TaxCode?              @relation(fields: [taxCodeId], references: [id], onDelete: Restrict)
+  baseUnit             ProductUnit           @relation("ProductBaseUnit", fields: [baseUnitId], references: [id], onDelete: Restrict)
+  salesUnit            ProductUnit?          @relation("ProductSalesUnit", fields: [salesUnitId], references: [id], onDelete: Restrict)
+  purchaseUnit         ProductUnit?          @relation("ProductPurchaseUnit", fields: [purchaseUnitId], references: [id], onDelete: Restrict)
+  barcodes             ProductBarcode[]
+  unitConversions      UnitConversion[]
+  supplierProducts     SupplierProduct[]
+  variantsAsParent     ProductVariant[]      @relation("VariantParent")
+  variantOf            ProductVariant?       @relation("VariantChild")
+  relations            ProductRelation[]     @relation("RelationSource")
+  relatedFrom          ProductRelation[]     @relation("RelationTarget")
+  pricing              ProductPricing?
+  prices               Price[]
+  labelJobItems        LabelPrintJobItem[]
+  stockMovements       StockMovement[]
+  stockBalances        StockBalance[]
+  reservations         StockReservation[]
+  receiptItems         GoodsReceiptItem[]
+  putawayTasks         PutawayTask[]
+  inventoryItems       InventoryItem[]
+  purchaseItems        PurchaseOrderItem[]
+  customerItems        CustomerOrderItem[]
+  spacePlacements      SpacePlacement[]
+  customerReturnItems  CustomerReturnItem[]
+  supplierReturnItems  SupplierReturnItem[]
+  supplierInvoiceItems SupplierInvoiceItem[]
+  posReceiptLines      PosReceiptLine[]
 
   @@unique([organizationId, articleNumber])
   @@index([organizationId, status])
@@ -630,6 +632,7 @@ model Supplier {
   goodsReceipts  GoodsReceipt[]
   purchaseOrders PurchaseOrder[]
   returns        SupplierReturn[]
+  invoices       SupplierInvoice[]
 
   @@unique([organizationId, supplierNumber])
   @@map("suppliers")
@@ -1557,13 +1560,17 @@ model InventoryCount {
 
 /// Einkaufsregeln je Organisation (docs/15-einkauf-bestellwesen.md)
 model PurchasingSettings {
-  organizationId    String   @id @map("organization_id") @db.Uuid
+  organizationId               String   @id @map("organization_id") @db.Uuid
   /// Bestellungen ab diesem Nettowert gibt eine zweite Person frei (Vier-Augen-Prinzip, Annahme A21)
-  approvalThreshold Decimal  @default(2500) @map("approval_threshold") @db.Decimal(14, 4)
+  approvalThreshold            Decimal  @default(2500) @map("approval_threshold") @db.Decimal(14, 4)
   /// Bestellvorschlag: Absatz der letzten n Tage ergibt den Tagesbedarf
-  demandWindowDays  Int      @default(90) @map("demand_window_days")
-  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-  updatedById       String?  @map("updated_by_id")
+  demandWindowDays             Int      @default(90) @map("demand_window_days")
+  /// Rechnungsprüfung: Preisabweichung je Position bis zu diesem Prozentsatz gilt als ausgeglichen …
+  invoicePriceTolerancePercent Decimal  @default(2) @map("invoice_price_tolerance_percent") @db.Decimal(5, 2)
+  /// … wenn der Mehrbetrag der Position zugleich höchstens diesen Betrag (netto) erreicht
+  invoicePriceToleranceAmount  Decimal  @default(10) @map("invoice_price_tolerance_amount") @db.Decimal(14, 2)
+  updatedAt                    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById                  String?  @map("updated_by_id")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
@@ -1630,6 +1637,7 @@ model PurchaseOrder {
   customerOrder    CustomerOrder?      @relation(fields: [customerOrderId], references: [id], onDelete: Restrict)
   items            PurchaseOrderItem[]
   goodsReceipts    GoodsReceipt[]
+  invoices         SupplierInvoice[]
 
   @@unique([organizationId, number])
   @@index([organizationId, status, createdAt])
@@ -1661,15 +1669,108 @@ model PurchaseOrderItem {
   createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  order        PurchaseOrder      @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  product      Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
-  orderUnit    ProductUnit        @relation(fields: [orderUnitId], references: [id], onDelete: Restrict)
+  order        PurchaseOrder         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  product      Product               @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orderUnit    ProductUnit           @relation(fields: [orderUnitId], references: [id], onDelete: Restrict)
   receiptItems GoodsReceiptItem[]
+  invoiceItems SupplierInvoiceItem[]
 
   @@unique([orderId, productId])
   @@unique([orderId, lineNo])
   @@index([productId])
   @@map("purchase_order_items")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Rechnungsprüfung (Phase 4): Lieferantenrechnung gegen Bestellung und Wareneingang
+// ─────────────────────────────────────────────────────────────
+
+enum SupplierInvoiceStatus {
+  DRAFT // in Erfassung
+  PENDING_APPROVAL // Abweichungen, wartet auf Freigabe durch eine zweite Person
+  APPROVED // zur Zahlung freigegeben (ohne Abweichung automatisch)
+  DISPUTED // beanstandet, Lieferant wird um Korrektur gebeten
+  CANCELLED // storniert (z. B. Doppelerfassung, durch Gutschrift ersetzt)
+}
+
+/// Eingangsrechnung eines Lieferanten zu einer Bestellung. Mengen in Basiseinheit, Preise netto je Basiseinheit.
+model SupplierInvoice {
+  id                    String                @id @default(uuid(7)) @db.Uuid
+  organizationId        String                @map("organization_id") @db.Uuid
+  /// Fortlaufende interne Belegnummer, z. B. "RE-2026-00001"
+  number                String
+  supplierId            String                @map("supplier_id") @db.Uuid
+  purchaseOrderId       String                @map("purchase_order_id") @db.Uuid
+  /// Rechnungsnummer des Lieferanten; je Lieferant eindeutig (außer stornierte)
+  supplierInvoiceNumber String                @map("supplier_invoice_number")
+  invoiceDate           DateTime              @map("invoice_date") @db.Date
+  dueDate               DateTime?             @map("due_date") @db.Date
+  /// Fracht, Maut, Mindermengenzuschlag u. Ä. netto (Regelsteuersatz)
+  surchargeNet          Decimal               @default(0) @map("surcharge_net") @db.Decimal(14, 2)
+  /// Rechnungsbetrag brutto laut Beleg (Pflicht beim Abschließen)
+  printedGrossTotal     Decimal?              @map("printed_gross_total") @db.Decimal(14, 2)
+  status                SupplierInvoiceStatus @default(DRAFT)
+  /// Beim Abschließen berechnet: Summen und Abweichungen [{ code, lineNo, articleNumber, message, amount }]
+  netTotal              Decimal?              @map("net_total") @db.Decimal(14, 2)
+  taxTotal              Decimal?              @map("tax_total") @db.Decimal(14, 2)
+  grossTotal            Decimal?              @map("gross_total") @db.Decimal(14, 2)
+  deviationAmount       Decimal?              @map("deviation_amount") @db.Decimal(14, 2)
+  deviations            Json                  @default("[]")
+  note                  String?
+  version               Int                   @default(1)
+  createdById           String                @map("created_by_id")
+  createdByName         String                @map("created_by_name")
+  createdAt             DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  submittedAt           DateTime?             @map("submitted_at") @db.Timestamptz(3)
+  submittedById         String?               @map("submitted_by_id")
+  submittedByName       String?               @map("submitted_by_name")
+  /// Freigabe oder Beanstandung; leer bei automatischer Freigabe ohne Abweichung (CHECK: ≠ abschließende Person)
+  decidedAt             DateTime?             @map("decided_at") @db.Timestamptz(3)
+  decidedById           String?               @map("decided_by_id")
+  decidedByName         String?               @map("decided_by_name")
+  decisionComment       String?               @map("decision_comment")
+  cancelledAt           DateTime?             @map("cancelled_at") @db.Timestamptz(3)
+  cancelledByName       String?               @map("cancelled_by_name")
+  cancelReason          String?               @map("cancel_reason")
+
+  organization  Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier      Supplier              @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  purchaseOrder PurchaseOrder         @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  items         SupplierInvoiceItem[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status, createdAt])
+  @@index([purchaseOrderId])
+  @@index([supplierId])
+  @@map("supplier_invoices")
+}
+
+/// Rechnungsposition. Je Rechnung höchstens eine Position je Artikel; ohne Bestellposition = nicht bestellt.
+model SupplierInvoiceItem {
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  invoiceId           String   @map("invoice_id") @db.Uuid
+  lineNo              Int      @map("line_no")
+  productId           String   @map("product_id") @db.Uuid
+  purchaseOrderItemId String?  @map("purchase_order_item_id") @db.Uuid
+  /// Berechnete Menge in Basiseinheit
+  quantity            Decimal  @db.Decimal(14, 3)
+  /// Berechneter Netto-Preis je Basiseinheit
+  unitPrice           Decimal  @map("unit_price") @db.Decimal(14, 4)
+  taxRatePercent      Decimal  @map("tax_rate_percent") @db.Decimal(5, 2)
+  note                String?
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  invoice           SupplierInvoice    @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  product           Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  purchaseOrderItem PurchaseOrderItem? @relation(fields: [purchaseOrderItemId], references: [id], onDelete: Restrict)
+
+  @@unique([invoiceId, lineNo])
+  @@unique([invoiceId, productId])
+  @@index([purchaseOrderItemId])
+  @@index([productId])
+  @@map("supplier_invoice_items")
 }
 
 // ─────────────────────────────────────────────────────────────

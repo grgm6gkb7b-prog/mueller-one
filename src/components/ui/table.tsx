@@ -1,9 +1,13 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-export function Table({ className, ...props }: React.ComponentProps<"table">) {
+/**
+ * Tabelle mit horizontalem Scrollen auf schmalen Bildschirmen. Für breite Tabellen `scrollLabel`
+ * angeben: der Scrollbereich wird dann per Tastatur erreichbar und benannt (WCAG 2.1.1).
+ */
+export function Table({ className, scrollLabel, ...props }: React.ComponentProps<"table"> & { scrollLabel?: string }) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full overflow-x-auto" {...(scrollLabel ? { tabIndex: 0, role: "region", "aria-label": scrollLabel } : {})}>
       <table className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>
   );

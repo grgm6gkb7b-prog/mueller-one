@@ -10,7 +10,7 @@ Dokumentation vorliegen.
 | 1 | Authentifizierung, Benutzerrechte, Artikelstamm, Lieferanten, Standortstruktur, Artikelsuche, Import | 🟡 teilweise (Artikelstamm, Suche, Import, Rechte, Anmeldung, Lieferantenstamm, Benutzerverwaltung und MFA fertig; Standortpflege, Dokumente und Lasttest offen) |
 | 2 | Preismanagement, Kalkulation, Preishistorie, Label Studio, Freigabeprozesse | ✅ abgeschlossen (Kasse nur Test-CSV) |
 | 3 | Bestandsbuchungen, Warenbewegungen, Reservierungen, Wareneingang, Inventur | ✅ abgeschlossen (Lieferschein-Upload wartet auf E7) |
-| 4 | Einkauf, Bestellwesen, Disposition, Lieferantenprozesse | ✅ abgeschlossen (ohne Konditionsstaffeln, Rechnungsprüfung und elektronischen Versand) |
+| 4 | Einkauf, Bestellwesen, Disposition, Lieferantenprozesse | ✅ abgeschlossen (ohne Konditionsstaffeln und elektronischen Versand) |
 | 5 | Sortiment, Kundenaufträge, Retouren, Flächenmanagement, Kasse | 🟡 weitgehend (alles fertig inkl. Kasse mit TSE-Schnittstelle; echte Cloud-TSE, Kartenterminal und Online-Bestellungen offen) |
 | 6 | Schnittstellen, Business Intelligence, Prozessautomatisierung, KI | ⏳ |
 | 7 | Migration, Sicherheits- und Lasttests, Parallelbetrieb, produktive Freigabe | ⏳ |
@@ -53,7 +53,7 @@ Details: [13-preismanagement.md](13-preismanagement.md)
 - [x] Wareneingang mit Teil-/Über-/Unter-/Falschlieferung und Beschädigung, Preisschilder und Einräumaufgaben automatisch
 - [x] Inventur mit Stichtag, Blindzählung, Nachzählung, Buchungssperre und Vier-Augen-Prinzip ab Schwellenwert
 - [x] Reservierungen mit Ablaufdatum
-- [x] Abgleich Wareneingang ↔ Bestellung (Phase 4); Rechnungsprüfung offen (siehe Phase 4)
+- [x] Abgleich Wareneingang ↔ Bestellung (Phase 4); Rechnungsprüfung siehe Phase 4
 - [ ] Lieferschein-Foto/-PDF hochladen (wartet auf E7, Dokumentenablage)
 - [x] Offene Bestellmenge / Zulauf (Phase 4)
 
@@ -67,7 +67,8 @@ Details: [14-bestand-wareneingang-inventur.md](14-bestand-wareneingang-inventur.
 - [x] Wareneingang gegen Bestellung: offene Mengen als Soll, Teillieferungen und Rückstände, Storno nimmt Menge zurück
 - [x] Zulauf je Artikel in der Bestandsansicht
 - [ ] Konditionsstaffeln, Boni, befristete EK (B-SUP-03)
-- [ ] Rechnungsprüfung (Bestellung ↔ Wareneingang ↔ Rechnung)
+- [x] Rechnungsprüfung (Bestellung ↔ Wareneingang ↔ Rechnung) mit Preistoleranz, Vier-Augen-Freigabe von Abweichungen und Beanstandung
+- [ ] Übergabe freigegebener Rechnungen an die Buchhaltung (DATEV), Gutschriften gegen Rechnungen verrechnen
 - [ ] Elektronischer Versand (E-Mail, EDI ORDERS) – Phase 6
 - [ ] Lieferantenbewertung (B-SUP-04)
 

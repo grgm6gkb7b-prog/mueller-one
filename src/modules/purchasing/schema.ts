@@ -67,6 +67,15 @@ export const purchasingSettingsSchema = z.object({
     z.string({ error: "Bitte einen Betrag angeben." }).regex(/^\d{1,10}(\.\d{1,2})?$/, "Bitte einen Betrag ≥ 0 mit höchstens 2 Nachkommastellen angeben."),
   ),
   demandWindowDays: z.preprocess((v) => (typeof v === "string" && /^\d+$/.test(v.trim()) ? Number(v.trim()) : v), z.number({ error: "Bitte eine Anzahl Tage angeben." }).int().min(7, "Mindestens 7 Tage.").max(730, "Höchstens 730 Tage.")),
+  /** Rechnungsprüfung; ohne Angabe bleibt der bisherige Wert */
+  invoicePriceTolerancePercent: z.preprocess(
+    (v) => (v === "" || v === undefined || v === null ? undefined : normalizeQuantityInput(v) ?? v),
+    z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, "Bitte einen Prozentsatz von 0 bis 99,99 angeben.").optional(),
+  ),
+  invoicePriceToleranceAmount: z.preprocess(
+    (v) => (v === "" || v === undefined || v === null ? undefined : normalizeQuantityInput(v) ?? v),
+    z.string().regex(/^\d{1,8}(\.\d{1,2})?$/, "Bitte einen Betrag ≥ 0 mit höchstens 2 Nachkommastellen angeben.").optional(),
+  ),
 });
 
 // ─── Bestellungen ────────────────────────────────────────────
@@ -130,4 +139,47 @@ export const suggestionAcceptSchema = z.object({
     .min(1, "Bitte mindestens eine Position auswählen.")
     .max(500, "Höchstens 500 Positionen auf einmal."),
   deliveryLocationId: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.uuid().nullable()).default(null),
+});
+
+// ─── Rechnungsprüfung ────────────────────────────────────────
+export const SUPPLIER_INVOICE_STATUSES = ["DRAFT", "PENDING_APPROVAL", "APPROVED", "DISPUTED", "CANCELLED"] as const;
+export type SupplierInvoiceStatus = (typeof SUPPLIER_INVOICE_STATUSES)[number];
+
+const requiredDate = (message: string) => z.preprocess((v) => (v === "" ? undefined : v), z.iso.date({ error: message }));
+/** Betrag in Euro, höchstens 2 Nachkommastellen; leer = nicht angegeben */
+const optionalAmount = z.preprocess(
+  (v) => (v === "" || v === undefined || v === null ? null : normalizeQuantityInput(v) ?? v),
+  z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "Bitte einen Betrag ≥ 0 mit höchstens 2 Nachkommastellen angeben.").nullable(),
+);
+
+const invoiceHeader = {
+  supplierInvoiceNumber: requiredText(60, "Bitte die Rechnungsnummer des Lieferanten angeben."),
+  invoiceDate: requiredDate("Bitte das Rechnungsdatum angeben."),
+  dueDate: optionalDate,
+  printedGrossTotal: optionalAmount,
+  surchargeNet: optionalAmount,
+  note: text(1000),
+};
+export const invoiceCreateSchema = z.object({ purchaseOrderId: z.uuid("Bitte eine Bestellung wählen."), ...invoiceHeader });
+export const invoiceUpdateSchema = z.object({ ...invoiceHeader, version: z.int().min(1) });
+
+export const invoiceItemCreateSchema = z.object({
+  productId: z.uuid("Bitte einen Artikel wählen."),
+  quantity: positiveQuantity,
+  unitPrice: requiredMoney,
+  note: text(300),
+});
+export const invoiceItemUpdateSchema = z.object({ quantity: positiveQuantity, unitPrice: requiredMoney, note: text(300) });
+
+export const invoiceDecisionSchema = z
+  .object({ decision: z.enum(["APPROVE", "DISPUTE"]), comment: text(500) })
+  .superRefine((v, ctx) => {
+    if (!v.comment) ctx.addIssue({ code: "custom", path: ["comment"], message: v.decision === "APPROVE" ? "Bitte begründen, warum die Abweichung in Ordnung ist." : "Bitte angeben, was beim Lieferanten beanstandet wird." });
+  });
+export const invoiceCancelSchema = z.object({ reason: requiredText(200, "Bitte einen Grund angeben.") });
+
+export const invoiceListQuerySchema = z.object({
+  status: z.enum(["OPEN", "DRAFT", "PENDING_APPROVAL", "DISPUTED", "APPROVED", "CANCELLED", "ALL"]).default("OPEN"),
+  supplierId: z.preprocess((v) => (v === "" ? undefined : v), z.uuid().optional()),
+  q: z.preprocess((v) => (typeof v === "string" ? v.trim() || undefined : v), z.string().max(100).optional()),
 });

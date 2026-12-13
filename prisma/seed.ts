@@ -22,7 +22,8 @@ import { ensureDefaultTemplate } from "../src/modules/labels/service";
 import { createManualPosting } from "../src/modules/inventory/service";
 import { createReservation } from "../src/modules/inventory/reservations";
 import { addToReceipt, closeShift, completeReceipt, getShift, openShift } from "../src/modules/pos/service";
-import { createReceipt, scanReceiptItem } from "../src/modules/receiving/service";
+import { createReceipt, postReceipt, scanReceiptItem } from "../src/modules/receiving/service";
+import { createInvoice, getInvoice, removeInvoiceItem, submitInvoice, updateInvoice, updateInvoiceItem } from "../src/modules/purchasing/invoices";
 import { addOrderItem, confirmOrder, createOrder, markOrdered, submitOrder } from "../src/modules/purchasing/orders";
 import { buildSuggestions, createOrdersFromSuggestion } from "../src/modules/purchasing/suggestions";
 import { createCustomer } from "../src/modules/sales/customers";
@@ -128,6 +129,7 @@ async function main() {
     const priced = await seedPricing(existing.id);
     const stocked = await seedInventory(existing.id);
     const ordered = await seedPurchasing(existing.id);
+    const invoices = await seedInvoices(existing.id);
     const sold = await seedSales(existing.id);
     const histories = await seedSalesHistory(existing.id);
     const returns = await seedReturns(existing.id);
@@ -141,6 +143,7 @@ async function main() {
         (priced ? `, Demopreise für ${priced} Artikel angelegt` : "") +
         (stocked ? `, Anfangsbestände für ${stocked} Artikel gebucht` : "") +
         (ordered ? `, ${ordered} Demobestellungen angelegt` : "") +
+        (invoices ? `, ${invoices} Demo-Rechnung zur Prüfung angelegt` : "") +
         (sold ? `, ${sold} Demo-Kundenaufträge angelegt` : "") +
         (histories ? `, Absatzhistorie für ${histories} Artikel gebucht` : "") +
         (returns ? `, ${returns} Demo-Retouren angelegt` : "") +
@@ -263,6 +266,7 @@ async function main() {
   const priced = await seedPricing(orgId);
   const stocked = await seedInventory(orgId);
   const ordered = await seedPurchasing(orgId);
+  const invoices = await seedInvoices(orgId);
   const sold = await seedSales(orgId);
   const histories = await seedSalesHistory(orgId);
   const returns = await seedReturns(orgId);
@@ -270,7 +274,7 @@ async function main() {
   const registers = await seedPos(orgId);
   const posSales = await seedPosSales(orgId);
   await seedLinks(orgId);
-  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen, ${registers} Kasse (TSE-Simulation) mit ${posSales} Demo-Tagesabschlüssen.`);
+  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${invoices} Demo-Rechnung zur Prüfung, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen, ${registers} Kasse (TSE-Simulation) mit ${posSales} Demo-Tagesabschlüssen.`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
 
@@ -482,6 +486,45 @@ async function seedPurchasing(orgId: string): Promise<number> {
     }
   }
   return n;
+}
+
+/**
+ * DEMODATEN Rechnungsprüfung: Sanitärbestellung, vollständig geliefert. Eine Rechnung über die
+ * Brausegarnituren mit höherem Preis als bestellt wartet auf die Freigabe durch die Marktleitung;
+ * die Pressfittings sind noch nicht berechnet. Läuft nur ohne vorhandene Rechnungen.
+ */
+async function seedInvoices(orgId: string): Promise<number> {
+  if (await db.supplierInvoice.count({ where: { organizationId: orgId } })) return 0;
+  const users = await db.user.findMany({ where: { organizationId: orgId }, include: { roles: { include: { role: true } } } });
+  const buyer = users.find((u) => u.roles.some((r) => r.role.key === "EINKAUF"));
+  const supplier = await db.supplier.findFirst({ where: { organizationId: orgId, supplierNumber: "L1002" } });
+  const products = await db.product.findMany({ where: { organizationId: orgId, articleNumber: { in: ["200002", "200012"] } } });
+  const shower = products.find((p) => p.articleNumber === "200002");
+  const fitting = products.find((p) => p.articleNumber === "200012");
+  const location = await db.warehouseLocation.findFirst({ where: { warehouse: { store: { organizationId: orgId } }, code: "B-01-01" } });
+  if (!buyer || !supplier || !shower || !fitting || !location) return 0;
+  const ctx: ServiceContext = { userId: buyer.id, userName: buyer.name, organizationId: orgId, permissions: new Set(ALL_PERMISSIONS) };
+  const day = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
+
+  const order = await createOrder(ctx, { supplierId: supplier.id, deliveryLocationId: location.id, expectedDeliveryDate: day(-3), note: null });
+  await addOrderItem(ctx, order.id, { productId: shower.id, orderQuantity: "10", orderUnitId: null, unitPrice: null, note: null });
+  await addOrderItem(ctx, order.id, { productId: fitting.id, orderQuantity: "50", orderUnitId: null, unitPrice: null, note: null });
+  if ((await submitOrder(ctx, order.id)).status !== "APPROVED") return 0;
+  await markOrdered(ctx, order.id);
+  const receipt = await createReceipt(ctx, { supplierId: supplier.id, deliveryNoteNumber: "LS-DEMO-SAN-31", deliveryNoteDate: day(-2), purchaseOrderId: order.id, locationId: location.id, note: "Demodaten" });
+  await scanReceiptItem(ctx, receipt.id, { productId: shower.id, quantity: "10" });
+  await scanReceiptItem(ctx, receipt.id, { productId: fitting.id, quantity: "50" });
+  await postReceipt(ctx, receipt.id);
+
+  const inv = await createInvoice(ctx, { purchaseOrderId: order.id, supplierInvoiceNumber: "RE-SAN-2026-0815", invoiceDate: day(-1), dueDate: day(29), note: "Demodaten" });
+  const showerLine = inv.lines.find((l) => l.productId === shower.id)!;
+  const fittingLine = inv.lines.find((l) => l.productId === fitting.id);
+  if (fittingLine) await removeInvoiceItem(ctx, inv.id, fittingLine.id);
+  await updateInvoiceItem(ctx, inv.id, showerLine.id, { quantity: "10", unitPrice: "25.90", note: null });
+  const draft = await getInvoice(ctx, inv.id);
+  await updateInvoice(ctx, inv.id, { supplierInvoiceNumber: "RE-SAN-2026-0815", invoiceDate: day(-1), dueDate: day(29), printedGrossTotal: draft.match.gross, surchargeNet: null, note: "Demodaten", version: draft.version });
+  await submitInvoice(ctx, inv.id);
+  return 1;
 }
 
 /**

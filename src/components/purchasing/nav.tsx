@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { href: "/purchasing", label: "Bestellungen" },
   { href: "/purchasing/suggestions", label: "Bestellvorschlag" },
+  { href: "/purchasing/invoices", label: "Rechnungen" },
   { href: "/suppliers", label: "Lieferanten" },
   { href: "/purchasing/settings", label: "Einkaufsregeln" },
 ];
