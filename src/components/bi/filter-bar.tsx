@@ -26,7 +26,7 @@ function presets(today: string): { label: string; from: string; to: string }[] {
 }
 
 /** Filter in einer Zeile über den Kennzahlen; jede Änderung lädt die Seite mit neuen Parametern. */
-export function BiFilterBar({ filter, stores, categories, showCategory = true }: { filter: Filter; stores: Option[]; categories: Option[]; showCategory?: boolean }) {
+export function BiFilterBar({ filter, stores, categories, showCategory = true, showStore = true, label = "Filter der Kennzahlen" }: { filter: Filter; stores: Option[]; categories: Option[]; showCategory?: boolean; showStore?: boolean; label?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const [pending, start] = React.useTransition();
@@ -40,7 +40,7 @@ export function BiFilterBar({ filter, stores, categories, showCategory = true }:
   const today = berlinToday();
   const active = presets(today).find((p) => p.from === filter.from && p.to === filter.to)?.label ?? "";
   return (
-    <div role="search" aria-label="Filter der Kennzahlen" aria-busy={pending} className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
+    <div role="search" aria-label={label} aria-busy={pending} className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
       <label className="space-y-1 text-sm">
         <span className="block text-muted-foreground">Zeitraum</span>
         <NativeSelect aria-label="Zeitraum" value={active} onChange={(e) => { const p = presets(today).find((x) => x.label === e.target.value); if (p) go({ from: p.from, to: p.to }); }} className="w-44">
@@ -56,13 +56,13 @@ export function BiFilterBar({ filter, stores, categories, showCategory = true }:
         <span className="block text-muted-foreground">bis</span>
         <Input type="date" aria-label="bis" value={filter.to} min={filter.from} onChange={(e) => e.target.value && go({ to: e.target.value })} className="w-40" />
       </label>
-      <label className="space-y-1 text-sm">
+      {showStore && (<label className="space-y-1 text-sm">
         <span className="block text-muted-foreground">Markt</span>
         <NativeSelect aria-label="Markt" value={filter.storeId ?? ""} onChange={(e) => go({ storeId: e.target.value || null })} className="w-48">
           <option value="">alle Märkte</option>
           {stores.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </NativeSelect>
-      </label>
+      </label>)}
       {showCategory && (
         <label className="space-y-1 text-sm">
           <span className="block text-muted-foreground">Warengruppe</span>

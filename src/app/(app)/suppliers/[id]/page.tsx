@@ -13,7 +13,9 @@ import { fmtEuro } from "@/modules/inventory/labels";
 import { STATUS_LABELS } from "@/modules/products/schema";
 import { ORDER_STATUS_LABELS, ORDER_STATUS_VARIANT, SUPPLIER_FIELD_LABELS } from "@/modules/purchasing/labels";
 import type { PurchaseOrderStatus } from "@/modules/purchasing/schema";
+import { supplierRating } from "@/modules/purchasing/rating";
 import { getSupplier } from "@/modules/purchasing/suppliers";
+import { CriterionValue, fmtScore, GradeBadge } from "@/components/purchasing/rating-parts";
 import { hasPermission } from "@/server/authz/guard";
 import { NotFoundError } from "@/server/errors";
 import { pageContext } from "@/server/page-context";
@@ -37,6 +39,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
   });
   const canManage = hasPermission(ctx, "supplier.manage");
   const canOrders = hasPermission(ctx, "purchase.read");
+  const rating = canOrders ? await supplierRating(ctx, id) : null;
   const { version, articles, orders, history } = s;
   const fields = Object.fromEntries(Object.keys(SUPPLIER_FIELD_LABELS).map((k) => [k, s[k as keyof typeof s]])) as unknown as SupplierFormValues;
   const facts: [string, React.ReactNode][] = [
@@ -76,6 +79,29 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
           </CardContent>
         </Card>
         <div className="space-y-5">
+          {rating && (
+            <Card>
+              <CardHeader className="flex-row flex-wrap items-center gap-3">
+                <div>
+                  <CardTitle>Bewertung</CardTitle>
+                  <CardDescription>Letzte zwölf Monate aus {rating.rating.documents} {rating.rating.documents === 1 ? "Beleg" : "Belegen"}</CardDescription>
+                </div>
+                <Link className="ml-auto text-sm underline" href={`/purchasing/ratings/${s.id}`}>Details und Verlauf</Link>
+              </CardHeader>
+              <CardContent>
+                {rating.rating.score === null ? (
+                  <p className="text-sm text-muted-foreground">Noch keine Lieferungen oder Rechnungen im Zeitraum.</p>
+                ) : (
+                  <div className="flex flex-wrap items-start gap-x-8 gap-y-3 text-sm">
+                    <div><p className="text-2xl font-semibold tabular-nums">{fmtScore(rating.rating.score)} <span className="text-sm font-normal text-muted-foreground">von 100</span></p><GradeBadge grade={rating.rating.grade} provisional={rating.rating.provisional} /></div>
+                    <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1">
+                      {rating.rating.criteria.map((c) => (<React.Fragment key={c.key}><dt className="text-muted-foreground">{c.label}</dt><dd><CriterionValue c={c} /></dd></React.Fragment>))}
+                    </dl>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle>Artikel</CardTitle>

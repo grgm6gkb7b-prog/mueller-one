@@ -152,7 +152,31 @@ In Erfassung ──► abschließen ──► ohne Abweichung: Zur Zahlung freig
 Rechte: Ansehen `purchase.read`, Erfassen/Abschließen/Stornieren `purchase.order`, Abweichungen entscheiden
 `purchase.approve`. Toleranzen ändern `purchase.settings` (Einkaufsregeln).
 
-## Rechte
+## Lieferantenbewertung
+
+Einkauf → **Bewertung** (`/purchasing/ratings`) zeigt eine Rangliste aller Lieferanten mit Belegen im
+gewählten Zeitraum (Standard: letzte zwölf Monate ab Monatsanfang). Die Bewertung wird nicht gespeichert,
+sondern jedes Mal aus den Belegen berechnet (`src/modules/purchasing/rating-calc.ts`), und lässt sich bis zur
+einzelnen Bestellung, Lieferung, Retoure oder Rechnung zurückverfolgen.
+
+| Kriterium | Gewicht | Formel | Bezugstag |
+| --- | --- | --- | --- |
+| Termintreue | 35 | Bestellungen, deren erster Wareneingang spätestens am bestätigten (sonst gewünschten) Termin gebucht wurde ÷ gelieferte Bestellungen mit Termin (gleiche Formel wie die BI-Kennzahl „Liefertreue“) | erster Wareneingang |
+| Mengentreue | 25 | Wareneingangspositionen mit genau der Sollmenge ÷ Positionen mit Sollmenge; Falschlieferung und Zurückweisung zählen als Abweichung, beschädigt Geliefertes zählt als geliefert | Buchung des Wareneingangs |
+| Qualität | 25 | Positionen ohne Beschädigung oder Zurückweisung ÷ alle Wareneingangspositionen; jede versandte Mängelretoure-Position (defekt, beschädigt, falscher Artikel, Rückruf) zählt als weitere mangelhafte Position | Buchung bzw. Versand der Retoure |
+| Rechnungstreue | 15 | Abgeschlossene Rechnungen ohne Abweichung ÷ abgeschlossene Rechnungen (eine später freigegebene Abweichung bleibt eine Abweichung) | Abschluss der Rechnung |
+
+- **Punktzahl** = gewichtetes Mittel der Kriterien × 100. Kriterien ohne Daten fallen heraus, ihr Gewicht
+  verteilt sich anteilig (A46).
+- **Note**: A ab 90 Punkten (zuverlässig), B ab 75 (mit Auffälligkeiten), darunter C (kritisch); Note immer
+  mit Symbol und Text.
+- **Vorläufig**: Mit weniger als drei Belegen (Bestellungen + Wareneingänge + Rechnungen) erhält ein
+  Lieferant keinen Rang und steht am Ende der Liste.
+- **Detailseite** (`/purchasing/ratings/{id}`): Punktzahl und Kriterien mit Datenbasis („2 von 3“),
+  durchschnittlicher Verzug, Summe der Rechnungsabweichungen, alle Auffälligkeiten mit Beleglink und der
+  Monatsverlauf der letzten zwölf Monate (auch als Tabelle).
+- Am Lieferanten zeigt eine Karte die Bewertung der letzten zwölf Monate (mit `purchase.read`).
+
 
 | Recht | Bedeutung | Rollen |
 | --- | --- | --- |
@@ -177,8 +201,10 @@ Rechte: Ansehen `purchase.read`, Erfassen/Abschließen/Stornieren `purchase.orde
 | `GET/POST /api/v1/supplier-invoices`, `GET/PATCH …/{id}` | Lieferantenrechnungen (Liste mit Zählern, Erfassen, Kopfdaten) |
 | `POST …/{id}/items`, `PATCH/DELETE …/items/{itemId}` | Rechnungspositionen |
 | `POST …/{id}/submit`, `…/decision`, `…/reopen`, `…/cancel` | Abschließen, Abweichung freigeben/beanstanden, wieder bearbeiten, stornieren |
+| `GET /api/v1/supplier-ratings?from=&to=` | Lieferantenbewertung: Rangliste (`purchase.read`) |
+| `GET /api/v1/supplier-ratings/{supplierId}?from=&to=` | Bewertung eines Lieferanten mit Auffälligkeiten und Monatsverlauf |
 
-Alle Schemas stehen in der OpenAPI-Beschreibung (`/api/v1/openapi.json`, Version 0.14.0).
+Alle Schemas stehen in der OpenAPI-Beschreibung (`/api/v1/openapi.json`, Version 0.15.0).
 
 ## Grenzen dieses Stands
 
@@ -186,4 +212,4 @@ Alle Schemas stehen in der OpenAPI-Beschreibung (`/api/v1/openapi.json`, Version
 - Rechnungen werden manuell erfasst (keine XRechnung/ZUGFeRD-Einlesung) und noch nicht an die Buchhaltung (DATEV) übergeben; Gutschriften werden nicht gegen Rechnungen verrechnet. Eine Rechnung gehört zu genau einer Bestellung.
 - Keine Prognose- oder Saisonverfahren; der Tagesbedarf ist ein einfacher Durchschnitt.
 - Kein automatischer Versand des Bestellscheins (E-Mail/EDI folgt mit Phase 6).
-- Keine Lieferantenbewertung; bestätigter Termin und Buchungszeitpunkt der Wareneingänge werden aber schon gespeichert, sodass die Termintreue später ausgewertet werden kann.
+- Die Lieferantenbewertung hat feste Gewichte und Notengrenzen (A46); sie sind noch nicht je Mandant einstellbar, und Preisentwicklung sowie Konditionen (B-SUP-03) fließen noch nicht ein.

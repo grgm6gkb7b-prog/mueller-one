@@ -13,6 +13,8 @@ export function formatKpi(value: string | null, unit: Unit): string {
       return Math.round(n).toLocaleString("de-DE");
     case "FACTOR":
       return `${n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ×`;
+    case "POINTS":
+      return `${n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Pkt.`;
   }
 }
 

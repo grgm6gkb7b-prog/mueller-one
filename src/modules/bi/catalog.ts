@@ -27,7 +27,7 @@ export type Fact = {
 };
 
 export type Source = "sales" | "stock" | "moves" | "purchases" | "deliveries" | "orders";
-export type Unit = "EUR" | "PERCENT" | "COUNT" | "FACTOR";
+export type Unit = "EUR" | "PERCENT" | "COUNT" | "FACTOR" | "POINTS";
 export type KpiGroup = "Umsatz" | "Bestand" | "Einkauf" | "Kundenaufträge";
 
 export type KpiDef = {
