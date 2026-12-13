@@ -86,7 +86,7 @@ describe("Kasse: Verkauf", () => {
     const gtin = (await db.productBarcode.findFirstOrThrow({ where: { productId: screws.id, isPrimary: true } })).code;
 
     let b = await addToReceipt(kasse(), register.id, { code: gtin }, { now: T0 });
-    expect(b).toMatchObject({ number: "K1-000001", status: "OPEN", total: "4.99", tse: { mode: "SIMULATION", status: "STARTED", txNumber: 1 } });
+    expect(b).toMatchObject({ number: "K1-000002", status: "OPEN", total: "4.99", tse: { mode: "SIMULATION", status: "STARTED", txNumber: 2 } });
     b = await addToReceipt(kasse(), register.id, { code: gtin, quantity: "2" }, { now: T0 });
     expect(b.lines).toHaveLength(1);
     expect(b.lines[0]).toMatchObject({ quantity: "3.000", gross: "14.97" });
@@ -99,7 +99,7 @@ describe("Kasse: Verkauf", () => {
 
     await expect(completeReceipt(kasse(), b.id, { payments: [{ method: "CASH", amount: "30" }] })).rejects.toBeInstanceOf(ValidationError);
     const done = await completeReceipt(kasse(), b.id, { payments: [{ method: "CASH", amount: "32,07", tendered: "50" }] }, { now: T0 });
-    expect(done).toMatchObject({ status: "COMPLETED", total: "32.07", changeGiven: "17.93", replayed: false, tse: { status: "SIGNED", signatureCounter: 1, processData: "Beleg^32.07_0.00_0.00_0.00_0.00^32.07:Bar" } });
+    expect(done).toMatchObject({ status: "COMPLETED", total: "32.07", changeGiven: "17.93", replayed: false, tse: { status: "SIGNED", signatureCounter: 2, processData: "Beleg^32.07_0.00_0.00_0.00_0.00^32.07:Bar" } });
     expect(done.tse.signature).toBeTruthy();
     expect(done.tse.qrCode).toMatch(/^V0;/);
     expect(done.taxGroups).toEqual([{ ratePercent: "19.00", gross: "32.07", net: "26.95", tax: "5.12" }]);
@@ -120,10 +120,10 @@ describe("Kasse: Verkauf", () => {
 
     // Nächster Bon bekommt die nächste Nummer, Kartenzahlung
     const b2 = await addToReceipt(kasse(), register.id, { code: gtin }, { now: T0 });
-    expect(b2.number).toBe("K1-000002");
+    expect(b2.number).toBe("K1-000003");
     const d2 = await completeReceipt(kasse(), b2.id, { payments: [{ method: "CARD", amount: "4.99" }] }, { now: T0 });
     expect(d2.tse.processData).toBe("Beleg^4.99_0.00_0.00_0.00_0.00^4.99:Unbar");
-    expect((await listReceipts(kasse(), { registerId: register.id })).map((r) => r.number)).toEqual(["K1-000002", "K1-000001"]);
+    expect((await listReceipts(kasse(), { registerId: register.id })).map((r) => r.number)).toEqual(["K1-000003", "K1-000002", "K1-000001"]);
 
     const pdf = await receiptPdf(kasse(), b.id);
     expect(pdf.pdf.subarray(0, 4).toString()).toBe("%PDF");
@@ -149,7 +149,7 @@ describe("Kasse: Verkauf", () => {
     expect(await free(p.id)).toBe("5.000");
     await expect(completeReceipt(kasse(), b.id, { payments: [{ method: "CASH", amount: "4.99" }] })).rejects.toBeInstanceOf(ConflictError);
     const next = await addToReceipt(kasse(), register.id, { code: p.fields.articleNumber });
-    expect(next.number).toBe("K1-000002");
+    expect(next.number).toBe("K1-000003");
   });
 
   it("kassiert bei TSE-Ausfall weiter und vermerkt den Ausfall", async () => {
@@ -243,7 +243,7 @@ describe("Kasse: Kundenaufträge und Retouren", () => {
     const b2 = await addToReceipt(kasse(), register.id, { returnNumber: kr.number }, { now: T0 });
     await expect(completeReceipt(kasse(), b2.id, { payments: [{ method: "CASH", amount: "-20", tendered: "0" }] })).resolves.toMatchObject({ status: "COMPLETED", total: "-20.00", changeGiven: "0.00" });
     expect(await free(p.id)).toBe("7.000");
-    await expect(addToReceipt(kasse(), register.id, { returnNumber: kr.number })).rejects.toThrow(/bereits mit Bon K1-000002 erstattet/);
+    await expect(addToReceipt(kasse(), register.id, { returnNumber: kr.number })).rejects.toThrow(/bereits mit Bon K1-000003 erstattet/);
     // Datenbank verhindert eine zweite Erstattung auch ohne Service
     const b3 = await addToReceipt(kasse(), register.id, { code: p.fields.articleNumber });
     await expect(db.posReceiptLine.create({ data: { receiptId: b3.id, lineNo: 9, kind: "RETURN_REFUND", productId: p.id, customerReturnItemId: b2.lines[0].id ? (await db.posReceiptLine.findUniqueOrThrow({ where: { id: b2.lines[0].id } })).customerReturnItemId! : "", text: "x", quantity: "1", unitPrice: "10", taxRatePercent: "19", gross: "-10" } })).rejects.toThrow();
@@ -273,6 +273,14 @@ describe("Kasse: Einlage, Entnahme und Tagesabschluss", () => {
     expect(x.report).toMatchObject({ receipts: 2, voided: 1, salesGross: "60.00", byMethod: { cash: "40.00", card: "20.00" }, cashIn: "50.00", cashOut: "200.00", expectedCash: "40.00" });
     const z = await closeShift(kasse(), shift.id, { countedCash: "38,50", note: "Münzrolle fehlt" }, { now: T0 });
     expect(z).toMatchObject({ status: "CLOSED", expectedCash: "40.00", countedCash: "38.50", difference: "-1.50", closeNote: "Münzrolle fehlt" });
+    // Anfangsbestand und Kassendifferenz sind eigene, TSE-signierte Vorgänge (DSFinV-K)
+    const special = await db.posReceipt.findMany({ where: { shiftId: shift.id, kind: { in: ["OPENING_FLOAT", "CASH_DIFFERENCE"] } }, include: { payments: true }, orderBy: { createdAt: "asc" } });
+    expect(special.map((r) => [r.kind, r.status, r.tseStatus, r.totalGross.toFixed(2), r.payments[0]?.method, r.payments[0]?.amount.toFixed(2)])).toEqual([
+      ["OPENING_FLOAT", "COMPLETED", "SIGNED", "150.00", "CASH", "150.00"],
+      ["CASH_DIFFERENCE", "COMPLETED", "SIGNED", "-1.50", "CASH", "-1.50"],
+    ]);
+    expect(special[1]!.tseProcessData).toBe("AVSonstiger^0.00_0.00_0.00_0.00_0.00^-1.50:Bar");
+    expect((await getShift(kasse(), shift.id)).report).toMatchObject({ expectedCash: "40.00", salesGross: "60.00" });
     await expect(closeShift(kasse(), shift.id, { countedCash: "40" })).rejects.toThrow(/bereits erstellt/);
     await expect(db.cashShift.update({ where: { id: shift.id }, data: { countedCash: "40" } })).rejects.toThrow(/unveränderlich/);
     await expect(addToReceipt(kasse(), register.id, { code: p.fields.articleNumber })).rejects.toThrow(/nicht geöffnet/);

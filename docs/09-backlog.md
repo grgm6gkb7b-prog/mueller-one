@@ -84,6 +84,7 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 | B-CUS-15 | Löschung bzw. Anonymisierung von Kundendaten (E10) | M | vor Produktivstart |
 | B-RET-* | Kunden- und Lieferantenretouren mit Bestandsbuchung, Gutschrift und Belegen – **umgesetzt** | M | 5 |
 | B-RET-10 | Erstattung an der Kasse mit Bonbezug (Erstattung umgesetzt, Bonbezug offen) | M | 6 |
+| B-POS-20 | DSFinV-K 3.0 (Pflicht 2029), TSE-Zertifikate im Export, Anzahlungen als Anzahlungseinstellung/-auflösung (nach Klärung E10) | M | vor 2029 |
 | B-RET-11 | Geprüfte Ware aus „gesperrt“ direkt aus der Retoure freigeben oder abschreiben | S | 5 |
 | B-RET-12 | Gutschriften mit Rechnungsprüfung und Buchhaltung abgleichen (DATEV) | S | 6 |
 | B-SPC-* | Flächenmanagement mit Marktplan, Regalen, Platzierungen und Facing-Hinweisen – **umgesetzt** | S | 5 |

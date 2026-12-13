@@ -6,6 +6,7 @@ const TABS = [
   { href: "/pos/receipts", label: "Bonjournal" },
   { href: "/pos/shifts", label: "Tagesabschlüsse" },
   { href: "/pos/registers", label: "Kassen" },
+  { href: "/pos/export", label: "DSFinV-K" },
 ];
 
 export function PosTabs({ current }: { current: string }) {

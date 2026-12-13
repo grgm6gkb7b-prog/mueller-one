@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ownPasswordSchema, passwordResetSchema, roleMfaSchema, userCreateSchema, userUpdateSchema } from "@/modules/users/schema";
+import { companySchema, exportQuerySchema } from "@/modules/pos/dsfinvk/service";
 import { addToReceiptSchema, cashMovementSchema, completeSchema, lineUpdateSchema, receiptListQuerySchema, registerCreateSchema, registerUpdateSchema, shiftCloseSchema, shiftOpenSchema, voidSchema } from "@/modules/pos/schema";
 import { customerReturnCreateSchema, customerReturnItemCreateSchema, customerReturnItemUpdateSchema, customerReturnUpdateSchema, returnCancelSchema, returnListQuerySchema, supplierCreditSchema, supplierReturnCreateSchema, supplierReturnItemCreateSchema, supplierReturnItemUpdateSchema, supplierReturnUpdateSchema } from "@/modules/returns/schema";
 import { fixtureCreateSchema, fixtureUpdateSchema, floorSchema, placementCreateSchema, placementUpdateSchema, spaceQuerySchema } from "@/modules/space/schema";
@@ -84,7 +85,7 @@ export function buildOpenApiDocument() {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.10.0",
+      version: "0.11.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -165,6 +166,7 @@ export function buildOpenApiDocument() {
         RoleMfa: schema(roleMfaSchema),
         PosRegisterInput: schema(registerCreateSchema),
         PosRegisterUpdate: schema(registerUpdateSchema),
+        PosCompany: schema(companySchema),
         PosShiftOpen: schema(shiftOpenSchema),
         PosShiftClose: schema(shiftCloseSchema),
         PosCashMovement: schema(cashMovementSchema),
@@ -549,6 +551,12 @@ export function buildOpenApiDocument() {
       "/api/v1/pos/shifts/{id}": { get: { summary: "Schicht mit Summen (X-Bon bzw. Z-Bon) und Belegen", parameters: [idParam], responses: ok("Schicht") } },
       "/api/v1/pos/shifts/{id}/close": { post: { summary: "Tagesabschluss (Z-Bon)", description: "Benötigt pos.sell. Kein Bon darf in Erfassung sein. Soll aus allen Barzahlungen, Ist gezählt, Differenz wird festgehalten; danach unveränderlich.", parameters: [idParam], requestBody: body("PosShiftClose"), responses: ok("Abgeschlossen") } },
       "/api/v1/pos/shifts/{id}/pdf": { get: { summary: "X-Bon bzw. Z-Bon als PDF (80 mm)", parameters: [idParam], responses: { "200": { description: "PDF" }, ...errResponses } } },
+      "/api/v1/pos/company": {
+        get: { summary: "Unternehmensdaten für Kassenbelege und DSFinV-K", description: "Benötigt pos.read.", responses: ok("Unternehmensdaten") },
+        patch: { summary: "Unternehmensdaten ändern (Firmenname, Anschrift, Steuernummer, USt-IdNr.)", description: "Benötigt pos.manage. Wird protokolliert.", requestBody: body("PosCompany"), responses: ok("Gespeichert") },
+      },
+      "/api/v1/pos/exports/dsfinvk": { get: { summary: "DSFinV-K-Export (Version 2.4) als ZIP", description: "Benötigt pos.export. Alle Tagesabschlüsse, deren Abschluss im Zeitraum (Ortszeit Berlin) liegt, optional nur einer Kasse: 20 CSV-Dateien, index.xml und DTD. Unternehmensdaten müssen vollständig sein. Jeder Export wird protokolliert.", parameters: queryParams(exportQuerySchema), responses: { "200": { description: "ZIP-Archiv (application/zip)" }, ...errResponses } } },
+      "/api/v1/pos/exports/dsfinvk/preview": { get: { summary: "Vorschau zum DSFinV-K-Export: Tagesabschlüsse, Bons, Trainingsbelege", description: "Benötigt pos.export.", parameters: queryParams(exportQuerySchema), responses: ok("Vorschau") } },
       "/api/v1/pos/receipts": { get: { summary: "Bonjournal", description: "Benötigt pos.read.", parameters: queryParams(receiptListQuerySchema), responses: ok("Liste") } },
       "/api/v1/pos/receipts/{id}": { get: { summary: "Kassenbon mit Positionen, Zahlungen und TSE-Daten (inkl. QR-Code-Inhalt)", parameters: [idParam], responses: ok("Bon") } },
       "/api/v1/pos/receipts/{id}/lines/{lineId}": {

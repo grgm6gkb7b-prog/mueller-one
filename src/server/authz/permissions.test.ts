@@ -119,6 +119,8 @@ describe("Berechtigungskonzept", () => {
     expect(permissionsForRoles(["VERKAUF"]).has("pos.sell")).toBe(true);
     expect(permissionsForRoles(["VERKAUF"]).has("pos.manage")).toBe(false);
     expect(permissionsForRoles(["MARKTLEITUNG"]).has("pos.manage")).toBe(true);
+    expect(permissionsForRoles(["MARKTLEITUNG"]).has("pos.export")).toBe(true);
+    expect(permissionsForRoles(["VERKAUF"]).has("pos.export")).toBe(false);
     for (const r of ["STAMMDATEN", "EINKAUF", "LAGER"]) expect(permissionsForRoles([r]).has("pos.sell")).toBe(false);
   });
 });

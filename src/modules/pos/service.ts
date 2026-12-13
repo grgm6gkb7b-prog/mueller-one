@@ -413,8 +413,21 @@ export async function openShift(ctx: InventoryContext, registerId: string, input
       const last = await tx.cashShift.aggregate({ where: { registerId }, _max: { number: true } });
       const s = await tx.cashShift.create({ data: { organizationId: ctx.organizationId, registerId, number: (last._max.number ?? 0) + 1, openingFloat: v.openingFloat, openedAt: now, openedById: ctx.userId, openedByName: ctx.userName } });
       await audit(tx, ctx.organizationId, actorOf(ctx), "CashShift", s.id, "OPEN", { register: r.code, number: s.number, openingFloat: v.openingFloat });
-      return s;
+      // Anfangsbestand als eigener, TSE-signierter Vorgang (DSFinV-K: Anfangsbestand, AVTransfer)
+      let floatReceiptId: string | null = null;
+      if (!new Decimal(v.openingFloat).isZero()) {
+        const n = await nextNumber(tx, ctx.organizationId, `POS-${registerId}`);
+        const amount = new Decimal(v.openingFloat).toFixed(2);
+        const fr = await tx.posReceipt.create({
+          data: { organizationId: ctx.organizationId, registerId, shiftId: s.id, number: `${r.code}-${String(n).padStart(6, "0")}`, kind: "OPENING_FLOAT", totalGross: amount, note: "Wechselgeld beim Öffnen der Kasse", createdAt: now, createdById: ctx.userId, createdByName: ctx.userName, tseMode: currentTseMode(), tseStatus: "STARTED", tseTxId: randomUUID() },
+        });
+        await tx.posPayment.create({ data: { receiptId: fr.id, method: "CASH", amount, createdAt: now } });
+        await tx.posReceipt.update({ where: { id: fr.id }, data: { status: "COMPLETED", completedAt: now, tseProcessType: "Kassenbeleg-V1", tseProcessData: processData("AVTransfer", [], [{ method: "CASH", amount }]) } });
+        floatReceiptId = fr.id;
+      }
+      return { ...s, floatReceiptId };
     });
+    if (s.floatReceiptId) await signCashReceipt(ctx.organizationId, s.floatReceiptId, "TRANSFER");
     return getShift(ctx, s.id);
   } catch (e) {
     if (isUnique(e)) throw new ConflictError(`Kasse ${r.code} wurde soeben geöffnet. Bitte neu laden.`);
@@ -428,6 +441,7 @@ export async function closeShift(ctx: InventoryContext, id: string, input: unkno
   const now = clock.now ?? new Date();
   const v = parse(shiftCloseSchema, input);
   if (!isUuid(id)) throw new NotFoundError("Kassenschicht nicht gefunden.");
+  let differenceReceiptId: string | null = null;
   await db.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM cash_shifts WHERE id = ${id}::uuid AND organization_id = ${ctx.organizationId}::uuid FOR UPDATE`;
     if (!rows.length) throw new NotFoundError("Kassenschicht nicht gefunden.");
@@ -437,9 +451,21 @@ export async function closeShift(ctx: InventoryContext, id: string, input: unkno
     if (receipts.some((r) => r.status === "OPEN")) throw new ConflictError("Es ist noch ein Bon in Erfassung. Bitte zuerst abschließen oder abbrechen.");
     const report = reportOf(s.openingFloat, receipts);
     const difference = new Decimal(v.countedCash).minus(report.expectedCash).toFixed(2);
+    // Kassendifferenz als eigener, TSE-signierter Vorgang (DSFinV-K: DifferenzSollIst, AVSonstiger)
+    if (!new Decimal(difference).isZero()) {
+      const register = await tx.cashRegister.findUniqueOrThrow({ where: { id: s.registerId }, select: { code: true } });
+      const n = await nextNumber(tx, ctx.organizationId, `POS-${s.registerId}`);
+      const r = await tx.posReceipt.create({
+        data: { organizationId: ctx.organizationId, registerId: s.registerId, shiftId: id, number: `${register.code}-${String(n).padStart(6, "0")}`, kind: "CASH_DIFFERENCE", totalGross: difference, note: v.note ?? "Kassendifferenz beim Tagesabschluss", createdAt: now, createdById: ctx.userId, createdByName: ctx.userName, tseMode: currentTseMode(), tseStatus: "STARTED", tseTxId: randomUUID() },
+      });
+      await tx.posPayment.create({ data: { receiptId: r.id, method: "CASH", amount: difference, createdAt: now } });
+      await tx.posReceipt.update({ where: { id: r.id }, data: { status: "COMPLETED", completedAt: now, tseProcessType: "Kassenbeleg-V1", tseProcessData: processData("AVSonstiger", [], [{ method: "CASH", amount: difference }]) } });
+      differenceReceiptId = r.id;
+    }
     await tx.cashShift.update({ where: { id }, data: { status: "CLOSED", closedAt: now, closedByName: ctx.userName, expectedCash: report.expectedCash, countedCash: v.countedCash, difference, closeNote: v.note, report: report as unknown as Prisma.InputJsonValue } });
     await audit(tx, ctx.organizationId, actorOf(ctx), "CashShift", id, "CLOSE", { number: s.number, expectedCash: report.expectedCash, countedCash: v.countedCash, difference, salesGross: report.salesGross });
   }, TX_OPTIONS);
+  if (differenceReceiptId) await signCashReceipt(ctx.organizationId, differenceReceiptId, "OTHER");
   return getShift(ctx, id);
 }
 
@@ -838,6 +864,16 @@ export async function voidReceipt(ctx: InventoryContext, receiptId: string, inpu
 }
 
 /** Einlage oder Entnahme (eigener, sofort abgeschlossener Beleg mit TSE-Signatur) */
+/** Signiert einen bereits abgeschlossenen Geldbeleg ohne Umsatz (Anfangsbestand, Kassendifferenz) */
+async function signCashReceipt(organizationId: string, id: string, receiptType: "TRANSFER" | "OTHER") {
+  const r = await db.posReceipt.findUniqueOrThrow({ where: { id }, include: { register: { select: { tseClientId: true } }, payments: true } });
+  await startTse(organizationId, id, r.register.tseClientId, r.tseTxId);
+  const after = await db.posReceipt.findUniqueOrThrow({ where: { id }, select: { tseStatus: true } });
+  if (after.tseStatus === "FAILED") return;
+  await db.posReceipt.update({ where: { id }, data: { tseStatus: "PENDING" } });
+  await finishTse(organizationId, id, { receiptType, processType: "Kassenbeleg-V1", processData: r.tseProcessData!, vat: [{ ratePercent: "0.00", gross: "0.00" }], payments: r.payments.map((p) => ({ method: p.method, amount: p.amount.toFixed(2) })) });
+}
+
 export async function recordCashMovement(ctx: InventoryContext, registerId: string, input: unknown, clock: Clock = {}): Promise<ReceiptView> {
   requirePermission(ctx, "pos.sell");
   const now = clock.now ?? new Date();

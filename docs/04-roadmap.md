@@ -85,10 +85,11 @@ Details: [15-einkauf-bestellwesen.md](15-einkauf-bestellwesen.md)
 - [x] Bezahlung von Kundenaufträgen ohne doppelte Bestandsbuchung, Rückzahlung nach Storno, Zahlungsstand im Auftrag
 - [x] Erstattung gebuchter Kundenretouren genau einmal (auch per Datenbankindex)
 - [ ] Echte Cloud-TSE (fiskaly-Zugang einrichten, Adapter gegen die Sandbox prüfen), Meldung der Kassen über ELSTER
-- [ ] Kartenterminal (ZVT/OPI), Bondrucker/Schublade, DSFinV-K-Export
+- [x] DSFinV-K-Export (Version 2.4) mit Unternehmensdaten; Wechselgeld und Kassendifferenz als signierte Vorgänge
+- [ ] Kartenterminal (ZVT/OPI), Bondrucker/Schublade
 - [ ] Online-Bestellungen
 
-Details: [16-kundenauftraege.md](16-kundenauftraege.md), [17-sortimentsanalyse.md](17-sortimentsanalyse.md), [18-retouren.md](18-retouren.md), [19-flaechenmanagement.md](19-flaechenmanagement.md), [20-kasse.md](20-kasse.md)
+Details: [16-kundenauftraege.md](16-kundenauftraege.md), [17-sortimentsanalyse.md](17-sortimentsanalyse.md), [18-retouren.md](18-retouren.md), [19-flaechenmanagement.md](19-flaechenmanagement.md), [20-kasse.md](20-kasse.md), [22-dsfinvk.md](22-dsfinvk.md)
 
 ### Phase 6 – Integration, BI, KI
 - [ ] KPI-Katalog mit Formeln und Datenherkunft, Drill-down; EDI-Adapter; KI mit offengelegten Annahmen

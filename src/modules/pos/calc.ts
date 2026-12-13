@@ -133,7 +133,7 @@ const DSFINVK_RATES = ["19.00", "7.00", "10.70", "5.50", "0.00"];
  * `Beleg^75.33_7.99_0.00_0.00_0.00^10.00:Bar_5.00:Unbar`.
  * Vorgangstypen: Beleg (Verkauf), AVTransfer (Einlage/Entnahme), AVBelegabbruch (abgebrochener Bon).
  */
-export function processData(type: "Beleg" | "AVTransfer" | "AVBelegabbruch", groups: { ratePercent: string; gross: string }[], payments: { method: "CASH" | "CARD"; amount: string }[]): string {
+export function processData(type: "Beleg" | "AVTransfer" | "AVSonstiger" | "AVBelegabbruch", groups: { ratePercent: string; gross: string }[], payments: { method: "CASH" | "CARD"; amount: string }[]): string {
   const amounts = DSFINVK_RATES.map((r) => sum(groups.filter((g) => d(g.ratePercent).toFixed(2) === r).map((g) => g.gross)));
   const unknown = groups.filter((g) => !DSFINVK_RATES.includes(d(g.ratePercent).toFixed(2)));
   if (unknown.length) throw new Error(`Steuersatz ${unknown[0].ratePercent} % ist in der DSFinV-K nicht vorgesehen.`);
@@ -164,7 +164,7 @@ export function tseQrCode(r: { clientSerial: string | null; processType: string 
 // ─── Tagesabschluss ───────────────────────────────────────────
 
 export type ShiftReceipt = {
-  kind: "SALE" | "CASH_IN" | "CASH_OUT";
+  kind: "SALE" | "CASH_IN" | "CASH_OUT" | "CASH_DIFFERENCE" | "OPENING_FLOAT";
   status: "OPEN" | "COMPLETED" | "VOIDED";
   totalGross: Num;
   tseFailed: boolean;
@@ -194,7 +194,9 @@ export function shiftReport(openingFloat: Num, receipts: ShiftReceipt[]): ShiftR
   const lines = sales.flatMap((r) => r.lines);
   const payments = done.flatMap((r) => r.payments.map((p) => ({ ...p, kind: r.kind })));
   const salePayments = payments.filter((p) => p.kind === "SALE");
-  const cashAll = sum(payments.filter((p) => p.method === "CASH").map((p) => p.amount));
+  // Die Kassendifferenz entsteht erst beim Abschluss und gleicht Soll an Ist an: nicht im Soll.
+  // Der Anfangsbestand ist als openingFloat enthalten und zählt nicht doppelt.
+  const cashAll = sum(payments.filter((p) => p.method === "CASH" && p.kind !== "CASH_DIFFERENCE" && p.kind !== "OPENING_FLOAT").map((p) => p.amount));
   return {
     receipts: sales.length,
     voided: receipts.filter((r) => r.status === "VOIDED").length,

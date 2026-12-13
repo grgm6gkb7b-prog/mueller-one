@@ -25,8 +25,8 @@ export type TseFinishInput = {
   organizationId: string;
   clientId: string;
   txId: string;
-  /** RECEIPT (Verkauf), TRANSFER (Einlage/Entnahme) oder Abbruch */
-  receiptType: "RECEIPT" | "TRANSFER" | "ABORT";
+  /** RECEIPT (Verkauf), TRANSFER (Einlage/Entnahme), OTHER (Kassendifferenz) oder Abbruch */
+  receiptType: "RECEIPT" | "TRANSFER" | "OTHER" | "ABORT";
   processType: string;
   processData: string;
   vat: { ratePercent: string; gross: string }[];
