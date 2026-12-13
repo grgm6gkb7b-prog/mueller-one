@@ -73,7 +73,7 @@ folgen in Phase 5.
 6. **Storno:** ein Entwurf wird verworfen; ein gebuchter Wareneingang wird per Gegenbuchung storniert
    (Recht `inventory.reverse`), offene Einräumaufgaben und ein noch nicht gedruckter Etikettenauftrag werden geschlossen.
 
-**Noch nicht enthalten:** Rechnungsprüfung, Scannen von Einkaufsgebinden (Palette) mit automatischer Umrechnung im
+**Noch nicht enthalten:** Scannen von Einkaufsgebinden (Palette) mit automatischer Umrechnung im
 Wareneingang (die Bestellung selbst rechnet um), Upload des Lieferscheins (wartet auf E7).
 
 ## Inventur

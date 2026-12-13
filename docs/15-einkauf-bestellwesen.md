@@ -104,6 +104,54 @@ Notiz. Lieferanten werden nicht gelöscht, sondern deaktiviert; mit offenen Best
 die letzten Bestellungen. Artikelbezogene Konditionen (Lieferantenartikelnummer, Listen-EK, Mindestbestellmenge,
 Lieferzeit) werden weiterhin im Artikelstamm gepflegt.
 
+## Rechnungsprüfung
+
+*Einkauf → Rechnungen* (`/purchasing/invoices`) gleicht Lieferantenrechnungen gegen Bestellung und Wareneingang ab
+(dreifacher Abgleich). Rechenregeln in `src/modules/purchasing/invoice-calc.ts`.
+
+**Ablauf**
+
+```
+In Erfassung ──► abschließen ──► ohne Abweichung: Zur Zahlung freigegeben (automatisch)
+     ▲                      └──► mit Abweichung: wartet auf Freigabe ──► freigegeben (mit Begründung)
+     │                                                      └──► beanstandet ──► wieder bearbeiten / stornieren
+     └──────────── wieder bearbeiten ◄──────────────────────────────┘
+```
+
+1. **Erfassen** zu einer Bestellung, die mindestens bestellt ist und Wareneingang hat (auch direkt aus der Bestellung,
+   „Rechnung erfassen“). Die Positionen werden mit der **gelieferten, noch nicht berechneten Menge zum Bestellpreis**
+   vorbelegt und dann an den Beleg angepasst: Menge, Netto-Preis je Basiseinheit, Fracht/Zuschläge, Rechnungsbetrag brutto.
+2. **Abschließen:** Zuerst muss die Summe stimmen (Rechnungsbetrag laut Beleg = Summe der Positionen + Steuer, Toleranz
+   5 Cent); sonst wird nicht abgeschlossen. Dann wird je Position geprüft:
+
+| Prüfung | Abweichung, wenn … | Hinweis (keine Abweichung) |
+| --- | --- | --- |
+| Menge | berechnete Menge > geliefert − zurückgesandt − bereits berechnet | weniger berechnet (Teilrechnung) |
+| Preis | Rechnungspreis > Bestellpreis und außerhalb der Toleranz (A45: höchstens 2 % **und** 10 € Mehrbetrag je Position) | in Toleranz oder günstiger |
+| Bezug | Artikel steht nicht in der Bestellung | – |
+| Fracht/Zuschläge | Betrag > 0 (nicht bestellt) | – |
+
+   Ohne Abweichung ist die Rechnung sofort **zur Zahlung freigegeben**. Mit Abweichung wartet sie auf eine zweite Person
+   mit `purchase.approve` (Vier-Augen-Prinzip, auch per `CHECK`-Constraint): **freigeben** mit Begründung oder
+   **beanstanden** (Lieferant wird um Korrektur gebeten). Abweichungen und Mehrbetrag werden beim Abschließen gespeichert.
+3. Beanstandete oder wartende Rechnungen können **wieder bearbeitet** (z. B. nach Korrektur) oder **storniert** werden;
+   freigegebene nicht (dafür Gutschrift des Lieferanten).
+
+**Regeln und Schutz**
+
+- „Bereits berechnet“ sind Mengen aus Rechnungen, die auf Freigabe warten oder freigegeben sind. Rücksendungen an den
+  Lieferanten (versandt oder gutgeschrieben) mindern die berechenbare Menge.
+- Gleichzeitiges Abschließen zweier Rechnungen zur selben Bestellung wird über eine Zeilensperre auf die Bestellung
+  nacheinander abgeglichen; doppelt berechnete Mengen fallen so immer auf.
+- Die Rechnungsnummer des Lieferanten ist je Lieferant eindeutig (Groß-/Kleinschreibung egal, stornierte ausgenommen;
+  eindeutiger Index). Rechnungen werden nie gelöscht; Positionen sind nur in Erfassung änderbar, Statuswechsel nur
+  entlang des Ablaufs (Trigger `mueller_supplier_invoice_guard`, `mueller_supplier_invoice_item_guard`).
+- Steuer je Steuersatz auf die Nettosumme, kaufmännisch gerundet; Fracht zum Regelsteuersatz (19 %).
+- Interne Belegnummer `RE-2026-00001`. Jede Änderung steht im Verlauf der Rechnung.
+
+Rechte: Ansehen `purchase.read`, Erfassen/Abschließen/Stornieren `purchase.order`, Abweichungen entscheiden
+`purchase.approve`. Toleranzen ändern `purchase.settings` (Einkaufsregeln).
+
 ## Rechte
 
 | Recht | Bedeutung | Rollen |
@@ -125,14 +173,17 @@ Lieferzeit) werden weiterhin im Artikelstamm gepflegt.
 | `POST …/submit`, `…/decision`, `…/reopen`, `…/ordered`, `…/confirm`, `…/cancel` | Statuswechsel |
 | `GET …/pdf` | Bestellschein |
 | `GET/POST /api/v1/purchase-suggestions` | Bestellvorschlag berechnen und übernehmen |
-| `GET/PUT /api/v1/purchasing/settings` | Einkaufsregeln |
+| `GET/PUT /api/v1/purchasing/settings` | Einkaufsregeln (inkl. Preistoleranzen der Rechnungsprüfung) |
+| `GET/POST /api/v1/supplier-invoices`, `GET/PATCH …/{id}` | Lieferantenrechnungen (Liste mit Zählern, Erfassen, Kopfdaten) |
+| `POST …/{id}/items`, `PATCH/DELETE …/items/{itemId}` | Rechnungspositionen |
+| `POST …/{id}/submit`, `…/decision`, `…/reopen`, `…/cancel` | Abschließen, Abweichung freigeben/beanstanden, wieder bearbeiten, stornieren |
 
-Alle Schemas stehen in der OpenAPI-Beschreibung (`/api/v1/openapi.json`, Version 0.4.0).
+Alle Schemas stehen in der OpenAPI-Beschreibung (`/api/v1/openapi.json`, Version 0.14.0).
 
 ## Grenzen dieses Stands
 
 - Keine Staffelpreise, Boni oder befristeten Konditionen (B-SUP-03); der EK kommt aus Listen-EK und Rabatt je Artikel.
-- Keine Rechnungsprüfung (Abgleich Bestellung ↔ Wareneingang ↔ Rechnung), keine Lieferantenretoure aus der Bestellung.
+- Rechnungen werden manuell erfasst (keine XRechnung/ZUGFeRD-Einlesung) und noch nicht an die Buchhaltung (DATEV) übergeben; Gutschriften werden nicht gegen Rechnungen verrechnet. Eine Rechnung gehört zu genau einer Bestellung.
 - Keine Prognose- oder Saisonverfahren; der Tagesbedarf ist ein einfacher Durchschnitt.
 - Kein automatischer Versand des Bestellscheins (E-Mail/EDI folgt mit Phase 6).
 - Keine Lieferantenbewertung; bestätigter Termin und Buchungszeitpunkt der Wareneingänge werden aber schon gespeichert, sodass die Termintreue später ausgewertet werden kann.

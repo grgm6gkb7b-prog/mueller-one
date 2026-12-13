@@ -12,7 +12,8 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/utils";
 import { fmtEuro, RECEIPT_STATUS_LABELS, RECEIPT_STATUS_VARIANT } from "@/modules/inventory/labels";
 import { loadLocationOptions } from "@/modules/inventory/settings";
-import { ORDER_SOURCE_LABELS, ORDER_STATUS_LABELS, ORDER_STATUS_VARIANT } from "@/modules/purchasing/labels";
+import { invoicesForOrder } from "@/modules/purchasing/invoices";
+import { INVOICE_STATUS_LABELS, INVOICE_STATUS_VARIANT, ORDER_SOURCE_LABELS, ORDER_STATUS_LABELS, ORDER_STATUS_VARIANT } from "@/modules/purchasing/labels";
 import { getOrder } from "@/modules/purchasing/orders";
 import { hasPermission } from "@/server/authz/guard";
 import { NotFoundError } from "@/server/errors";
@@ -68,6 +69,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const delivered = ["ORDERED", "PARTIALLY_RECEIVED", "RECEIVED", "CLOSED"].includes(o.status);
   const locations = draft && canOrder ? (await loadLocationOptions(ctx.organizationId)).map((l) => ({ id: l.id, label: l.label })) : [];
   const canReceive = open && hasPermission(ctx, "receiving.process");
+  const invoices = delivered ? await invoicesForOrder(ctx, o.id) : [];
+  const canInvoice = canOrder && delivered && o.items.some((i) => Number(i.receivedQuantity) > 0);
 
   return (
     <div className="space-y-5">
@@ -126,6 +129,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           {open && canOrder && <ConfirmDialog orderId={o.id} initial={o} />}
           {canReceive && (
             <Link href={`/goods-receipts?order=${o.id}`} className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted">Wareneingang erfassen</Link>
+          )}
+          {canInvoice && (
+            <Link href={`/purchasing/invoices?order=${o.id}`} className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted">Rechnung erfassen</Link>
           )}
           {canOrder && !["RECEIVED", "CLOSED", "CANCELLED"].includes(o.status) && <CancelOrderDialog orderId={o.id} partial={o.status === "PARTIALLY_RECEIVED"} />}
         </div>
@@ -218,6 +224,30 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           )}
         </Card>
       </div>
+
+      {delivered && (
+        <Card>
+          <CardHeader><CardTitle>Rechnungen</CardTitle><CardDescription>Abgleich gegen Bestellung und Wareneingang.</CardDescription></CardHeader>
+          {invoices.length === 0 ? (
+            <EmptyState title="Noch keine Rechnung erfasst" />
+          ) : (
+            <Table>
+              <THead><tr><TH>Beleg</TH><TH>Rechnung</TH><TH>Datum</TH><TH className="text-right">Brutto</TH><TH>Status</TH></tr></THead>
+              <TBody>
+                {invoices.map((r) => (
+                  <TR key={r.id}>
+                    <TD><Link className="font-mono text-xs hover:underline" href={`/purchasing/invoices/${r.id}`}>{r.number}</Link></TD>
+                    <TD>{r.supplierInvoiceNumber}</TD>
+                    <TD>{fmtDate(r.invoiceDate)}</TD>
+                    <TD className="whitespace-nowrap text-right tabular-nums">{fmtEuro(r.grossTotal)}</TD>
+                    <TD><Badge variant={INVOICE_STATUS_VARIANT[r.status]}>{INVOICE_STATUS_LABELS[r.status]}</Badge></TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </Card>
+      )}
 
       <Card>
         <CardHeader><CardTitle>Verlauf</CardTitle><CardDescription>Jede Änderung wird unveränderlich protokolliert.</CardDescription></CardHeader>

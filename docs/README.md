@@ -20,7 +20,7 @@ Stand nach Phase 4 (Artikelstamm, Preise und Etiketten, Bestand, Wareneingang un
 | 12 | [Sicherheitskonzept](12-sicherheitskonzept.md) | Security by Design, Datenschutz, GoBD-Bezug |
 | 13 | [Preismanagement und Label Studio](13-preismanagement.md) | Kalkulation, Preishistorie, Freigaben, Zeitsteuerung, Kassen-CSV, Etiketten (Phase 2) |
 | 14 | [Bestand, Wareneingang und Inventur](14-bestand-wareneingang-inventur.md) | Bestandsbuch, Bestandsarten, Reservierungen, Wareneingang, Inventur (Phase 3) |
-| 15 | [Einkauf, Bestellwesen und Disposition](15-einkauf-bestellwesen.md) | Lieferanten, Bestellvorschlag, Bestellungen mit Freigabe, Bestellschein, Wareneingang gegen Bestellung (Phase 4) |
+| 15 | [Einkauf, Bestellwesen und Disposition](15-einkauf-bestellwesen.md) | Lieferanten, Bestellvorschlag, Bestellungen mit Freigabe, Bestellschein, Wareneingang gegen Bestellung, Rechnungsprüfung (Phase 4) |
 | 16 | [Kunden, Angebote und Kundenaufträge](16-kundenauftraege.md) | Kundenstamm, Angebote, Aufträge mit Reservierung, Fehlware beim Lieferanten, Ausgabe und Belege (Phase 5) |
 | 17 | [Sortimentsanalyse](17-sortimentsanalyse.md) | ABC/XYZ aus Absatzdaten, Langsamdreher, Übernahme in den Artikelstamm (Phase 5) |
 | 18 | [Retouren](18-retouren.md) | Kunden- und Lieferantenretouren, Einbuchung je Zustand, Gutschriften, Belege (Phase 5) |
