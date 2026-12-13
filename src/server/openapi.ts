@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ownPasswordSchema, passwordResetSchema, roleMfaSchema, userCreateSchema, userUpdateSchema } from "@/modules/users/schema";
 import { companySchema, exportQuerySchema } from "@/modules/pos/dsfinvk/service";
+import { relationCreateSchema, variantCreateSchema, variantUpdateSchema } from "@/modules/products/relations";
 import { addToReceiptSchema, cashMovementSchema, completeSchema, lineUpdateSchema, receiptListQuerySchema, registerCreateSchema, registerUpdateSchema, shiftCloseSchema, shiftOpenSchema, voidSchema } from "@/modules/pos/schema";
 import { customerReturnCreateSchema, customerReturnItemCreateSchema, customerReturnItemUpdateSchema, customerReturnUpdateSchema, returnCancelSchema, returnListQuerySchema, supplierCreditSchema, supplierReturnCreateSchema, supplierReturnItemCreateSchema, supplierReturnItemUpdateSchema, supplierReturnUpdateSchema } from "@/modules/returns/schema";
 import { fixtureCreateSchema, fixtureUpdateSchema, floorSchema, placementCreateSchema, placementUpdateSchema, spaceQuerySchema } from "@/modules/space/schema";
@@ -85,7 +86,7 @@ export function buildOpenApiDocument() {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.11.0",
+      version: "0.12.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -167,6 +168,9 @@ export function buildOpenApiDocument() {
         PosRegisterInput: schema(registerCreateSchema),
         PosRegisterUpdate: schema(registerUpdateSchema),
         PosCompany: schema(companySchema),
+        ProductVariantInput: schema(variantCreateSchema),
+        ProductVariantUpdate: schema(variantUpdateSchema),
+        ProductRelationInput: schema(relationCreateSchema),
         PosShiftOpen: schema(shiftOpenSchema),
         PosShiftClose: schema(shiftCloseSchema),
         PosCashMovement: schema(cashMovementSchema),
@@ -202,6 +206,14 @@ export function buildOpenApiDocument() {
           responses: { "200": { description: "Aktualisiert" }, "409": { description: "Version veraltet" }, "422": { description: "Validierungsfehler" }, ...errResponses },
         },
       },
+      "/api/v1/products/{id}/links": { get: { summary: "Hauptartikel, Varianten mit Merkmalen, Ersatz-, Alternativ- und Zubehörartikel", description: "Benötigt product.read.", parameters: [idParam], responses: ok("Bezüge") } },
+      "/api/v1/products/{id}/variants": { post: { summary: "Artikel als Variante zuordnen", description: "Benötigt product.update. Eine Ebene: Hauptartikel sind keine Varianten, Varianten haben keine Varianten; jeder Artikel gehört höchstens einem Hauptartikel.", parameters: [idParam], requestBody: body("ProductVariantInput"), responses: { "201": { description: "Zugeordnet" }, ...errResponses } } },
+      "/api/v1/products/{id}/variants/{variantId}": {
+        patch: { summary: "Merkmale einer Variante ändern", parameters: [idParam, { name: "variantId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], requestBody: body("ProductVariantUpdate"), responses: ok("Gespeichert") },
+        delete: { summary: "Variante lösen (der Artikel bleibt bestehen)", parameters: [idParam, { name: "variantId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: ok("Gelöst") },
+      },
+      "/api/v1/products/{id}/relations": { post: { summary: "Ersatz-, Alternativ- oder Zubehörartikel hinzufügen", description: "Benötigt product.update. Höchstens ein Ersatzartikel je Artikel, ohne Kreis (409/422). Alternativen gelten in beide Richtungen.", parameters: [idParam], requestBody: body("ProductRelationInput"), responses: { "201": { description: "Hinzugefügt" }, ...errResponses } } },
+      "/api/v1/products/{id}/relations/{relationId}": { delete: { summary: "Bezug entfernen", parameters: [idParam, { name: "relationId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: ok("Entfernt") } },
       "/api/v1/products/{id}/history": {
         get: { summary: "Änderungshistorie", description: "Benötigt product.history.", parameters: [idParam], responses: { "200": { description: "Einträge" }, ...errResponses } },
       },

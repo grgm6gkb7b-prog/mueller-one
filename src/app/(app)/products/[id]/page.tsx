@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HistoryList } from "@/components/products/history-list";
+import { ProductLinksPanel } from "@/components/products/links";
 import { QualityBadge, StatusBadge } from "@/components/products/badges";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +11,7 @@ import { Alert, PageHeader } from "@/components/ui/feedback";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PRODUCT_FIELD_LABELS } from "@/modules/products/labels";
 import { ASSORTMENT_LABELS } from "@/modules/products/schema";
+import { getProductLinks, suggestionsFor } from "@/modules/products/relations";
 import { getProduct, getProductHistory } from "@/modules/products/service";
 import { placementsForProduct } from "@/modules/space/service";
 import { hasPermission } from "@/server/authz/guard";
@@ -39,6 +41,9 @@ export default async function ProductDetailPage({ params, searchParams }: { para
   const canHistory = hasPermission(ctx, "product.history");
   const history = canHistory ? await getProductHistory(ctx, id) : [];
   const placements = await placementsForProduct(ctx, id);
+  const links = await getProductLinks(ctx, id);
+  const suggestions = ["PHASE_OUT", "BLOCKED", "DELISTED"].includes(product.fields.status) ? await suggestionsFor(ctx.organizationId, id) : [];
+  const linkCount = links.variants.length + links.siblings.length + (links.parent ? 1 : 0) + (links.replacement ? 1 : 0) + links.replaces.length + links.alternatives.length + links.accessories.length + links.accessoryOf.length;
   const d = product.display;
   const f = product.fields;
   const L = PRODUCT_FIELD_LABELS;
@@ -61,6 +66,16 @@ export default async function ProductDetailPage({ params, searchParams }: { para
         }
       />
       {saved === "1" && <Alert variant="success">Der Artikel wurde gespeichert.</Alert>}
+      {suggestions.length > 0 && (
+        <Alert variant="warning" title="Statt dieses Artikels anbieten">
+          {suggestions.map((p, i) => (
+            <span key={p.id}>
+              {i > 0 && ", "}
+              <Link className="font-medium underline" href={`/products/${p.id}`}>{p.articleNumber} {p.name}</Link>
+            </span>
+          ))}
+        </Alert>
+      )}
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <StatusBadge status={f.status} />
         <QualityBadge score={product.qualityScore} />
@@ -73,6 +88,7 @@ export default async function ProductDetailPage({ params, searchParams }: { para
         <TabsList>
           <TabsTrigger value="data">Stammdaten</TabsTrigger>
           <TabsTrigger value="suppliers">Lieferanten ({suppliers.length})</TabsTrigger>
+          <TabsTrigger value="links">Varianten und Bezüge ({linkCount})</TabsTrigger>
           <TabsTrigger value="quality">Datenqualität ({product.qualityIssues.length})</TabsTrigger>
           {canHistory && <TabsTrigger value="history">Änderungshistorie ({history.length})</TabsTrigger>}
         </TabsList>
@@ -185,6 +201,10 @@ export default async function ProductDetailPage({ params, searchParams }: { para
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="links">
+          <ProductLinksPanel productId={id} links={links} canEdit={hasPermission(ctx, "product.update")} />
         </TabsContent>
 
         <TabsContent value="quality">

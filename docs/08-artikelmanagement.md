@@ -23,8 +23,26 @@ Sortimentsstatus, Sortimentsart, Saisonkennzeichen, Mindest-, Sicherheits- und Z
 Wiederbeschaffungszeit, ABC-/XYZ-Klasse (manuell), mehrere Lieferanten mit Listen-EK, Mindestbestellmenge und
 Lieferzeit, Erstellungs- und Änderungsdatum, Änderungshistorie.
 
-Im Datenmodell angelegt, Oberfläche folgt: Varianten, Ersatz- und Alternativartikel, Produktbilder und Dokumente
+Im Datenmodell angelegt, Oberfläche folgt: Produktbilder und Dokumente
 (z. B. Sicherheitsdatenblätter).
+
+## Varianten und Bezüge
+
+Reiter *Varianten und Bezüge* am Artikel (Pflege mit `product.update`, Anzeige mit `product.read`),
+REST unter `/api/v1/products/{id}/links`, `…/variants`, `…/relations` (OpenAPI 0.12.0).
+
+- **Varianten:** Jede Variante ist ein eigener Artikel (eigene Nummer, Bestand, Preis) und wird einem
+  Hauptartikel mit Merkmalen zugeordnet, z. B. „Farbe: Anthrazit; Länge: 2,5 m“ (höchstens 10 Merkmale).
+  Eine Ebene: Ein Hauptartikel ist keine Variante, eine Variante hat keine Varianten, jeder Artikel gehört
+  höchstens einem Hauptartikel. Die Variante zeigt Hauptartikel und Geschwister.
+- **Ersatzartikel (Nachfolger):** höchstens einer je Artikel, Kreise werden abgelehnt. Beim Nachfolger
+  steht „Ersatz für“.
+- **Alternativartikel:** gelten in beide Richtungen und werden bei beiden Artikeln angezeigt.
+- **Zubehör:** gilt in eine Richtung (Bohrschrauber → Bit-Set); beim Zubehör steht „Zubehör zu“.
+- **Vorschläge:** Ist ein Artikel gesperrt, ausgelistet oder auslaufend, zeigt die Artikelseite den ersten
+  verkaufbaren Nachfolger der Ersatzkette und verkaufbare Alternativen. Kasse und Kundenauftrag nennen
+  dieselben Vorschläge in der Fehlermeldung, wenn der Artikel nicht verkauft werden kann.
+- Jede Änderung steht in der Änderungshistorie beider Artikel.
 
 ## Validierung
 

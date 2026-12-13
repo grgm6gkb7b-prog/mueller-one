@@ -30,9 +30,10 @@ Dokumentation vorliegen.
 - [x] Änderungshistorie mit Vorher/Nachher, unveränderlich
 - [x] Data Quality Score
 - [x] Benutzerverwaltung in der Oberfläche (anlegen, Rollen, sperren, Passwort- und MFA-Reset), MFA (TOTP) mit Pflicht je Rolle (E9), Startpasswort-Wechsel, Änderungsverlauf
-- [ ] Lieferantenstamm pflegen (Supplier Center), Standort-/Lagerplatzpflege
+- [x] Lieferantenstamm pflegen (Supplier Center), Standort-/Lagerplatzpflege (Märkte und Lager anlegen, Lagerplätze anlegen und sperren)
+- [ ] Anschrift und Status von Märkten und Lagern ändern, Lagerplätze in Serie anlegen
 - [ ] Dokumente und Produktbilder hochladen
-- [ ] Varianten, Ersatz- und Alternativartikel in der Oberfläche
+- [x] Varianten, Ersatz-, Alternativ- und Zubehörartikel in der Oberfläche, Vorschläge an Kasse und Auftrag
 - [ ] Lasttest Suche mit 500.000 Artikeln < 1 s (p95)
 
 ### Phase 2 – Preise

@@ -60,6 +60,38 @@ test.describe("Artikelmanagement (vertikaler Durchstich)", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
+  test("Varianten, Zubehör und Alternativen am Artikel pflegen", async ({ page }) => {
+    await login(page);
+    const search = page.getByRole("searchbox", { name: /Globale Artikelsuche/ });
+    await search.fill("100001");
+    await search.press("Enter");
+    await expect(page.getByRole("heading", { level: 1, name: /Akku-Bohrschrauber/ })).toBeVisible();
+    await page.getByRole("tab", { name: /Varianten und Bezüge/ }).click();
+    // Demodaten: Alternative Schlagbohrmaschine, Zubehör Bit-Set
+    await expect(page.getByRole("link", { name: "100002" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "100010" })).toBeVisible();
+
+    await page.getByLabel("Art", { exact: true }).selectOption("ACCESSORY");
+    const rel = page.getByLabel("Artikel suchen oder Barcode scannen");
+    await rel.fill("100021");
+    await rel.press("Enter");
+    await page.getByRole("button", { name: "Bezug hinzufügen" }).click();
+    await expect(page.getByRole("link", { name: "100021" })).toBeVisible();
+
+    const variant = page.getByLabel("Artikel als Variante zuordnen suchen oder Barcode scannen");
+    await variant.fill("100012");
+    await variant.press("Enter");
+    await page.getByLabel("Merkmale", { exact: true }).fill("Länge: 60 cm");
+    await page.getByRole("button", { name: "Variante zuordnen" }).click();
+    await expect(page.getByLabel("Merkmale von 100012")).toHaveValue("Länge: 60 cm");
+    await expectNoSeriousA11yViolations(page);
+
+    await page.getByRole("link", { name: "100012" }).click();
+    await page.getByRole("tab", { name: /Varianten und Bezüge/ }).click();
+    await expect(page.getByText("Variante von")).toBeVisible();
+    await expect(page.getByText("Varianten werden beim Hauptartikel gepflegt.")).toBeVisible();
+  });
+
   test("Import mit Testimport und Übernahme", async ({ page }) => {
     await login(page);
     await page.goto("/products/import");

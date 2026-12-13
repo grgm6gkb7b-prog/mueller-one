@@ -1,5 +1,13 @@
 /** Deutsche Feldbezeichnungen für Formulare, Änderungshistorie, Import und Export. */
 export const PRODUCT_FIELD_LABELS: Record<string, string> = {
+  variants: "Varianten",
+  variantOf: "Variante von",
+  variantAttributes: "Variantenmerkmale",
+  replacement: "Ersatzartikel",
+  replaces: "Ersatz für",
+  alternatives: "Alternativartikel",
+  accessories: "Zubehör",
+  accessoryOf: "Zubehör zu",
   articleNumber: "Artikelnummer",
   name: "Artikelbezeichnung",
   shortDescription: "Kurzbeschreibung",
@@ -45,4 +53,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   IMPORT_CREATE: "Per Import angelegt",
   IMPORT_UPDATE: "Per Import geändert",
   ASSORTMENT_CLASS: "ABC/XYZ aus der Sortimentsanalyse übernommen",
+  VARIANT_ADD: "Variante zugeordnet",
+  VARIANT_UPDATE: "Variantenmerkmale geändert",
+  VARIANT_REMOVE: "Variante gelöst",
+  RELATION_ADD: "Bezug hinzugefügt",
+  RELATION_REMOVE: "Bezug entfernt",
 };

@@ -122,7 +122,7 @@ Status: ✅ implementiert · 🟡 Struktur angelegt, Funktion folgt · ⏳ gepla
 | organizations, stores, warehouses, warehouse_locations | ✅ / 🟡 | Standortstruktur; `stores` mit optionaler Grundfläche (`floor_width_cm`, `floor_depth_cm`); Pflege-UI folgt |
 | users, roles, permissions (+ user_roles, role_permissions) | ✅ | Rechte je Rolle, Rollen je Organisation; MFA-Pflicht je Rolle, Startpasswort-Pflichtwechsel, letzte Anmeldung |
 | two_factors | ✅ | TOTP-Schlüssel und Backup-Codes, verschlüsselt (Better Auth), ein Eintrag je Benutzer |
-| products, product_variants, product_barcodes, product_categories, product_units, unit_conversions | ✅ / 🟡 (Varianten-UI) | siehe oben |
+| products, product_variants, product_barcodes, product_categories, product_units, unit_conversions | ✅ | siehe oben |
 | suppliers, supplier_products | ✅ (4) | mehrere Lieferanten je Artikel; Lieferant mit Bestellkonditionen (Mindestbestellwert, frachtfrei ab, Lieferzeit, Zahlungsbedingungen), Versionsnummer, `CHECK` Beträge ≥ 0, Lieferzeit 0–365 |
 | supplier_conditions | ⏳ (4) | Rabatte, Staffeln, Boni je `supplier_products`, Gültigkeitszeitraum |
 | price_lists, price_history, pricing_settings, product_pricing | ✅ (2) | Zentrale und Marktpreislisten, unveränderliche Preishistorie mit `valid_from/valid_to/effective_from` und Freigabestatus (Trigger), Preisregeln, Kalkulationsvorgaben je Artikel |

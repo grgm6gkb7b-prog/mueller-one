@@ -24,6 +24,7 @@ import {
   voidReceipt,
 } from "@/modules/pos/service";
 import { receiptPdf, shiftPdf } from "@/modules/pos/pdf";
+import { addRelation } from "@/modules/products/relations";
 import { setTseForTests, simulatedTse, type Tse } from "@/modules/pos/tse";
 import { createTestLocations, createTestOrg, key, productInput, resetDatabase, type TestLocations, type TestOrg } from "../support/fixtures";
 
@@ -135,6 +136,10 @@ describe("Kasse: Verkauf", () => {
     const noPrice = await product(null);
     const { register } = await openRegister();
     await expect(addToReceipt(kasse(), register.id, { code: blocked.fields.articleNumber })).rejects.toThrow(/gesperrt/);
+    // Mit Ersatzartikel nennt die Meldung den Nachfolger
+    const successor = await product("6.00");
+    await addRelation(org.ctx(), blocked.id, { relatedProductId: successor.id, type: "REPLACEMENT" });
+    await expect(addToReceipt(kasse(), register.id, { code: blocked.fields.articleNumber })).rejects.toThrow(new RegExp(`Vorschlag: ${successor.fields.articleNumber}`));
     await expect(addToReceipt(kasse(), register.id, { code: noPrice.fields.articleNumber })).rejects.toThrow(/keinen gültigen Verkaufspreis/);
   });
 
