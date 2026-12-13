@@ -81,6 +81,7 @@ model Organization {
   customerReturns    CustomerReturn[]
   supplierReturns    SupplierReturn[]
   supplierInvoices   SupplierInvoice[]
+  supplierConditions SupplierCondition[]
   spaceFixtures      SpaceFixture[]
   purchaseOrders     PurchaseOrder[]
 
@@ -495,6 +496,7 @@ model Product {
   customerReturnItems  CustomerReturnItem[]
   supplierReturnItems  SupplierReturnItem[]
   supplierInvoiceItems SupplierInvoiceItem[]
+  supplierConditions   SupplierCondition[]
   posReceiptLines      PosReceiptLine[]
 
   @@unique([organizationId, articleNumber])
@@ -627,12 +629,13 @@ model Supplier {
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   products       SupplierProduct[]
   goodsReceipts  GoodsReceipt[]
   purchaseOrders PurchaseOrder[]
   returns        SupplierReturn[]
   invoices       SupplierInvoice[]
+  conditions     SupplierCondition[]
 
   @@unique([organizationId, supplierNumber])
   @@map("suppliers")
@@ -1684,6 +1687,49 @@ model PurchaseOrderItem {
 // ─────────────────────────────────────────────────────────────
 // Rechnungsprüfung (Phase 4): Lieferantenrechnung gegen Bestellung und Wareneingang
 // ─────────────────────────────────────────────────────────────
+
+/// Art einer Einkaufskondition
+enum SupplierConditionKind {
+  TIER_PRICE // Netto-EK je Basiseinheit ab einer Bestellmenge, optional befristet (Staffel bzw. Aktionspreis)
+  BONUS // Jahresbonus in % auf das Bezugsvolumen eines Zeitraums ab einer Umsatzschwelle
+}
+
+/// Einkaufskondition eines Lieferanten (B-SUP-03). Wird nicht gelöscht und nicht geändert, sondern beendet.
+model SupplierCondition {
+  id              String                @id @default(uuid(7)) @db.Uuid
+  organizationId  String                @map("organization_id") @db.Uuid
+  supplierId      String                @map("supplier_id") @db.Uuid
+  kind            SupplierConditionKind
+  /// Artikel (nur Staffelpreis)
+  productId       String?               @map("product_id") @db.Uuid
+  /// Staffel: ab dieser Bestellmenge in Basiseinheiten (0 = jede Menge)
+  minQuantity     Decimal?              @map("min_quantity") @db.Decimal(14, 3)
+  /// Staffel: Netto-EK je Basiseinheit
+  netPrice        Decimal?              @map("net_price") @db.Decimal(14, 4)
+  /// Bonus: ab diesem Bezugsvolumen netto im Zeitraum
+  thresholdAmount Decimal?              @map("threshold_amount") @db.Decimal(14, 2)
+  /// Bonus: Prozentsatz auf das gesamte Bezugsvolumen
+  percent         Decimal?              @db.Decimal(5, 2)
+  /// Gültigkeit (Kalendertage, jeweils einschließlich); leer = unbefristet (Bonus: Pflicht)
+  validFrom       DateTime?             @map("valid_from") @db.Date
+  validTo         DateTime?             @map("valid_to") @db.Date
+  note            String?
+  isActive        Boolean               @default(true) @map("is_active")
+  createdById     String                @map("created_by_id")
+  createdByName   String                @map("created_by_name")
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  endedAt         DateTime?             @map("ended_at") @db.Timestamptz(3)
+  endedByName     String?               @map("ended_by_name")
+  endReason       String?               @map("end_reason")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier     Supplier     @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  product      Product?     @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([supplierId, kind, isActive])
+  @@index([productId])
+  @@map("supplier_conditions")
+}
 
 enum SupplierInvoiceStatus {
   DRAFT // in Erfassung

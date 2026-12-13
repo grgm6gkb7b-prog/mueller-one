@@ -78,8 +78,12 @@ describe("Bestellrechnung", () => {
     expect(dailyDemand("10", 0)).toBe("0.000");
   });
   it("gibt Hinweise zu Mindestbestellmenge, Verpackungseinheit, Zuordnung und Preis", () => {
-    const codes = lineHints({ quantity: "30", minOrderQuantity: "40", packSize: "40", linked: false, unitPrice: "4.00", listNetPrice: "4.25" }).map((h) => h.code);
+    const codes = lineHints({ quantity: "30", minOrderQuantity: "40", packSize: "40", linked: false, unitPrice: "4.00", condition: { price: "4.25", source: "LIST", nextTier: null } }).map((h) => h.code);
     expect(codes).toEqual(["NO_SUPPLIER_LINK", "BELOW_MOQ", "NOT_PACK_MULTIPLE", "PRICE_DEVIATION"]);
-    expect(lineHints({ quantity: "80", minOrderQuantity: "40", packSize: "40", linked: true, unitPrice: "4.25", listNetPrice: "4.2500" })).toEqual([]);
+    expect(lineHints({ quantity: "80", minOrderQuantity: "40", packSize: "40", linked: true, unitPrice: "4.25", condition: { price: "4.2500", source: "LIST", nextTier: null } })).toEqual([]);
+  });
+  it("weist auf den Konditionspreis und die nächste Staffel hin", () => {
+    const h = lineHints({ quantity: "80", minOrderQuantity: null, packSize: null, linked: true, unitPrice: "4.25", condition: { price: "4.0000", source: "CONDITION", nextTier: { minQuantity: "200.000", netPrice: "3.8000" } } });
+    expect(h.map((x) => x.message)).toEqual(["Preis weicht vom gültigen Konditionspreis 4,00 € ab.", "Staffel: ab 200 gilt 3,80 €."]);
   });
 });

@@ -24,6 +24,7 @@ import { createReservation } from "../src/modules/inventory/reservations";
 import { addToReceipt, closeShift, completeReceipt, getShift, openShift } from "../src/modules/pos/service";
 import { createReceipt, postReceipt, scanReceiptItem } from "../src/modules/receiving/service";
 import { createInvoice, getInvoice, removeInvoiceItem, submitInvoice, updateInvoice, updateInvoiceItem } from "../src/modules/purchasing/invoices";
+import { createCondition } from "../src/modules/purchasing/conditions";
 import { addOrderItem, cancelOrder, confirmOrder, createOrder, markOrdered, submitOrder } from "../src/modules/purchasing/orders";
 import { buildSuggestions, createOrdersFromSuggestion } from "../src/modules/purchasing/suggestions";
 import { createCustomer } from "../src/modules/sales/customers";
@@ -131,6 +132,7 @@ async function main() {
     const ordered = await seedPurchasing(existing.id);
     const invoices = await seedInvoices(existing.id);
     const history = await seedSupplierHistory(existing.id);
+    const conditions = await seedConditions(existing.id);
     const sold = await seedSales(existing.id);
     const histories = await seedSalesHistory(existing.id);
     const returns = await seedReturns(existing.id);
@@ -146,6 +148,7 @@ async function main() {
         (ordered ? `, ${ordered} Demobestellungen angelegt` : "") +
         (invoices ? `, ${invoices} Demo-Rechnung zur Prüfung angelegt` : "") +
         (history ? `, ${history} Lieferhistorien für die Lieferantenbewertung` : "") +
+        (conditions ? `, ${conditions} Einkaufskonditionen angelegt` : "") +
         (sold ? `, ${sold} Demo-Kundenaufträge angelegt` : "") +
         (histories ? `, Absatzhistorie für ${histories} Artikel gebucht` : "") +
         (returns ? `, ${returns} Demo-Retouren angelegt` : "") +
@@ -270,6 +273,7 @@ async function main() {
   const ordered = await seedPurchasing(orgId);
   const invoices = await seedInvoices(orgId);
   const history = await seedSupplierHistory(orgId);
+  const conditions = await seedConditions(orgId);
   const sold = await seedSales(orgId);
   const histories = await seedSalesHistory(orgId);
   const returns = await seedReturns(orgId);
@@ -277,7 +281,7 @@ async function main() {
   const registers = await seedPos(orgId);
   const posSales = await seedPosSales(orgId);
   await seedLinks(orgId);
-  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${invoices} Demo-Rechnung zur Prüfung, ${history} rückdatierte Lieferungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen, ${registers} Kasse (TSE-Simulation) mit ${posSales} Demo-Tagesabschlüssen.`);
+  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${invoices} Demo-Rechnung zur Prüfung, ${history} rückdatierte Lieferungen, ${conditions} Einkaufskonditionen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen, ${registers} Kasse (TSE-Simulation) mit ${posSales} Demo-Tagesabschlüssen.`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
 
@@ -587,6 +591,35 @@ async function seedSupplierHistory(orgId: string): Promise<number> {
     n++;
   }
   return n;
+}
+
+/**
+ * DEMODATEN Konditionen: Zementstaffel und ein Monats-Aktionspreis für Fliesenkleber beim Baustoffhandel,
+ * dazu eine zweistufige Jahresbonusstaffel. Läuft nur, solange es noch keine Konditionen gibt.
+ */
+async function seedConditions(orgId: string): Promise<number> {
+  if (await db.supplierCondition.count({ where: { organizationId: orgId } })) return 0;
+  const users = await db.user.findMany({ where: { organizationId: orgId }, include: { roles: { include: { role: true } } } });
+  const buyer = users.find((u) => u.roles.some((r) => r.role.key === "EINKAUF"));
+  const supplier = await db.supplier.findFirst({ where: { organizationId: orgId, supplierNumber: "L1005" } });
+  const products = await db.product.findMany({ where: { organizationId: orgId, articleNumber: { in: ["500001", "500002"] } } });
+  const cement = products.find((p) => p.articleNumber === "500001");
+  const glue = products.find((p) => p.articleNumber === "500002");
+  if (!buyer || !supplier || !cement || !glue) return 0;
+  const ctx: ServiceContext = { userId: buyer.id, userName: buyer.name, organizationId: orgId, permissions: new Set(ALL_PERMISSIONS) };
+  const today = new Date().toISOString().slice(0, 10);
+  const monthStart = `${today.slice(0, 8)}01`;
+  const next = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  const year = today.slice(0, 4);
+  const items = [
+    { kind: "TIER_PRICE", productId: cement.id, minQuantity: "200", netPrice: "4.05", note: "Staffel ab 5 Paletten (Demodaten)" },
+    { kind: "TIER_PRICE", productId: cement.id, minQuantity: "400", netPrice: "3.95", note: "Staffel ab 10 Paletten (Demodaten)" },
+    { kind: "TIER_PRICE", productId: glue.id, minQuantity: "0", netPrice: "9.20", validFrom: monthStart, validTo: next, note: "Aktionspreis Fliesenkleber (Demodaten)" },
+    { kind: "BONUS", thresholdAmount: "1000", percent: "1", validFrom: `${year}-01-01`, validTo: `${year}-12-31`, note: "Jahresbonus (Demodaten)" },
+    { kind: "BONUS", thresholdAmount: "5000", percent: "2", validFrom: `${year}-01-01`, validTo: `${year}-12-31`, note: "Jahresbonus (Demodaten)" },
+  ];
+  for (const i of items) await createCondition(ctx, supplier.id, i);
+  return items.length;
 }
 
 /**

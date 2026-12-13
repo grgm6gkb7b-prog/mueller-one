@@ -66,7 +66,7 @@ Details: [14-bestand-wareneingang-inventur.md](14-bestand-wareneingang-inventur.
 - [x] Bestellung in Einkaufseinheiten mit Umrechnung, Netto-EK aus Konditionen, Bestellschein als PDF
 - [x] Wareneingang gegen Bestellung: offene Mengen als Soll, Teillieferungen und Rückstände, Storno nimmt Menge zurück
 - [x] Zulauf je Artikel in der Bestandsansicht
-- [ ] Konditionsstaffeln, Boni, befristete EK (B-SUP-03)
+- [x] Konditionsstaffeln, Boni, befristete EK (B-SUP-03): Preisfindung in Bestellung und Vorschlag, Bonusstand
 - [x] Rechnungsprüfung (Bestellung ↔ Wareneingang ↔ Rechnung) mit Preistoleranz, Vier-Augen-Freigabe von Abweichungen und Beanstandung
 - [ ] Übergabe freigegebener Rechnungen an die Buchhaltung (DATEV), Gutschriften gegen Rechnungen verrechnen
 - [ ] Elektronischer Versand (E-Mail, EDI ORDERS) – Phase 6

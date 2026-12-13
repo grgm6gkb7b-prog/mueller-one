@@ -7,7 +7,7 @@ import { parse, type Clock, type InventoryContext } from "@/modules/inventory/co
 import { loadInventorySettings } from "@/modules/inventory/settings";
 import { computeSuggestion, dailyDemand, lineValue, orderValue } from "./calc";
 import { PLANNED_STATUSES } from "./labels";
-import { addItemTx, berlinDay, createOrderTx, incomingByProduct, purchaseInfo } from "./orders";
+import { addItemTx, berlinDay, createOrderTx, incomingByProduct, productPurchaseInclude, purchaseInfo } from "./orders";
 import { loadPurchasingSettings } from "./settings";
 import { suggestionAcceptSchema, suggestionQuerySchema } from "./schema";
 
@@ -63,6 +63,7 @@ const productInclude = {
   purchaseUnit: true,
   unitConversions: true,
   supplierProducts: { where: { isActive: true, supplier: { isActive: true } }, include: { supplier: true }, orderBy: [{ isPreferred: "desc" }, { createdAt: "asc" }] },
+  supplierConditions: { where: { isActive: true, kind: "TIER_PRICE" } },
 } satisfies Prisma.ProductInclude;
 
 export async function buildSuggestions(ctx: InventoryContext, rawQuery: unknown = {}, clock: Clock = {}): Promise<SuggestionResult> {
@@ -115,6 +116,7 @@ export async function buildSuggestions(ctx: InventoryContext, rawQuery: unknown 
     if (!s.triggered || new Decimal(s.quantity).lte(0)) continue;
     const freeQty = new Decimal(free.get(p.id) ?? "0");
     const purchaseUnit = info && info.units.length > 1 ? { code: info.units[1].code, factor: info.units[1].factor } : null;
+    const price = info ? info.priceFor(s.quantity, berlinDay(now)).price : null;
     const line: SuggestionLine = {
       productId: p.id,
       articleNumber: p.articleNumber,
@@ -137,8 +139,8 @@ export async function buildSuggestions(ctx: InventoryContext, rawQuery: unknown 
       packSize: info?.packSize ?? null,
       minOrderQuantity: info?.minOrderQuantity ?? null,
       purchaseUnit,
-      unitPrice: info?.netPrice ?? null,
-      value: info?.netPrice ? lineValue(s.quantity, info.netPrice) : null,
+      unitPrice: price,
+      value: price ? lineValue(s.quantity, price) : null,
       reasons: s.reasons,
       urgent: freeQty.lt(0) || (p.safetyStock !== null && freeQty.lt(p.safetyStock.toString())),
       planned: planned.get(p.id) ?? [],
@@ -185,7 +187,7 @@ export async function createOrdersFromSuggestion(ctx: InventoryContext, input: u
     : await db.warehouseLocation.findFirst({ where: { isActive: true, warehouse: { isActive: true, store: { organizationId: org } } }, orderBy: { createdAt: "asc" } });
   if (!location) throw new ValidationError("Bitte einen Lieferort wählen.", { deliveryLocationId: ["Kein aktiver Lagerplatz vorhanden."] });
 
-  const products = await db.product.findMany({ where: { organizationId: org, id: { in: ids } }, include: { baseUnit: true, purchaseUnit: true, unitConversions: true, supplierProducts: { where: { isActive: true } } } });
+  const products = await db.product.findMany({ where: { organizationId: org, id: { in: ids } }, include: productPurchaseInclude });
   if (products.length !== ids.length) throw new ValidationError("Mindestens ein Artikel wurde nicht gefunden.", { lines: ["Artikel nicht gefunden."] });
   const bySupplier = new Map<string, typeof v.lines>();
   for (const l of v.lines) bySupplier.set(l.supplierId, [...(bySupplier.get(l.supplierId) ?? []), l]);
@@ -219,7 +221,7 @@ export async function createOrdersFromSuggestion(ctx: InventoryContext, input: u
         // In Einkaufseinheiten bestellen, wenn die Menge aufgeht (z. B. 200 Sack = 5 Paletten)
         const unit = [...info.units].reverse().find((u) => new Decimal(l.quantity).mod(u.factor).isZero()) ?? info.units[0];
         const orderQuantity = new Decimal(l.quantity).div(unit.factor).toFixed(3);
-        await addItemTx(tx, order.id, supplierId, p, { orderQuantity, orderUnitId: unit.id, unitPrice: null, note: null });
+        await addItemTx(tx, order.id, supplierId, p, { orderQuantity, orderUnitId: unit.id, unitPrice: null, note: null }, berlinDay(now));
       }
       created.push({ id: order.id, number: order.number, supplierLabel: `${supplier.supplierNumber} ${supplier.name}`, lines: lines.length });
     }

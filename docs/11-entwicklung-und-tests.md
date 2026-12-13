@@ -57,6 +57,17 @@ Dienste: `db` (PostgreSQL), `migrate` (einmalig `prisma migrate deploy`), `app` 
 - **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, Kundenauftrag mit Reservierung und Ausgabe, Retouren, Marktplan und Regalplanung, Benutzerverwaltung mit Zwei-Faktor-Einrichtung, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung (auch für die Code-Prüfung) über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute). Für Administration und Marktleitung richtet das globale Setup TOTP-Schlüssel ein; der Login-Helfer berechnet die Codes.
 - Die Test-Setups brechen ab, wenn der Datenbankname nicht „test“ enthält, damit keine Entwicklungsdaten gelöscht werden.
 
+## Tatsächliche Ergebnisse Konditionen und Boni (Stand 13.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESLint | ohne Befund |
+| TypeScript | ohne Fehler |
+| `next build` | erfolgreich |
+| Unit- und Integrationstests | 355 bestanden in 44 Dateien (PostgreSQL 16), neu: Gültigkeit, Staffel- und Aktionspreis (günstigster gilt), Preiserhöhung als Kondition, nächste Staffel, Bonusstaffel mit Abstand und Zeitanteil, Preisfindung beim Bestellen nach Menge und Tag, Beenden ohne Rückwirkung, Dubletten, Rechte, Mandant, Schutz per Trigger, Bezugsvolumen aus Wareneingängen |
+| E2E (Playwright, Chromium, inkl. axe) | 46 bestanden, neu: Konditionen und Bonusstand am Lieferanten, Staffelpreis anlegen (mit Fehlermeldung) und beenden |
+| Migrationen | `prisma migrate deploy` erfolgreich (`supplier_conditions`) |
+
 ## Tatsächliche Ergebnisse Lieferantenbewertung (Stand 13.12.2026)
 
 | Prüfung | Ergebnis |
