@@ -36,7 +36,7 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 | B-SUP-01 | Mehrere Lieferanten mit Lieferantenartikelnummer und Listen-EK je Artikel | M | ✅ |
 | B-SUP-02 | Lieferantenstamm anlegen und pflegen (Supplier Center) | M | ✅ |
 | B-SUP-03 | Konditionen, Staffeln, Boni | M | ⏳ (Phase 4) |
-| B-SUP-04 | Lieferantenbewertung | C | ⏳ |
+| B-SUP-04 | ~~Lieferantenbewertung~~ erledigt 13.12.2026 ([15](15-einkauf-bestellwesen.md#lieferantenbewertung)) | C | ✅ |
 
 ## Epic UX – Bedienung
 

@@ -24,7 +24,7 @@ import { createReservation } from "../src/modules/inventory/reservations";
 import { addToReceipt, closeShift, completeReceipt, getShift, openShift } from "../src/modules/pos/service";
 import { createReceipt, postReceipt, scanReceiptItem } from "../src/modules/receiving/service";
 import { createInvoice, getInvoice, removeInvoiceItem, submitInvoice, updateInvoice, updateInvoiceItem } from "../src/modules/purchasing/invoices";
-import { addOrderItem, confirmOrder, createOrder, markOrdered, submitOrder } from "../src/modules/purchasing/orders";
+import { addOrderItem, cancelOrder, confirmOrder, createOrder, markOrdered, submitOrder } from "../src/modules/purchasing/orders";
 import { buildSuggestions, createOrdersFromSuggestion } from "../src/modules/purchasing/suggestions";
 import { createCustomer } from "../src/modules/sales/customers";
 import { addSalesItem, confirmSalesOrder, createSalesOrder, getSalesOrder } from "../src/modules/sales/orders";
@@ -130,6 +130,7 @@ async function main() {
     const stocked = await seedInventory(existing.id);
     const ordered = await seedPurchasing(existing.id);
     const invoices = await seedInvoices(existing.id);
+    const history = await seedSupplierHistory(existing.id);
     const sold = await seedSales(existing.id);
     const histories = await seedSalesHistory(existing.id);
     const returns = await seedReturns(existing.id);
@@ -144,6 +145,7 @@ async function main() {
         (stocked ? `, Anfangsbestände für ${stocked} Artikel gebucht` : "") +
         (ordered ? `, ${ordered} Demobestellungen angelegt` : "") +
         (invoices ? `, ${invoices} Demo-Rechnung zur Prüfung angelegt` : "") +
+        (history ? `, ${history} Lieferhistorien für die Lieferantenbewertung` : "") +
         (sold ? `, ${sold} Demo-Kundenaufträge angelegt` : "") +
         (histories ? `, Absatzhistorie für ${histories} Artikel gebucht` : "") +
         (returns ? `, ${returns} Demo-Retouren angelegt` : "") +
@@ -267,6 +269,7 @@ async function main() {
   const stocked = await seedInventory(orgId);
   const ordered = await seedPurchasing(orgId);
   const invoices = await seedInvoices(orgId);
+  const history = await seedSupplierHistory(orgId);
   const sold = await seedSales(orgId);
   const histories = await seedSalesHistory(orgId);
   const returns = await seedReturns(orgId);
@@ -274,7 +277,7 @@ async function main() {
   const registers = await seedPos(orgId);
   const posSales = await seedPosSales(orgId);
   await seedLinks(orgId);
-  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${invoices} Demo-Rechnung zur Prüfung, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen, ${registers} Kasse (TSE-Simulation) mit ${posSales} Demo-Tagesabschlüssen.`);
+  console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${invoices} Demo-Rechnung zur Prüfung, ${history} rückdatierte Lieferungen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen, ${registers} Kasse (TSE-Simulation) mit ${posSales} Demo-Tagesabschlüssen.`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
 
@@ -525,6 +528,65 @@ async function seedInvoices(orgId: string): Promise<number> {
   await updateInvoice(ctx, inv.id, { supplierInvoiceNumber: "RE-SAN-2026-0815", invoiceDate: day(-1), dueDate: day(29), printedGrossTotal: draft.match.gross, surchargeNet: null, note: "Demodaten", version: draft.version });
   await submitInvoice(ctx, inv.id);
   return 1;
+}
+
+/**
+ * DEMODATEN Lieferantenbewertung: rückdatierte, vollständig gelieferte Bestellungen der letzten Monate.
+ * Elektro liefert pünktlich und genau, Baustoffe einmal verspätet und einmal zu wenig, Garten verspätet
+ * und mit beschädigter Ware. Läuft nur, solange es diese Bestellungen noch nicht gibt.
+ */
+const RATING_NOTE = "Demodaten Lieferantenbewertung";
+type HistoryOrder = { supplier: string; daysAgo: number; lateDays: number; lines: [string, number, number, number][] };
+// [Artikelnummer, bestellt, geliefert einwandfrei, geliefert beschädigt]
+const RATING_HISTORY: HistoryOrder[] = [
+  { supplier: "L1003", daysAgo: 160, lateDays: 0, lines: [["300011", 20, 20, 0], ["300012", 10, 10, 0]] },
+  { supplier: "L1003", daysAgo: 95, lateDays: -1, lines: [["300011", 20, 20, 0]] },
+  { supplier: "L1003", daysAgo: 40, lateDays: 0, lines: [["300012", 10, 10, 0]] },
+  { supplier: "L1005", daysAgo: 150, lateDays: 0, lines: [["500011", 30, 30, 0], ["500020", 50, 50, 0]] },
+  { supplier: "L1005", daysAgo: 75, lateDays: 2, lines: [["500011", 30, 30, 0]] },
+  { supplier: "L1005", daysAgo: 25, lateDays: 0, lines: [["500020", 50, 45, 0]] },
+  { supplier: "L1004", daysAgo: 120, lateDays: 5, lines: [["400003", 10, 8, 2], ["400002", 20, 20, 0]] },
+  { supplier: "L1004", daysAgo: 50, lateDays: 3, lines: [["400003", 10, 10, 0]] },
+];
+
+async function seedSupplierHistory(orgId: string): Promise<number> {
+  if (await db.purchaseOrder.count({ where: { organizationId: orgId, note: RATING_NOTE } })) return 0;
+  const users = await db.user.findMany({ where: { organizationId: orgId }, include: { roles: { include: { role: true } } } });
+  const buyer = users.find((u) => u.roles.some((r) => r.role.key === "EINKAUF"));
+  const location = await db.warehouseLocation.findFirst({ where: { warehouse: { store: { organizationId: orgId } }, code: "WE-01" } })
+    ?? (await db.warehouseLocation.findFirst({ where: { warehouse: { store: { organizationId: orgId } }, isActive: true }, orderBy: { createdAt: "asc" } }));
+  if (!buyer || !location) return 0;
+  const ctx: ServiceContext = { userId: buyer.id, userName: buyer.name, organizationId: orgId, permissions: new Set(ALL_PERMISSIONS) };
+  const suppliers = await db.supplier.findMany({ where: { organizationId: orgId } });
+  const products = await db.product.findMany({ where: { organizationId: orgId, articleNumber: { in: [...new Set(RATING_HISTORY.flatMap((h) => h.lines.map((l) => l[0])))] } } });
+  const at = (daysAgo: number, hour: number) => new Date(Date.now() - daysAgo * 86_400_000 + (hour - 12) * 3_600_000);
+  const dayOf = (d: Date) => d.toISOString().slice(0, 10);
+  let n = 0;
+  for (const h of RATING_HISTORY) {
+    const supplier = suppliers.find((s) => s.supplierNumber === h.supplier);
+    const lines = h.lines.map(([nr, ordered, ok, damaged]) => ({ product: products.find((p) => p.articleNumber === nr), ordered, ok, damaged }));
+    if (!supplier || lines.some((l) => !l.product)) continue;
+    const orderedAt = { now: at(h.daysAgo + 7, 9) };
+    const delivered = at(h.daysAgo, 10);
+    const due = dayOf(at(h.daysAgo + h.lateDays, 12));
+    const order = await createOrder(ctx, { supplierId: supplier.id, deliveryLocationId: location.id, expectedDeliveryDate: due, note: RATING_NOTE }, orderedAt);
+    for (const l of lines) await addOrderItem(ctx, order.id, { productId: l.product!.id, orderQuantity: String(l.ordered), orderUnitId: null, unitPrice: null, note: null }, orderedAt);
+    if ((await submitOrder(ctx, order.id, orderedAt)).status !== "APPROVED") continue;
+    await markOrdered(ctx, order.id, orderedAt);
+    const receipt = await createReceipt(ctx, { supplierId: supplier.id, deliveryNoteNumber: `LS-DEMO-${h.supplier}-${h.daysAgo}`, deliveryNoteDate: dayOf(delivered), purchaseOrderId: order.id, locationId: location.id, note: RATING_NOTE }, { now: delivered });
+    // Mengen der Liste sind Bestelleinheiten; der Wareneingang zählt in Basiseinheiten
+    const factors = new Map((await db.purchaseOrderItem.findMany({ where: { orderId: order.id } })).map((i) => [i.productId, Number(i.orderUnitFactor)]));
+    for (const l of lines) {
+      const f = factors.get(l.product!.id) ?? 1;
+      if (l.ok) await scanReceiptItem(ctx, receipt.id, { productId: l.product!.id, quantity: String(l.ok * f) });
+      if (l.damaged) await scanReceiptItem(ctx, receipt.id, { productId: l.product!.id, quantity: String(l.damaged * f), damaged: true });
+    }
+    await postReceipt(ctx, receipt.id, { now: delivered });
+    // Unterlieferung: Rückstand wird nicht nachgeliefert, Bestellung mit Restmenge abschließen
+    if (lines.some((l) => l.ok + l.damaged < l.ordered)) await cancelOrder(ctx, order.id, { reason: "Rückstand storniert (Demodaten)" }, { now: delivered });
+    n++;
+  }
+  return n;
 }
 
 /**

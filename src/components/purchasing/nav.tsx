@@ -5,6 +5,7 @@ const TABS = [
   { href: "/purchasing", label: "Bestellungen" },
   { href: "/purchasing/suggestions", label: "Bestellvorschlag" },
   { href: "/purchasing/invoices", label: "Rechnungen" },
+  { href: "/purchasing/ratings", label: "Bewertung" },
   { href: "/suppliers", label: "Lieferanten" },
   { href: "/purchasing/settings", label: "Einkaufsregeln" },
 ];

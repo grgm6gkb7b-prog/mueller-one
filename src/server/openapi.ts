@@ -93,7 +93,7 @@ export function buildOpenApiDocument() {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.14.0",
+      version: "0.15.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -595,6 +595,8 @@ export function buildOpenApiDocument() {
       "/api/v1/pos/shifts/{id}/pdf": { get: { summary: "X-Bon bzw. Z-Bon als PDF (80 mm)", parameters: [idParam], responses: { "200": { description: "PDF" }, ...errResponses } } },
       "/api/v1/bi/kpis": { get: { summary: "Alle Kennzahlen des KPI-Katalogs mit Vorperiode", description: "Benötigt report.read. Ohne Zeitraum: letzte 30 Tage. Warengruppe = oberste Ebene.", parameters: [{ name: "from", in: "query", schema: { type: "string", format: "date" } }, { name: "to", in: "query", schema: { type: "string", format: "date" } }, { name: "storeId", in: "query", schema: { type: "string", format: "uuid" } }, { name: "categoryId", in: "query", schema: { type: "string", format: "uuid" } }], responses: ok("Kennzahlen") } },
       "/api/v1/bi/kpis/{key}": { get: { summary: "Kennzahl mit Formel, Datenherkunft, Verlauf und Drill-down bis zum Beleg", description: "Benötigt report.read.", parameters: [{ name: "key", in: "path", required: true, schema: { type: "string" } }, ...[{ name: "from", in: "query", schema: { type: "string", format: "date" } }, { name: "to", in: "query", schema: { type: "string", format: "date" } }, { name: "storeId", in: "query", schema: { type: "string", format: "uuid" } }, { name: "categoryId", in: "query", schema: { type: "string", format: "uuid" } }]], responses: ok("Kennzahl") } },
+      "/api/v1/supplier-ratings": { get: { summary: "Lieferantenbewertung: Rangliste mit Punktzahl, Note und Kriterien", description: "Benötigt purchase.read. Ohne Zeitraum: ab dem Monatsersten vor zwölf Monaten bis heute. Kriterien: Termintreue (35), Mengentreue (25), Qualität (25), Rechnungstreue (15); fehlende Kriterien verteilen ihr Gewicht anteilig. Unter drei Belegen gilt die Bewertung als vorläufig und erhält keinen Rang.", parameters: [{ name: "from", in: "query", schema: { type: "string", format: "date" } }, { name: "to", in: "query", schema: { type: "string", format: "date" } }], responses: ok("Rangliste") } },
+      "/api/v1/supplier-ratings/{supplierId}": { get: { summary: "Bewertung eines Lieferanten mit Auffälligkeiten bis zum Beleg und Monatsverlauf (zwölf Monate bis zum Enddatum)", description: "Benötigt purchase.read.", parameters: [{ name: "supplierId", in: "path", required: true, schema: { type: "string", format: "uuid" } }, { name: "from", in: "query", schema: { type: "string", format: "date" } }, { name: "to", in: "query", schema: { type: "string", format: "date" } }], responses: ok("Bewertung") } },
       "/api/v1/pos/company": {
         get: { summary: "Unternehmensdaten für Kassenbelege und DSFinV-K", description: "Benötigt pos.read.", responses: ok("Unternehmensdaten") },
         patch: { summary: "Unternehmensdaten ändern (Firmenname, Anschrift, Steuernummer, USt-IdNr.)", description: "Benötigt pos.manage. Wird protokolliert.", requestBody: body("PosCompany"), responses: ok("Gespeichert") },
