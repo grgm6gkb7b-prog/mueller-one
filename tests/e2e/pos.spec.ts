@@ -23,13 +23,13 @@ test.describe.serial("Kasse", () => {
 
     await page.getByRole("button", { name: "100,00 €" }).click();
     await page.getByRole("button", { name: "Bar bezahlen" }).click();
-    await expect(page.getByText(/Bon K1-000001 abgeschlossen/)).toBeVisible();
+    await expect(page.getByText(/Bon K1-000002 abgeschlossen/)).toBeVisible();
     await expect(page.getByTestId("pos-change")).toContainText("Rückgeld");
     await expect(page.getByRole("link", { name: "Bon drucken" })).toBeVisible();
 
     await page.goto("/pos/receipts");
-    await expect(page.getByRole("row").filter({ hasText: "K1-000001" })).toContainText("abgeschlossen");
-    await page.getByRole("link", { name: "K1-000001" }).click();
+    await expect(page.getByRole("row").filter({ hasText: "K1-000002" })).toContainText("abgeschlossen");
+    await page.getByRole("link", { name: "K1-000002" }).click();
     await expect(page.getByText("Signaturzähler")).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 
@@ -41,6 +41,20 @@ test.describe.serial("Kasse", () => {
     await page.getByRole("button", { name: /Tagesabschluss \(Z-Bon\) erstellen/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: /Z-Bon Kasse K1/ })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
+  });
+
+  test("Marktleitung exportiert den Tagesabschluss nach DSFinV-K", async ({ page }) => {
+    await login(page, "marktleitung@demo.mueller-one.local");
+    await page.goto("/pos/export");
+    await expect(page.getByRole("heading", { level: 1, name: "DSFinV-K-Export" })).toBeVisible();
+    await expect(page.getByLabel("Firmenname (wie im Handelsregister)")).toHaveValue("Baumarkt Müller GmbH (Demo)");
+    await expect(page.getByTestId("export-preview")).toContainText(/Tagesabschl/);
+    await expect(page.getByText("Trainingsbelege im Zeitraum")).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "ZIP herunterladen" }).click();
+    expect((await download).suggestedFilename()).toMatch(/^DSFinV-K_\d{4}-\d{2}-01_\d{4}-\d{2}-\d{2}\.zip$/);
+    await expect(page.getByText(/wurde heruntergeladen/)).toBeVisible();
   });
 
   test("Lager sieht die Kasse nicht", async ({ page }) => {

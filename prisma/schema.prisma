@@ -30,6 +30,16 @@ model Organization {
   name      String
   /// Demodaten-Mandant: wird in der Oberfläche deutlich als DEMODATEN gekennzeichnet.
   isDemo    Boolean  @default(false) @map("is_demo")
+  /// Unternehmensdaten für Kassenbelege und DSFinV-K (Stamm_Abschluss)
+  legalName  String? @map("legal_name")
+  street     String?
+  postalCode String? @map("postal_code")
+  city       String?
+  country    String  @default("DEU")
+  /// Steuernummer des Unternehmens
+  taxNumber  String? @map("tax_number")
+  /// Umsatzsteuer-Identifikationsnummer
+  vatId      String? @map("vat_id")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -2117,6 +2127,8 @@ enum PosReceiptKind {
   SALE // Verkauf, Bezahlung von Kundenaufträgen, Erstattung von Retouren
   CASH_IN // Einlage (z. B. Wechselgeld nachgelegt)
   CASH_OUT // Entnahme (z. B. Bankeinzahlung)
+  CASH_DIFFERENCE // Kassendifferenz beim Tagesabschluss (DSFinV-K DifferenzSollIst)
+  OPENING_FLOAT // Wechselgeld beim Öffnen der Kasse (DSFinV-K Anfangsbestand)
 }
 
 enum PosReceiptStatus {

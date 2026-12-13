@@ -47,7 +47,8 @@ export const PERMISSIONS = {
   "space.manage": { module: "space", description: "Regale anlegen und platzieren, Facings ändern, Grundfläche pflegen" },
   "pos.read": { module: "pos", description: "Kassenbelege, Schichten und Tagesabschlüsse einsehen" },
   "pos.sell": { module: "pos", description: "Kasse öffnen, kassieren, Kundenaufträge und Retouren abrechnen, Einlagen/Entnahmen und Tagesabschluss" },
-  "pos.manage": { module: "pos", description: "Kassen anlegen und verwalten" },
+  "pos.manage": { module: "pos", description: "Kassen anlegen und verwalten, Unternehmensdaten für Kassenbelege pflegen" },
+  "pos.export": { module: "pos", description: "Kassendaten nach DSFinV-K für Betriebsprüfung und Kassennachschau exportieren" },
   "admin.users": { module: "administration", description: "Benutzer und Rollen einsehen" },
   "admin.manage": { module: "administration", description: "Benutzer anlegen, sperren, Rollen zuweisen, Passwort und Zwei-Faktor zurücksetzen, MFA-Pflicht je Rolle festlegen" },
 } as const;
@@ -122,6 +123,7 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       "pos.read",
       "pos.sell",
       "pos.manage",
+      "pos.export",
     ],
   },
   {

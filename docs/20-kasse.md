@@ -46,7 +46,8 @@ Soll-Bestand Bargeld = Wechselgeld + Barzahlungen − Barauszahlungen + Einlagen
 
 Jeder Bon ist ein TSE-Vorgang: Start beim ersten Erfassen, Ende beim Abschluss bzw. Abbruch. Prozessdaten nach
 DSFinV-K „Kassenbeleg-V1“ (`Beleg^19 %_7 %_10,7 %_5,5 %_0 %^Betrag:Bar_Betrag:Unbar`, Abbruch `AVBelegabbruch`,
-Einlage/Entnahme `AVTransfer`). Der Bon zeigt Transaktionsnummer, Start und Ende, Signaturzähler, Seriennummern
+Einlage/Entnahme und Wechselgeld `AVTransfer`, Kassendifferenz `AVSonstiger`). Wechselgeld beim Öffnen und
+eine Kassendifferenz beim Tagesabschluss sind eigene, signierte Vorgänge mit Bonnummer. Der Bon zeigt Transaktionsnummer, Start und Ende, Signaturzähler, Seriennummern
 von TSE und Kasse, Signatur und den QR-Code (DSFinV-K Anhang I).
 
 | Betrieb | Einstellung | Bon |
@@ -64,7 +65,7 @@ ausgefallen“, Bonjournal und Z-Bon zählen die Bons ohne Signatur.
 2. Umgebungsvariablen setzen (siehe oben), Kasse testen. Der fiskaly-Adapter ist gegen eine nachgebildete API
    getestet, **noch nicht gegen die fiskaly-Sandbox**.
 3. Kassen und TSE über ELSTER beim Finanzamt melden (Mitteilungspflicht nach § 146a Abs. 4 AO).
-4. Verfahrensdokumentation und DSFinV-K-Export mit der Steuerberatung klären (E10).
+4. Verfahrensdokumentation und die Annahmen des DSFinV-K-Exports ([22-dsfinvk.md](22-dsfinvk.md)) mit der Steuerberatung klären (E10).
 
 ## Datenmodell
 
@@ -81,17 +82,18 @@ Beträge und Positionsarten.
 | --- | --- | --- |
 | `pos.read` | Bons, Schichten, Tagesabschlüsse einsehen | Administration, Marktleitung, Verkauf |
 | `pos.sell` | Kasse öffnen, kassieren, Aufträge und Retouren abrechnen, Einlage/Entnahme, Tagesabschluss | Administration, Marktleitung, Verkauf |
-| `pos.manage` | Kassen anlegen, aktivieren, deaktivieren | Administration, Marktleitung |
+| `pos.manage` | Kassen anlegen, aktivieren, deaktivieren; Unternehmensdaten | Administration, Marktleitung |
+| `pos.export` | DSFinV-K-Export | Administration, Marktleitung |
 
 ## Oberfläche und REST-API
 
-Seiten: *Kasse* (`/pos`), *Bonjournal*, *Tagesabschlüsse*, *Kassen*. REST unter `/api/v1/pos/…`
+Seiten: *Kasse* (`/pos`), *Bonjournal*, *Tagesabschlüsse*, *Kassen*, *DSFinV-K*. REST unter `/api/v1/pos/…`
 (Kassen, Schichten, Bons, Positionen, Abschluss, Abbruch, Einlage/Entnahme, PDFs), beschrieben in
-`/api/v1/openapi.json` (Version 0.9.0).
+`/api/v1/openapi.json` (Version 0.11.0).
 
 ## Offen
 
 - Echte Cloud-TSE einrichten und den fiskaly-Adapter gegen die Sandbox prüfen; Meldung über ELSTER.
 - Kartenterminal (ZVT/OPI), Bondrucker und Kassenschublade direkt ansteuern (heute PDF und Bestätigung).
-- DSFinV-K-Export für die Betriebsprüfung, Anzahlungen und Rechnungen für Gewerbekunden, Bonbezug bei Retouren.
+- Anzahlungen und Rechnungen für Gewerbekunden, Bonbezug bei Retouren.
 - Gemischte Zahlung (bar + Karte) in der Oberfläche (die API kann es bereits).

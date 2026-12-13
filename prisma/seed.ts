@@ -148,7 +148,7 @@ async function main() {
     return;
   }
 
-  const org = await db.organization.create({ data: { name: "Baumarkt Müller – DEMODATEN", isDemo: true } });
+  const org = await db.organization.create({ data: { name: "Baumarkt Müller – DEMODATEN", isDemo: true, legalName: "Baumarkt Müller GmbH (Demo)", street: "Musterstraße 1", postalCode: "12345", city: "Musterstadt", country: "DEU", taxNumber: "12/345/67890", vatId: "DE000000000" } });
   const orgId = org.id;
 
   const store = await db.store.create({ data: { organizationId: orgId, code: "M01", name: "Hauptmarkt (Demo)", street: "Musterstraße 1", postalCode: "12345", city: "Musterstadt" } });

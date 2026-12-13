@@ -57,6 +57,19 @@ Dienste: `db` (PostgreSQL), `migrate` (einmalig `prisma migrate deploy`), `app` 
 - **E2E-Tests** (`tests/e2e`): Anmeldung, Artikel anlegen, bearbeiten, suchen, Historie, Import-Assistent, responsive Darstellung, Preisantrag und Freigabe durch zwei Rollen, Etikettendruck mit Bestätigung, Wareneingang und Inventur, Bestellung mit Freigabe und Wareneingang gegen die Bestellung, Kundenauftrag mit Reservierung und Ausgabe, Retouren, Marktplan und Regalplanung, Benutzerverwaltung mit Zwei-Faktor-Einrichtung, automatisierte Barrierefreiheitsprüfung mit axe. Die Suite meldet sich mehrmals an; `playwright.config.ts` hebt dafür die Anmeldebegrenzung (auch für die Code-Prüfung) über `AUTH_SIGNIN_RATE_LIMIT` an (Standard sonst 10 je Minute). Für Administration und Marktleitung richtet das globale Setup TOTP-Schlüssel ein; der Login-Helfer berechnet die Codes.
 - Die Test-Setups brechen ab, wenn der Datenbankname nicht „test“ enthält, damit keine Entwicklungsdaten gelöscht werden.
 
+## Tatsächliche Ergebnisse Phase 5, DSFinV-K-Export (Stand 13.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| ESLint | ohne Befund |
+| TypeScript | ohne Fehler |
+| `next build` | erfolgreich |
+| Unit- und Integrationstests | 297 bestanden in 35 Dateien (PostgreSQL 16), neu: Tabellen und Typen aus der amtlichen index.xml, CSV-Format, Abbildung aller Belegarten, Summenabgleich (Geschäftsvorfälle, Bon- und Positionssteuer, Teilbeträge, Zahlarten, Barbestand), ZIP mit 20 Tabellen, Unternehmensdaten, Rechte, Filter nach Kasse und Tag, Wechselgeld und Kassendifferenz als signierte Vorgänge |
+| E2E (Playwright, Chromium, inkl. axe) | 36 bestanden (Desktop und Tablet), neu: Marktleitung lädt den DSFinV-K-Export nach dem Tagesabschluss herunter |
+| Migrationen | `prisma migrate deploy` erfolgreich (`pos_dsfinvk`) |
+
+**Nicht geprüft:** Einlesen des Exports in ein Prüfprogramm der Finanzverwaltung (IDEA o. ä.).
+
 ## Tatsächliche Ergebnisse Phase 1, Benutzerverwaltung und MFA (Stand 11.12.2026)
 
 | Prüfung | Ergebnis |
