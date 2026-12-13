@@ -50,6 +50,7 @@ export const PERMISSIONS = {
   "pos.manage": { module: "pos", description: "Kassen anlegen und verwalten, Unternehmensdaten für Kassenbelege pflegen" },
   "pos.export": { module: "pos", description: "Kassendaten nach DSFinV-K für Betriebsprüfung und Kassennachschau exportieren" },
   "admin.users": { module: "administration", description: "Benutzer und Rollen einsehen" },
+  "report.read": { module: "bi", description: "Kennzahlen und Auswertungen (Umsatz, Rohertrag, Bestand, Einkauf) einsehen" },
   "admin.manage": { module: "administration", description: "Benutzer anlegen, sperren, Rollen zuweisen, Passwort und Zwei-Faktor zurücksetzen, MFA-Pflicht je Rolle festlegen" },
 } as const;
 
@@ -124,6 +125,7 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       "pos.sell",
       "pos.manage",
       "pos.export",
+      "report.read",
     ],
   },
   {
@@ -151,7 +153,7 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
     key: "EINKAUF",
     name: "Einkauf",
     description: "Pflegt Lieferanten und Einkaufsdaten, bestellt, kalkuliert Preise",
-    permissions: ["product.read", "product.update", "product.export", "product.history", "supplier.read", "supplier.manage", "price.read", "price.manage", "inventory.read", "receiving.process", "purchase.read", "purchase.order", "customer.read", "order.read", "assortment.read", "assortment.manage", "return.read", "return.supplier", "space.read", "space.manage"],
+    permissions: ["product.read", "product.update", "product.export", "product.history", "supplier.read", "supplier.manage", "price.read", "price.manage", "inventory.read", "receiving.process", "purchase.read", "purchase.order", "customer.read", "order.read", "assortment.read", "assortment.manage", "return.read", "return.supplier", "space.read", "space.manage", "report.read"],
   },
   {
     key: "LAGER",

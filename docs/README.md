@@ -28,5 +28,6 @@ Stand nach Phase 4 (Artikelstamm, Preise und Etiketten, Bestand, Wareneingang un
 | 20 | [Kasse](20-kasse.md) | Kassieren mit TSE, Bezahlung von Kundenaufträgen, Erstattung von Retouren, Tagesabschluss (Phase 5, E1) |
 | 21 | [Benutzerverwaltung](21-benutzerverwaltung.md) | Benutzer anlegen und sperren, Startpasswort, Zwei-Faktor-Anmeldung mit Pflicht je Rolle (Phase 1, E9) |
 | 22 | [DSFinV-K-Export](22-dsfinvk.md) | Kassendaten für Betriebsprüfung und Kassennachschau, Abbildung, Annahmen (Phase 5) |
+| 23 | [Business Intelligence](23-business-intelligence.md) | KPI-Katalog mit Formeln und Datenherkunft, Drill-down bis zum Beleg, Annahmen (Phase 6) |
 
 Die maschinenlesbare API-Beschreibung (OpenAPI 3.1) liefert die laufende Anwendung unter `/api/v1/openapi.json`.

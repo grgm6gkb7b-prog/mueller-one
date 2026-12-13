@@ -86,7 +86,7 @@ export function buildOpenApiDocument() {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.12.0",
+      version: "0.13.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -563,6 +563,8 @@ export function buildOpenApiDocument() {
       "/api/v1/pos/shifts/{id}": { get: { summary: "Schicht mit Summen (X-Bon bzw. Z-Bon) und Belegen", parameters: [idParam], responses: ok("Schicht") } },
       "/api/v1/pos/shifts/{id}/close": { post: { summary: "Tagesabschluss (Z-Bon)", description: "Benötigt pos.sell. Kein Bon darf in Erfassung sein. Soll aus allen Barzahlungen, Ist gezählt, Differenz wird festgehalten; danach unveränderlich.", parameters: [idParam], requestBody: body("PosShiftClose"), responses: ok("Abgeschlossen") } },
       "/api/v1/pos/shifts/{id}/pdf": { get: { summary: "X-Bon bzw. Z-Bon als PDF (80 mm)", parameters: [idParam], responses: { "200": { description: "PDF" }, ...errResponses } } },
+      "/api/v1/bi/kpis": { get: { summary: "Alle Kennzahlen des KPI-Katalogs mit Vorperiode", description: "Benötigt report.read. Ohne Zeitraum: letzte 30 Tage. Warengruppe = oberste Ebene.", parameters: [{ name: "from", in: "query", schema: { type: "string", format: "date" } }, { name: "to", in: "query", schema: { type: "string", format: "date" } }, { name: "storeId", in: "query", schema: { type: "string", format: "uuid" } }, { name: "categoryId", in: "query", schema: { type: "string", format: "uuid" } }], responses: ok("Kennzahlen") } },
+      "/api/v1/bi/kpis/{key}": { get: { summary: "Kennzahl mit Formel, Datenherkunft, Verlauf und Drill-down bis zum Beleg", description: "Benötigt report.read.", parameters: [{ name: "key", in: "path", required: true, schema: { type: "string" } }, ...[{ name: "from", in: "query", schema: { type: "string", format: "date" } }, { name: "to", in: "query", schema: { type: "string", format: "date" } }, { name: "storeId", in: "query", schema: { type: "string", format: "uuid" } }, { name: "categoryId", in: "query", schema: { type: "string", format: "uuid" } }]], responses: ok("Kennzahl") } },
       "/api/v1/pos/company": {
         get: { summary: "Unternehmensdaten für Kassenbelege und DSFinV-K", description: "Benötigt pos.read.", responses: ok("Unternehmensdaten") },
         patch: { summary: "Unternehmensdaten ändern (Firmenname, Anschrift, Steuernummer, USt-IdNr.)", description: "Benötigt pos.manage. Wird protokolliert.", requestBody: body("PosCompany"), responses: ok("Gespeichert") },
