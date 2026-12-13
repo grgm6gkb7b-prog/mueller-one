@@ -31,7 +31,7 @@ Dokumentation vorliegen.
 - [x] Data Quality Score
 - [x] Benutzerverwaltung in der Oberfläche (anlegen, Rollen, sperren, Passwort- und MFA-Reset), MFA (TOTP) mit Pflicht je Rolle (E9), Startpasswort-Wechsel, Änderungsverlauf
 - [x] Lieferantenstamm pflegen (Supplier Center), Standort-/Lagerplatzpflege (Märkte und Lager anlegen, Lagerplätze anlegen und sperren)
-- [ ] Anschrift und Status von Märkten und Lagern ändern, Lagerplätze in Serie anlegen
+- [x] Anschrift und Status von Märkten und Lagern ändern, Lagerplätze in Serie anlegen
 - [ ] Dokumente und Produktbilder hochladen
 - [x] Varianten, Ersatz-, Alternativ- und Zubehörartikel in der Oberfläche, Vorschläge an Kasse und Auftrag
 - [ ] Lasttest Suche mit 500.000 Artikeln < 1 s (p95)

@@ -46,6 +46,20 @@ verlangen einen Grund.
   nie stillschweigend gerundet.
 - **Negative Bestände:** Regel „Erlauben“, „Warnen“ (Standard) oder „Sperren“ unter *Lagerstruktur und Regeln*.
 
+## Märkte, Lager und Lagerplätze pflegen
+
+Unter *Lagerstruktur und Regeln* (`/inventory/settings`, Recht `inventory.settings`) gilt:
+
+- **Märkte:** Name, Anschrift und Land lassen sich ändern, das Kürzel bleibt fest. Jede Änderung wird mit alten und
+  neuen Werten protokolliert.
+- **Deaktivieren** von Markt, Lager oder Lagerplatz wird abgelehnt, solange noch etwas daran hängt: Bestand,
+  Standard-Wareneingangsplatz, aktive Kasse, offene Bestellungen mit Lieferung dorthin, laufende Inventur oder (beim
+  Markt) offene Kundenaufträge. Die Meldung nennt alle Gründe. Der letzte aktive Markt bleibt immer aktiv. Ein Lager
+  lässt sich in einem deaktivierten Markt nicht aktivieren.
+- **Lagerplätze in Serie:** Gang von/bis (Buchstaben oder Zahlen), Regal von/bis und optional Fach von/bis ergeben
+  Nummern wie `A-01-01`. Vor dem Anlegen zeigt eine Vorschau alle Nummern, vorhandene werden übersprungen. Höchstens
+  2.000 Plätze je Serie.
+
 ## Reservierungen
 
 Ware wird für einen Bezug (z. B. Kundenname) an einem Lagerplatz reserviert und wandert von „frei“ nach

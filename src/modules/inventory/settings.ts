@@ -1,9 +1,10 @@
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import { requirePermission } from "@/server/authz/guard";
-import { NotFoundError, ValidationError } from "@/server/errors";
+import { ConflictError, NotFoundError, ValidationError } from "@/server/errors";
 import { isUuid, parse, type InventoryContext } from "./context";
-import { inventorySettingsSchema, locationUpdateSchema, structureCreateSchema } from "./schema";
+import { generateLocationCodes } from "./location-series";
+import { inventorySettingsSchema, locationSeriesSchema, locationUpdateSchema, storeUpdateSchema, structureCreateSchema, warehouseUpdateSchema } from "./schema";
 
 /** Bestandsregeln und Lagerstruktur (Markt → Lager → Lagerplatz) */
 
@@ -65,7 +66,7 @@ export type LocationOption = { id: string; code: string; label: string; zone: st
 /** Alle Lagerplätze der Organisation als Auswahlliste (ohne Rechteprüfung – nur für Services und Seiten nach Prüfung). */
 export async function loadLocationOptions(organizationId: string, opts: { includeInactive?: boolean } = {}): Promise<LocationOption[]> {
   const rows = await db.warehouseLocation.findMany({
-    where: { warehouse: { store: { organizationId } }, ...(opts.includeInactive ? {} : { isActive: true, warehouse: { isActive: true, store: { organizationId } } }) },
+    where: { warehouse: { store: { organizationId } }, ...(opts.includeInactive ? {} : { isActive: true, warehouse: { isActive: true, store: { organizationId, isActive: true } } }) },
     include: { warehouse: { include: { store: true } } },
     orderBy: [{ warehouse: { store: { code: "asc" } } }, { warehouse: { code: "asc" } }, { code: "asc" }],
   });
@@ -86,7 +87,11 @@ export type StructureTree = {
     id: string;
     code: string;
     name: string;
+    street: string | null;
+    postalCode: string | null;
     city: string | null;
+    country: string;
+    isActive: boolean;
     warehouses: { id: string; code: string; name: string; isActive: boolean; locations: { id: string; code: string; zone: string | null; description: string | null; isActive: boolean; stockLines: number }[] }[];
   }[];
 };
@@ -103,7 +108,11 @@ export async function getStructure(ctx: InventoryContext): Promise<StructureTree
       id: s.id,
       code: s.code,
       name: s.name,
+      street: s.street,
+      postalCode: s.postalCode,
       city: s.city,
+      country: s.country,
+      isActive: s.isActive,
       warehouses: s.warehouses.map((w) => ({
         id: w.id,
         code: w.code,
@@ -152,6 +161,8 @@ export async function updateLocation(ctx: InventoryContext, id: string, input: u
   if (!v.isActive && loc.isActive) {
     const stock = await db.stockBalance.count({ where: { locationId: id, quantity: { not: 0 } } });
     if (stock > 0) throw new ValidationError("Der Lagerplatz hat noch Bestand. Bitte zuerst umlagern.", { isActive: ["Lagerplatz hat noch Bestand."] });
+    const blockers = await deactivationBlockers(ctx.organizationId, [id], { stock: false });
+    if (blockers.length) throw new ConflictError(`Der Lagerplatz kann nicht deaktiviert werden: ${blockers.join("; ")}.`, { reason: "IN_USE", blockers });
   }
   await db.$transaction([
     db.warehouseLocation.update({ where: { id }, data: { zone: v.zone, description: v.description, isActive: v.isActive } }),
@@ -167,4 +178,105 @@ export async function updateLocation(ctx: InventoryContext, id: string, input: u
       },
     }),
   ]);
+}
+
+// ─────────────────────────────────────────────────────────────
+// Märkte und Lager ändern, Lagerplätze in Serie
+// ─────────────────────────────────────────────────────────────
+
+const OPEN_CUSTOMER_ORDER = ["DRAFT", "CONFIRMED", "READY", "PARTIALLY_DELIVERED"] as const;
+const OPEN_PURCHASE_ORDER = ["DRAFT", "PENDING_APPROVAL", "APPROVED", "ORDERED", "PARTIALLY_RECEIVED"] as const;
+
+/** Gründe, die das Deaktivieren der Lagerplätze verhindern (leer = möglich) */
+async function deactivationBlockers(organizationId: string, locationIds: string[], opts: { stock?: boolean; storeId?: string; warehouseId?: string } = {}): Promise<string[]> {
+  const ids = { in: locationIds };
+  const [stock, settings, registers, purchases, counting, orders] = await Promise.all([
+    opts.stock === false ? 0 : db.stockBalance.count({ where: { locationId: ids, quantity: { not: 0 } } }),
+    db.inventorySettings.findUnique({ where: { organizationId } }),
+    db.cashRegister.findMany({ where: { organizationId, isActive: true, OR: [{ locationId: ids }, ...(opts.storeId ? [{ storeId: opts.storeId }] : [])] }, select: { code: true } }),
+    db.purchaseOrder.count({ where: { organizationId, deliveryLocationId: ids, status: { in: [...OPEN_PURCHASE_ORDER] } } }),
+    opts.warehouseId || opts.storeId
+      ? db.inventorySession.count({ where: { organizationId, status: "COUNTING", ...(opts.warehouseId ? { warehouseId: opts.warehouseId } : { warehouse: { storeId: opts.storeId } }) } })
+      : Promise.resolve(0),
+    opts.storeId ? db.customerOrder.count({ where: { organizationId, storeId: opts.storeId, status: { in: [...OPEN_CUSTOMER_ORDER] } } }) : Promise.resolve(0),
+  ]);
+  const out: string[] = [];
+  if (stock) out.push(`${stock} ${stock === 1 ? "Bestandsposition" : "Bestandspositionen"} (bitte zuerst umlagern)`);
+  if (settings?.defaultReceivingLocationId && locationIds.includes(settings.defaultReceivingLocationId)) out.push("Standard-Lagerplatz für den Wareneingang (Bestandsregeln)");
+  if (registers.length) out.push(`aktive ${registers.length === 1 ? "Kasse" : "Kassen"} ${registers.map((r) => r.code).join(", ")}`);
+  if (purchases) out.push(`${purchases} offene ${purchases === 1 ? "Bestellung liefert" : "Bestellungen liefern"} hierher`);
+  if (counting) out.push(`laufende Inventur`);
+  if (orders) out.push(`${orders} offene ${orders === 1 ? "Kundenauftrag" : "Kundenaufträge"}`);
+  return out;
+}
+
+const changed = <T extends Record<string, unknown>>(before: T, after: Partial<T>) => {
+  const c: Record<string, { old: unknown; new: unknown }> = {};
+  for (const k of Object.keys(after)) if ((before[k] ?? null) !== (after[k] ?? null)) c[k] = { old: before[k] ?? null, new: after[k] ?? null };
+  return c;
+};
+
+/** Anschrift, Name und Status eines Markts ändern; das Kürzel bleibt (steht auf Belegen und Etiketten) */
+export async function updateStore(ctx: InventoryContext, id: string, input: unknown): Promise<void> {
+  requirePermission(ctx, "inventory.settings");
+  const v = parse(storeUpdateSchema, input);
+  const store = isUuid(id) ? await db.store.findFirst({ where: { id, organizationId: ctx.organizationId }, include: { warehouses: { include: { locations: { select: { id: true } } } } } }) : null;
+  if (!store) throw new NotFoundError("Markt nicht gefunden.");
+  if (!v.isActive && store.isActive) {
+    const others = await db.store.count({ where: { organizationId: ctx.organizationId, isActive: true, id: { not: id } } });
+    const blockers = await deactivationBlockers(ctx.organizationId, store.warehouses.flatMap((w) => w.locations.map((l) => l.id)), { storeId: id });
+    if (!others) blockers.unshift("es ist der einzige aktive Markt");
+    if (blockers.length) throw new ConflictError(`Der Markt kann nicht deaktiviert werden: ${blockers.join("; ")}.`, { reason: "IN_USE", blockers });
+  }
+  const changes = changed(store as unknown as Record<string, unknown>, v);
+  if (!Object.keys(changes).length) return;
+  await db.$transaction([
+    db.store.update({ where: { id }, data: v }),
+    db.auditLog.create({ data: { organizationId: ctx.organizationId, entityType: "Store", entityId: id, action: "UPDATE", changes: changes as Prisma.InputJsonValue, userId: ctx.userId, userName: ctx.userName } }),
+  ]);
+}
+
+/** Name und Status eines Lagers ändern; aktivieren nur in einem aktiven Markt */
+export async function updateWarehouse(ctx: InventoryContext, id: string, input: unknown): Promise<void> {
+  requirePermission(ctx, "inventory.settings");
+  const v = parse(warehouseUpdateSchema, input);
+  const wh = isUuid(id) ? await db.warehouse.findFirst({ where: { id, store: { organizationId: ctx.organizationId } }, include: { store: true, locations: { select: { id: true } } } }) : null;
+  if (!wh) throw new NotFoundError("Lager nicht gefunden.");
+  if (v.isActive && !wh.isActive && !wh.store.isActive) throw new ConflictError("Der Markt ist deaktiviert. Bitte zuerst den Markt aktivieren.", { reason: "STORE_INACTIVE" });
+  if (!v.isActive && wh.isActive) {
+    const blockers = await deactivationBlockers(ctx.organizationId, wh.locations.map((l) => l.id), { warehouseId: id });
+    if (blockers.length) throw new ConflictError(`Das Lager kann nicht deaktiviert werden: ${blockers.join("; ")}.`, { reason: "IN_USE", blockers });
+  }
+  const changes = changed({ name: wh.name, isActive: wh.isActive }, v);
+  if (!Object.keys(changes).length) return;
+  await db.$transaction([
+    db.warehouse.update({ where: { id }, data: v }),
+    db.auditLog.create({ data: { organizationId: ctx.organizationId, entityType: "Warehouse", entityId: id, action: "UPDATE", changes: changes as Prisma.InputJsonValue, userId: ctx.userId, userName: ctx.userName } }),
+  ]);
+}
+
+export type LocationSeriesResult = { warehouseLabel: string; codes: { code: string; exists: boolean }[]; toCreate: number; created: number };
+
+/** Lagerplätze in Serie (Vorschau oder Anlage); vorhandene Nummern werden übersprungen */
+export async function createLocationSeries(ctx: InventoryContext, input: unknown): Promise<LocationSeriesResult> {
+  requirePermission(ctx, "inventory.settings");
+  const v = parse(locationSeriesSchema, input);
+  const wh = await db.warehouse.findFirst({ where: { id: v.warehouseId, store: { organizationId: ctx.organizationId } }, include: { store: true } });
+  if (!wh) throw new ValidationError("Bitte prüfen Sie die markierten Felder.", { warehouseId: ["Lager existiert nicht."] });
+  if (!wh.isActive || !wh.store.isActive) throw new ConflictError("Das Lager oder der Markt ist deaktiviert.", { reason: "INACTIVE" });
+  const g = generateLocationCodes(v);
+  if (!g.ok) throw new ValidationError(g.message, { [g.field]: [g.message] });
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`location-series:${wh.id}`}))`;
+    const existing = new Set((await tx.warehouseLocation.findMany({ where: { warehouseId: wh.id, code: { in: g.codes } }, select: { code: true } })).map((l) => l.code));
+    const codes = g.codes.map((code) => ({ code, exists: existing.has(code) }));
+    const fresh = codes.filter((c) => !c.exists).map((c) => c.code);
+    const result = { warehouseLabel: `${wh.store.code} · ${wh.code} ${wh.name}`, codes, toCreate: fresh.length, created: 0 };
+    if (v.preview || fresh.length === 0) return result;
+    const { count } = await tx.warehouseLocation.createMany({ data: fresh.map((code) => ({ warehouseId: wh.id, code, zone: v.zone })), skipDuplicates: true });
+    await tx.auditLog.create({
+      data: { organizationId: ctx.organizationId, entityType: "Warehouse", entityId: wh.id, action: "CREATE_LOCATIONS", changes: { count, first: fresh[0], last: fresh.at(-1), skipped: codes.length - fresh.length, zone: v.zone } as Prisma.InputJsonValue, userId: ctx.userId, userName: ctx.userName },
+    });
+    return { ...result, created: count };
+  });
 }

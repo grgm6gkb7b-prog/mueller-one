@@ -15,6 +15,9 @@ import {
   countSchema,
   inventorySettingsSchema,
   locationUpdateSchema,
+  storeUpdateSchema,
+  warehouseUpdateSchema,
+  locationSeriesSchema,
   manualPostingSchema,
   receiptCancelSchema,
   receiptCreateSchema,
@@ -95,7 +98,7 @@ export function buildOpenApiDocument() {
     openapi: "3.1.0",
     info: {
       title: "MÜLLER ONE REST-API",
-      version: "0.16.0",
+      version: "0.17.0",
       description:
         "REST-API des MÜLLER ONE Retail Management Systems. Authentifizierung über Sitzungs-Cookie (Better Auth, /api/auth/sign-in/email). Alle Endpunkte sind mandantengetrennt; Berechtigungen werden serverseitig geprüft.",
     },
@@ -123,6 +126,9 @@ export function buildOpenApiDocument() {
         InventorySettings: schema(inventorySettingsSchema),
         StructureInput: schema(structureCreateSchema),
         LocationUpdate: schema(locationUpdateSchema),
+        StoreUpdate: schema(storeUpdateSchema),
+        WarehouseUpdate: schema(warehouseUpdateSchema),
+        LocationSeries: schema(locationSeriesSchema),
         ReceiptInput: schema(receiptCreateSchema),
         ReceiptUpdate: schema(receiptUpdateSchema),
         ReceiptScan: schema(receiptScanSchema),
@@ -387,6 +393,9 @@ export function buildOpenApiDocument() {
         get: { summary: "Märkte, Lager und Lagerplätze", responses: ok("Struktur") },
         post: { summary: "Markt, Lager oder Lagerplatz anlegen", description: "Benötigt inventory.settings.", requestBody: body("StructureInput"), responses: { "201": { description: "Angelegt" }, ...errResponses } },
       },
+      "/api/v1/inventory/stores/{id}": { patch: { summary: "Markt ändern (Name, Anschrift) oder deaktivieren/aktivieren", description: "Benötigt inventory.settings. Das Kürzel ist unveränderlich. Deaktivieren nicht bei Bestand, offener Bestellung oder offenem Kundenauftrag, aktiver Kasse, laufender Inventur, Standard-Wareneingangsplatz oder als einziger aktiver Markt (409 mit blockers).", parameters: [idParam], requestBody: body("StoreUpdate"), responses: { "204": { description: "Gespeichert" }, ...errResponses } } },
+      "/api/v1/inventory/warehouses/{id}": { patch: { summary: "Lager umbenennen oder deaktivieren/aktivieren", description: "Benötigt inventory.settings. Gleiche Sperrgründe wie beim Markt (409); aktivieren nur in einem aktiven Markt.", parameters: [idParam], requestBody: body("WarehouseUpdate"), responses: { "204": { description: "Gespeichert" }, ...errResponses } } },
+      "/api/v1/inventory/location-series": { post: { summary: "Lagerplätze in Serie (Gang-Regal[-Fach]) anlegen oder als Vorschau berechnen", description: "Benötigt inventory.settings. Höchstens 2.000 Plätze je Serie; vorhandene Nummern werden übersprungen. preview: true legt nichts an.", requestBody: body("LocationSeries"), responses: { "201": { description: "Angelegt" }, "200": { description: "Vorschau bzw. nichts Neues" }, ...errResponses } } },
       "/api/v1/inventory/locations/{id}": {
         patch: { summary: "Lagerplatz ändern oder deaktivieren", parameters: [idParam], requestBody: body("LocationUpdate"), responses: { "204": { description: "Gespeichert" }, ...errResponses } },
       },
