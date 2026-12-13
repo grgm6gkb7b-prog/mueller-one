@@ -234,7 +234,7 @@ export function StructureForm({ stores, warehouses }: { stores: Option[]; wareho
   );
 }
 
-export function LocationToggle({ id, isActive, zone, description }: { id: string; isActive: boolean; zone: string | null; description: string | null }) {
+export function LocationToggle({ id, code, isActive, zone, description }: { id: string; code?: string; isActive: boolean; zone: string | null; description: string | null }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -249,7 +249,7 @@ export function LocationToggle({ id, isActive, zone, description }: { id: string
   return (
     <span className="inline-flex items-center gap-2">
       <label className="inline-flex items-center gap-1.5 text-xs">
-        <Checkbox checked={isActive} disabled={busy} onChange={toggle} /> aktiv
+        <Checkbox checked={isActive} disabled={busy} onChange={toggle} aria-label={code ? `Lagerplatz ${code} aktiv` : undefined} /> aktiv
       </label>
       {error && <span className="text-xs text-danger">{error}</span>}
     </span>

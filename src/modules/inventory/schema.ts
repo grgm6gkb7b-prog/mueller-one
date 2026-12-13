@@ -130,6 +130,32 @@ export const structureCreateSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("LOCATION"), warehouseId: uuid("Bitte ein Lager wählen."), code: code("eine Lagerplatznummer"), zone: text(60), description: text(200) }),
 ]);
 export const locationUpdateSchema = z.object({ zone: text(60), description: text(200), isActive: z.boolean() });
+const optInt = (min: number, max: number, label: string) =>
+  z.preprocess(
+    (v) => (v === "" || v === undefined || v === null ? null : typeof v === "string" && /^\d+$/.test(v.trim()) ? Number(v.trim()) : v),
+    z.number({ error: `Bitte ${label} als ganze Zahl angeben.` }).int(`Bitte ${label} als ganze Zahl angeben.`).min(min, `Mindestens ${min}.`).max(max, `Höchstens ${max}.`).nullable(),
+  );
+const reqInt = (min: number, max: number, label: string) => optInt(min, max, label).refine((v) => v !== null, `Bitte ${label} angeben.`).transform((v) => v as number);
+export const storeUpdateSchema = z.object({
+  name: requiredText(100, "Bitte einen Namen angeben."),
+  street: text(150),
+  postalCode: text(10),
+  city: text(100),
+  country: z.preprocess((v) => (typeof v === "string" ? v.trim().toUpperCase() || "DE" : v ?? "DE"), z.string().regex(/^[A-Z]{2}$/, "Bitte den Ländercode mit zwei Buchstaben angeben (z. B. DE).")),
+  isActive: z.boolean(),
+});
+export const warehouseUpdateSchema = z.object({ name: requiredText(100, "Bitte einen Namen angeben."), isActive: z.boolean() });
+export const locationSeriesSchema = z.object({
+  warehouseId: uuid("Bitte ein Lager wählen."),
+  aisleFrom: requiredText(3, "Bitte den ersten Gang angeben."),
+  aisleTo: requiredText(3, "Bitte den letzten Gang angeben."),
+  rackFrom: reqInt(1, 99, "das erste Regal"),
+  rackTo: reqInt(1, 99, "das letzte Regal"),
+  levelFrom: optInt(1, 99, "das erste Fach"),
+  levelTo: optInt(1, 99, "das letzte Fach"),
+  zone: text(60),
+  preview: z.boolean().default(false),
+});
 
 // ─── Wareneingang ────────────────────────────────────────────
 export const receiptCreateSchema = z.object({
