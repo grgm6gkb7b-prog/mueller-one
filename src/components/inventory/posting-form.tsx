@@ -123,7 +123,7 @@ export function PostingForm({ locations, initialProduct, initialType }: { locati
         <fieldset className="space-y-2 rounded-md border p-3">
           <legend className="px-1 text-sm font-medium">Zielartikel</legend>
           {targets.map((t, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-[1fr_8rem_auto]">
+            <div key={i} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto]">
               <ProductSelect label={`Zielartikel ${i + 1}`} value={t.product} onChange={(p) => setTargets(targets.map((x, j) => (j === i ? { ...x, product: p } : x)))} />
               <Input aria-label={`Menge Zielartikel ${i + 1}`} inputMode="decimal" placeholder="Menge" value={t.quantity} onChange={(e) => setTargets(targets.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)))} />
               <Button type="button" variant="ghost" size="icon" aria-label="Zielartikel entfernen" onClick={() => setTargets(targets.filter((_, j) => j !== i))} disabled={targets.length === 1}>

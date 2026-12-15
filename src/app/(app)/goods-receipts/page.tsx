@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Forbidden } from "@/components/forbidden";
 import { PutawayDoneButton, ReceiptCreateForm } from "@/components/receiving/receipt-forms";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { CreateDialog } from "@/components/ui/create-dialog";
 import { EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -41,9 +42,14 @@ export default async function GoodsReceiptsPage({ searchParams }: { searchParams
       <PageHeader
         eyebrow="Wareneingang"
         title="Wareneingang"
-        description="Lieferschein anlegen (mit Bestellbezug werden die bestellten Mengen übernommen), Ware scannen, Abweichungen festhalten und buchen. Preisschilder und Einräumaufgaben entstehen dabei automatisch."
+        description="Lieferschein anlegen (mit Bestellbezug werden die bestellten Mengen übernommen), Ware scannen, Abweichungen festhalten und buchen. Preisschilder und Einräumaufgaben entstehen dabei automatisch." actions={<CreateDialog label="Neuer Wareneingang" title="Neuer Wareneingang" size="md" defaultOpen={Boolean(sp.order)}><ReceiptCreateForm
+              suppliers={suppliers.map((s) => ({ id: s.id, label: `${s.supplierNumber} · ${s.name}` }))}
+              locations={locations.map((l) => ({ id: l.id, label: l.label }))}
+              orders={orders}
+              preselectOrderId={sp.order}
+            /></CreateDialog>}
       />
-      <div className="grid gap-5 lg:grid-cols-[1fr_24rem]">
+      <div>
         <div className="space-y-5">
           <Card>
             <CardHeader className="flex-row flex-wrap items-center gap-3">
@@ -57,7 +63,7 @@ export default async function GoodsReceiptsPage({ searchParams }: { searchParams
               </nav>
             </CardHeader>
             {rows.length === 0 ? (
-              <EmptyState title="Keine Wareneingänge" description="Lege rechts einen neuen Wareneingang an." />
+              <EmptyState title="Keine Wareneingänge" description="Lege über den Knopf oben rechts einen neuen Wareneingang an." />
             ) : (
               <Table>
                 <THead><tr><TH>Nummer</TH><TH>Lieferant</TH><TH>Lieferschein</TH><TH className="text-right">Positionen</TH><TH>Abweichungen</TH><TH>Status</TH></tr></THead>
@@ -98,17 +104,6 @@ export default async function GoodsReceiptsPage({ searchParams }: { searchParams
             )}
           </Card>
         </div>
-        <Card className="h-fit">
-          <CardHeader><CardTitle>Neuer Wareneingang</CardTitle></CardHeader>
-          <CardContent>
-            <ReceiptCreateForm
-              suppliers={suppliers.map((s) => ({ id: s.id, label: `${s.supplierNumber} · ${s.name}` }))}
-              locations={locations.map((l) => ({ id: l.id, label: l.label }))}
-              orders={orders}
-              preselectOrderId={sp.order}
-            />
-          </CardContent>
-        </Card>
       </div>
     </div>
   );

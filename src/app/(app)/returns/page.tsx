@@ -4,7 +4,8 @@ import { Forbidden } from "@/components/forbidden";
 import { CustomerReturnCreateForm } from "@/components/returns/forms";
 import { ReturnsTabs } from "@/components/returns/nav";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { CreateDialog } from "@/components/ui/create-dialog";
 import { EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -28,9 +29,9 @@ export default async function CustomerReturnsPage({ searchParams }: { searchPara
   const filters: [string | null, string, number][] = [[null, "Alle", all], ...CUSTOMER_RETURN_STATUSES.map((s) => [s, CUSTOMER_RETURN_STATUS_LABELS[s], counts[s] ?? 0] as [string, string, number])];
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Retouren" title="Retouren" description="Kundenretouren an der Infotheke annehmen und je Zustand einbuchen; Ware an Lieferanten zurücksenden und Gutschriften überwachen." />
+      <PageHeader eyebrow="Retouren" title="Retouren" description="Kundenretouren an der Infotheke annehmen und je Zustand einbuchen; Ware an Lieferanten zurücksenden und Gutschriften überwachen." actions={canCreate ? <CreateDialog label="Neue Kundenretoure" title="Neue Kundenretoure" size="md"><CustomerReturnCreateForm canPickCustomer={hasPermission(ctx, "customer.read")} /></CreateDialog> : undefined} />
       <ReturnsTabs current="/returns" />
-      <div className={canCreate ? "grid gap-5 lg:grid-cols-[1fr_24rem]" : ""}>
+      <div>
         <Card>
           <CardHeader className="flex-row flex-wrap items-center gap-3">
             <CardTitle>Kundenretouren</CardTitle>
@@ -47,7 +48,7 @@ export default async function CustomerReturnsPage({ searchParams }: { searchPara
             </nav>
           </CardHeader>
           {items.length === 0 ? (
-            <EmptyState title="Keine Kundenretouren" description={canCreate ? "Lege rechts eine Retoure an oder erfasse sie im Kundenauftrag." : undefined} />
+            <EmptyState title="Keine Kundenretouren" description={canCreate ? "Lege über den Knopf oben rechts eine Retoure an oder erfasse sie im Kundenauftrag." : undefined} />
           ) : (
             <Table>
               <THead><tr><TH>Nummer</TH><TH>Kunde</TH><TH>Auftrag</TH><TH className="text-right">Positionen</TH><TH className="text-right">Erstattung</TH><TH>Status</TH></tr></THead>
@@ -69,12 +70,6 @@ export default async function CustomerReturnsPage({ searchParams }: { searchPara
             </Table>
           )}
         </Card>
-        {canCreate && (
-          <Card className="h-fit">
-            <CardHeader><CardTitle>Neue Kundenretoure</CardTitle></CardHeader>
-            <CardContent><CustomerReturnCreateForm canPickCustomer={hasPermission(ctx, "customer.read")} /></CardContent>
-          </Card>
-        )}
       </div>
     </div>
   );

@@ -63,7 +63,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
         <div className="space-y-3">
           {items.map((a) => (
             <Card key={a.id}>
-              <CardContent className="grid gap-4 md:grid-cols-[1fr_320px]">
+              <CardContent className="grid gap-4 md:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={STATUS_TEXT[a.status].variant}>{STATUS_TEXT[a.status].text}</Badge>

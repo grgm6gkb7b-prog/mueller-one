@@ -29,7 +29,7 @@ export default async function ReservationsPage({ searchParams }: { searchParams:
     <div className="space-y-5">
       <PageHeader eyebrow="Bestand" title="Reservierungen" description="Reservierte Ware ist nicht mehr frei verfügbar, bleibt aber im Buchbestand. Kundenaufträge mit automatischer Reservierung folgen in Phase 5." />
       <InventoryTabs current="/inventory/reservations" />
-      <div className="grid gap-5 lg:grid-cols-[1fr_24rem]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <Card>
           <CardHeader className="flex-row items-center gap-3">
             <CardTitle>{status === "ACTIVE" ? "Aktive Reservierungen" : "Abgeschlossene Reservierungen"}</CardTitle>

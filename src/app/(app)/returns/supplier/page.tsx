@@ -4,7 +4,8 @@ import { Forbidden } from "@/components/forbidden";
 import { SupplierReturnCreateForm } from "@/components/returns/forms";
 import { ReturnsTabs } from "@/components/returns/nav";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { CreateDialog } from "@/components/ui/create-dialog";
 import { EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -29,14 +30,14 @@ export default async function SupplierReturnsPage({ searchParams }: { searchPara
   const overdue = items.filter((i) => i.creditOverdue).length;
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Retouren" title="Retouren" description="Kundenretouren an der Infotheke annehmen und je Zustand einbuchen; Ware an Lieferanten zurücksenden und Gutschriften überwachen." />
+      <PageHeader eyebrow="Retouren" title="Retouren" description="Kundenretouren an der Infotheke annehmen und je Zustand einbuchen; Ware an Lieferanten zurücksenden und Gutschriften überwachen." actions={options ? <CreateDialog label="Neue Rücksendung" title="Neue Rücksendung" size="md" defaultOpen={Boolean(sp.receiptId)}><SupplierReturnCreateForm suppliers={options.suppliers} receipts={options.receipts} initialReceiptId={sp.receiptId ?? null} /></CreateDialog> : undefined} />
       <ReturnsTabs current="/returns/supplier" />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <li className="rounded-lg border bg-card p-3"><span className="block text-xs text-muted-foreground">Offene Gutschriften (netto)</span><span className="block text-2xl font-semibold tabular-nums">{fmtEuro(openCredit)}</span></li>
         <li><Link href="/returns/supplier?status=SHIPPED" className={cn("block rounded-lg border bg-card p-3 hover:bg-muted", overdue > 0 && "border-warning")}><span className="block text-xs text-muted-foreground">Versendet, Gutschrift offen</span><span className="block text-2xl font-semibold tabular-nums">{counts.SHIPPED ?? 0}</span></Link></li>
         <li><Link href="/returns/supplier?status=DRAFT" className="block rounded-lg border bg-card p-3 hover:bg-muted"><span className="block text-xs text-muted-foreground">In Erfassung</span><span className="block text-2xl font-semibold tabular-nums">{counts.DRAFT ?? 0}</span></Link></li>
       </ul>
-      <div className={canCreate ? "grid gap-5 lg:grid-cols-[1fr_24rem]" : ""}>
+      <div>
         <Card>
           <CardHeader className="flex-row flex-wrap items-center gap-3">
             <CardTitle>Lieferantenretouren</CardTitle>
@@ -53,7 +54,7 @@ export default async function SupplierReturnsPage({ searchParams }: { searchPara
             </nav>
           </CardHeader>
           {items.length === 0 ? (
-            <EmptyState title="Keine Lieferantenretouren" description={canCreate ? "Lege rechts eine Rücksendung an." : undefined} />
+            <EmptyState title="Keine Lieferantenretouren" description={canCreate ? "Lege über den Knopf oben rechts eine Rücksendung an." : undefined} />
           ) : (
             <Table>
               <THead><tr><TH>Nummer</TH><TH>Lieferant</TH><TH>Wareneingang / RMA</TH><TH className="text-right">Erwartet</TH><TH className="text-right">Gutgeschrieben</TH><TH>Status</TH></tr></THead>
@@ -78,12 +79,6 @@ export default async function SupplierReturnsPage({ searchParams }: { searchPara
             </Table>
           )}
         </Card>
-        {options && (
-          <Card className="h-fit">
-            <CardHeader><CardTitle>Neue Rücksendung</CardTitle></CardHeader>
-            <CardContent><SupplierReturnCreateForm suppliers={options.suppliers} receipts={options.receipts} initialReceiptId={sp.receiptId ?? null} /></CardContent>
-          </Card>
-        )}
       </div>
     </div>
   );

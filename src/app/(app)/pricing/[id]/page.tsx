@@ -94,7 +94,7 @@ export default async function ProductPricingPage({ params }: { params: Promise<{
         ))}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_1.2fr]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_1.2fr]">
         <Card>
           <CardHeader>
             <CardTitle>Kalkulation</CardTitle>

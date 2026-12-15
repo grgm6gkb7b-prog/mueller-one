@@ -26,6 +26,7 @@ test.describe.serial("Bestand, Wareneingang und Inventur", () => {
     await page.goto("/goods-receipts");
     await expect(page.getByRole("heading", { name: "Wareneingang", exact: true })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
+    await page.getByRole("button", { name: "Neuer Wareneingang" }).click();
 
     await page.getByLabel("Lieferant").selectOption({ label: "L1002 · Sanitär-Großhandel Süd (Demo)" });
     await page.getByLabel("Lieferscheinnummer").fill("E2E-LS-1");
@@ -60,6 +61,7 @@ test.describe.serial("Bestand, Wareneingang und Inventur", () => {
     await login(page, "marktleitung@demo.mueller-one.local");
     await page.goto("/stocktaking");
     await expect(page.getByRole("heading", { name: "Inventur", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Neue Inventur" }).click();
     await page.getByLabel("Bezeichnung").fill("E2E Elektro C-01-01");
     await page.getByLabel("Lager").selectOption({ label: "M01 · Verkaufsfläche" });
     await page.getByRole("checkbox", { name: "C-01-01" }).check();

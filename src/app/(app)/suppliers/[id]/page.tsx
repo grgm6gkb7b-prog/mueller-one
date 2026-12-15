@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import * as React from "react";
 import { Forbidden } from "@/components/forbidden";
 import { SupplierEditDialog, type SupplierFormValues } from "@/components/purchasing/supplier-forms";
+import { SectionTabs } from "@/components/ui/section-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, PageHeader } from "@/components/ui/feedback";
@@ -70,7 +71,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
           </div>
         }
       />
-      <div className="grid gap-5 lg:grid-cols-[22rem_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <Card className="h-fit">
           <CardHeader><CardTitle>Stammdaten und Konditionen</CardTitle>{!s.isActive && <Badge>deaktiviert</Badge>}</CardHeader>
           <CardContent>
@@ -104,7 +105,9 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
               </CardContent>
             </Card>
           )}
-          <ConditionsCard c={conditions} canManage={canManage} />
+      <SectionTabs
+        sections={[
+          { id: "artikel", label: "Artikel", count: articles.length, content: (
           <Card>
             <CardHeader>
               <CardTitle>Artikel</CardTitle>
@@ -134,7 +137,8 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
               </Table>
             )}
           </Card>
-          {canOrders && (
+          ) },
+          { id: "bestellungen", label: "Letzte Bestellungen", count: orders.length, content: canOrders ? (
             <Card>
               <CardHeader><CardTitle>Letzte Bestellungen</CardTitle></CardHeader>
               {orders.length === 0 ? (
@@ -155,7 +159,11 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
                 </Table>
               )}
             </Card>
-          )}
+          ) : null },
+          { id: "konditionen", label: "Konditionen", content: (
+          <ConditionsCard c={conditions} canManage={canManage} />
+          ) },
+          { id: "historie", label: "Änderungshistorie", count: history.length, content: (
           <Card>
             <CardHeader><CardTitle>Änderungshistorie</CardTitle></CardHeader>
             {history.length === 0 ? (
@@ -179,6 +187,9 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
               </CardContent>
             )}
           </Card>
+          ) },
+        ]}
+      />
         </div>
       </div>
     </div>

@@ -28,6 +28,7 @@ test.describe.serial("Kundenaufträge", () => {
   test("Verkauf legt einen Auftrag an, bestätigt ihn und die Ware wird reserviert", async ({ page }) => {
     await login(page, "verkauf@demo.mueller-one.local");
     await page.goto("/orders");
+    await page.getByRole("button", { name: "Neuer Auftrag / Angebot" }).click();
     const customer = page.getByLabel("Kunde suchen");
     await customer.fill("Erika");
     await customer.press("Enter");
@@ -57,6 +58,7 @@ test.describe.serial("Kundenaufträge", () => {
     await expectNoSeriousA11yViolations(page);
     await page.getByRole("button", { name: "Ausgabe buchen" }).click();
     await expect(page.getByText("Vollständig ausgegeben", { exact: true }).first()).toBeVisible();
+    await page.getByRole("tab", { name: /Ausgaben/ }).click();
     await expect(page.getByRole("heading", { name: "Ausgaben an den Kunden" })).toBeVisible();
   });
 });

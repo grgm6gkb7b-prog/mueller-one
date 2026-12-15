@@ -4,7 +4,8 @@ import { Forbidden } from "@/components/forbidden";
 import { OrderCreateForm } from "@/components/purchasing/order-forms";
 import { PurchasingTabs } from "@/components/purchasing/nav";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { CreateDialog } from "@/components/ui/create-dialog";
 import { EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -40,7 +41,7 @@ export default async function PurchasingPage({ searchParams }: { searchParams: P
   ];
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Einkauf" title="Einkauf und Bestellungen" description="Bestellungen anlegen, freigeben, an Lieferanten übermitteln und den Wareneingang gegen die Bestellung verfolgen." />
+      <PageHeader eyebrow="Einkauf" title="Einkauf und Bestellungen" description="Bestellungen anlegen, freigeben, an Lieferanten übermitteln und den Wareneingang gegen die Bestellung verfolgen." actions={canOrder ? <CreateDialog label="Neue Bestellung" title="Neue Bestellung" size="md"><OrderCreateForm suppliers={suppliers} locations={locations.map((l) => ({ id: l.id, label: l.label }))} defaultLocationId={invSettings.defaultReceivingLocationId} /></CreateDialog> : undefined} />
       <PurchasingTabs current="/purchasing" />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {kpis.map(([label, n, key, highlight]) => (
@@ -52,7 +53,7 @@ export default async function PurchasingPage({ searchParams }: { searchParams: P
           </li>
         ))}
       </ul>
-      <div className={canOrder ? "grid gap-5 lg:grid-cols-[1fr_22rem]" : ""}>
+      <div>
         <Card>
           <CardHeader className="flex-row flex-wrap items-center gap-3">
             <CardTitle>Bestellungen</CardTitle>
@@ -65,7 +66,7 @@ export default async function PurchasingPage({ searchParams }: { searchParams: P
             </nav>
           </CardHeader>
           {items.length === 0 ? (
-            <EmptyState title="Keine Bestellungen" description={canOrder ? "Lege rechts eine Bestellung an oder übernimm den Bestellvorschlag." : undefined} />
+            <EmptyState title="Keine Bestellungen" description={canOrder ? "Lege über den Knopf oben rechts eine Bestellung an oder übernimm den Bestellvorschlag." : undefined} />
           ) : (
             <Table>
               <THead><tr><TH>Nummer</TH><TH>Lieferant</TH><TH className="text-right">Positionen</TH><TH className="text-right">Wert netto</TH><TH>Liefertermin</TH><TH>Status</TH></tr></THead>
@@ -87,14 +88,6 @@ export default async function PurchasingPage({ searchParams }: { searchParams: P
             </Table>
           )}
         </Card>
-        {canOrder && (
-          <Card className="h-fit">
-            <CardHeader><CardTitle>Neue Bestellung</CardTitle></CardHeader>
-            <CardContent>
-              <OrderCreateForm suppliers={suppliers} locations={locations.map((l) => ({ id: l.id, label: l.label }))} defaultLocationId={invSettings.defaultReceivingLocationId} />
-            </CardContent>
-          </Card>
-        )}
       </div>
     </div>
   );

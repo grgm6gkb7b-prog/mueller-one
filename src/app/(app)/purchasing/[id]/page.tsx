@@ -5,6 +5,7 @@ import { Forbidden } from "@/components/forbidden";
 import { AddItemForm, CancelOrderDialog, ConfirmDialog, DecisionButtons, ItemEditor, OrderActionButton, OrderHeaderForm, PdfLink } from "@/components/purchasing/order-forms";
 import { PurchasingTabs } from "@/components/purchasing/nav";
 import { Qty } from "@/components/inventory/nav";
+import { SectionTabs } from "@/components/ui/section-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
@@ -137,7 +138,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         </div>
       )}
 
-      <div className={draft && canOrder ? "grid gap-5 lg:grid-cols-[1fr_22rem]" : "space-y-5"}>
+      <div className={draft && canOrder ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]" : "space-y-5"}>
         <Card>
           <CardHeader>
             <CardTitle>Positionen ({o.totals.lines})</CardTitle>
@@ -191,19 +192,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         )}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>Lieferant</CardTitle></CardHeader>
-          <CardContent className="space-y-1.5 text-sm">
-            <p className="flex justify-between gap-2"><span className="text-muted-foreground">Lieferant</span>{hasPermission(ctx, "supplier.read") ? <Link className="hover:underline" href={`/suppliers/${o.supplier.id}`}>{o.supplier.label}</Link> : o.supplier.label}</p>
-            <p className="flex justify-between gap-2"><span className="text-muted-foreground">Bestell-E-Mail</span>{o.supplier.orderEmail ?? o.supplier.email ?? "–"}</p>
-            <p className="flex justify-between gap-2"><span className="text-muted-foreground">Unsere Kundennummer</span>{o.supplier.customerNumber ?? "–"}</p>
-            <p className="flex justify-between gap-2"><span className="text-muted-foreground">Mindestbestellwert</span>{o.supplier.minOrderValue ? fmtEuro(o.supplier.minOrderValue) : "–"}</p>
-            <p className="flex justify-between gap-2"><span className="text-muted-foreground">Frachtfrei ab</span>{o.supplier.freeFreightFrom ? fmtEuro(o.supplier.freeFreightFrom) : "–"}</p>
-            <p className="flex justify-between gap-2"><span className="text-muted-foreground">Zahlungsbedingungen</span>{o.supplier.paymentTerms ?? "–"}</p>
-            {o.note && <p className="border-t pt-2"><span className="text-muted-foreground">Hinweis:</span> {o.note}</p>}
-          </CardContent>
-        </Card>
+      <SectionTabs
+        sections={[
+          { id: "wareneingaenge", label: "Wareneingänge", count: o.receipts.length, content: (
         <Card>
           <CardHeader><CardTitle>Wareneingänge</CardTitle></CardHeader>
           {o.receipts.length === 0 ? (
@@ -223,9 +214,22 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </Table>
           )}
         </Card>
-      </div>
-
-      {delivered && (
+          ) },
+          { id: "lieferant", label: "Lieferant", content: (
+        <Card>
+          <CardHeader><CardTitle>Lieferant</CardTitle></CardHeader>
+          <CardContent className="space-y-1.5 text-sm">
+            <p className="flex justify-between gap-2"><span className="text-muted-foreground">Lieferant</span>{hasPermission(ctx, "supplier.read") ? <Link className="hover:underline" href={`/suppliers/${o.supplier.id}`}>{o.supplier.label}</Link> : o.supplier.label}</p>
+            <p className="flex justify-between gap-2"><span className="text-muted-foreground">Bestell-E-Mail</span>{o.supplier.orderEmail ?? o.supplier.email ?? "–"}</p>
+            <p className="flex justify-between gap-2"><span className="text-muted-foreground">Unsere Kundennummer</span>{o.supplier.customerNumber ?? "–"}</p>
+            <p className="flex justify-between gap-2"><span className="text-muted-foreground">Mindestbestellwert</span>{o.supplier.minOrderValue ? fmtEuro(o.supplier.minOrderValue) : "–"}</p>
+            <p className="flex justify-between gap-2"><span className="text-muted-foreground">Frachtfrei ab</span>{o.supplier.freeFreightFrom ? fmtEuro(o.supplier.freeFreightFrom) : "–"}</p>
+            <p className="flex justify-between gap-2"><span className="text-muted-foreground">Zahlungsbedingungen</span>{o.supplier.paymentTerms ?? "–"}</p>
+            {o.note && <p className="border-t pt-2"><span className="text-muted-foreground">Hinweis:</span> {o.note}</p>}
+          </CardContent>
+        </Card>
+          ) },
+          { id: "rechnungen", label: "Rechnungen", count: invoices.length, content: delivered ? (
         <Card>
           <CardHeader><CardTitle>Rechnungen</CardTitle><CardDescription>Abgleich gegen Bestellung und Wareneingang.</CardDescription></CardHeader>
           {invoices.length === 0 ? (
@@ -247,8 +251,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </Table>
           )}
         </Card>
-      )}
-
+          ) : null },
+          { id: "verlauf", label: "Verlauf", content: (
       <Card>
         <CardHeader><CardTitle>Verlauf</CardTitle><CardDescription>Jede Änderung wird unveränderlich protokolliert.</CardDescription></CardHeader>
         <Table>
@@ -265,6 +269,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </TBody>
         </Table>
       </Card>
+          ) },
+        ]}
+      />
     </div>
   );
 }

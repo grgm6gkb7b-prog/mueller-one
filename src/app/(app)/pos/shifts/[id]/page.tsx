@@ -59,11 +59,11 @@ export default async function ShiftPage({ params }: { params: Promise<{ id: stri
       <PosTabs current="/pos/shifts" />
       {r.tseFailures > 0 && <Alert variant="danger">{r.tseFailures} Bons ohne TSE-Signatur (Ausfall). Ausfälle dokumentieren und bei längerem Ausfall dem Finanzamt melden.</Alert>}
       {s.closeNote && <Alert variant="info" title="Bemerkung">{s.closeNote}</Alert>}
-      <div className={s.status === "OPEN" && hasPermission(ctx, "pos.sell") ? "grid gap-5 lg:grid-cols-[1fr_24rem]" : ""}>
+      <div className={s.status === "OPEN" && hasPermission(ctx, "pos.sell") ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]" : ""}>
         <Card>
           <CardHeader><CardTitle>Summen</CardTitle></CardHeader>
           <CardContent>
-            <dl className="grid max-w-md grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
+            <dl className="grid max-w-md grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 text-sm">
               {rows.map(([k, v, bold]) => (
                 <div key={k} className="contents"><dt className={bold ? "font-medium" : "text-muted-foreground"}>{k}</dt><dd className={`text-right tabular-nums ${bold ? "font-medium" : ""}`}>{v}</dd></div>
               ))}

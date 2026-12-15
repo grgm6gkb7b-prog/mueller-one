@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Forbidden } from "@/components/forbidden";
 import { SessionCreateForm } from "@/components/stocktaking/session-forms";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { CreateDialog } from "@/components/ui/create-dialog";
 import { EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -41,9 +42,13 @@ export default async function StocktakingPage({ searchParams }: { searchParams: 
       <PageHeader
         eyebrow="Inventur"
         title="Inventur"
-        description="Zählen mit Scanner, auf Wunsch blind (ohne Anzeige des Buchbestands). Differenzen werden zum Stichtag berechnet und als Inventurbuchung ins Bestandsbuch geschrieben."
+        description="Zählen mit Scanner, auf Wunsch blind (ohne Anzeige des Buchbestands). Differenzen werden zum Stichtag berechnet und als Inventurbuchung ins Bestandsbuch geschrieben." actions={manager ? <CreateDialog label="Neue Inventur" title="Inventur starten" size="md"><SessionCreateForm
+                warehouses={warehouses.map((w) => ({ id: w.id, label: `${w.store.code} · ${w.name}` }))}
+                locations={locations.map((l) => ({ id: l.id, label: l.code, warehouseId: l.warehouseId }))}
+                categories={categories.map((c) => ({ id: c.id, label: `${"  ".repeat(c.level)}${c.code} ${c.name}` }))}
+              /></CreateDialog> : undefined}
       />
-      <div className={manager ? "grid gap-5 lg:grid-cols-[1fr_24rem]" : undefined}>
+      <div>
         <Card>
           <CardHeader className="flex-row flex-wrap items-center gap-3">
             <CardTitle>Inventuren</CardTitle>
@@ -56,7 +61,7 @@ export default async function StocktakingPage({ searchParams }: { searchParams: 
             </nav>
           </CardHeader>
           {rows.length === 0 ? (
-            <EmptyState title="Keine Inventuren" description={manager ? "Lege rechts eine Inventur an." : "Sobald die Marktleitung eine Inventur startet, erscheint sie hier."} />
+            <EmptyState title="Keine Inventuren" description={manager ? "Lege über den Knopf oben rechts eine Inventur an." : "Sobald die Marktleitung eine Inventur startet, erscheint sie hier."} />
           ) : (
             <Table>
               <THead><tr><TH>Inventur</TH><TH>Bereich</TH><TH>Stichtag</TH><TH className="text-right">Gezählt</TH>{manager && <TH className="text-right">Differenzwert</TH>}<TH>Status</TH></tr></THead>
@@ -75,18 +80,6 @@ export default async function StocktakingPage({ searchParams }: { searchParams: 
             </Table>
           )}
         </Card>
-        {manager && (
-          <Card className="h-fit">
-            <CardHeader><CardTitle>Inventur starten</CardTitle></CardHeader>
-            <CardContent>
-              <SessionCreateForm
-                warehouses={warehouses.map((w) => ({ id: w.id, label: `${w.store.code} · ${w.name}` }))}
-                locations={locations.map((l) => ({ id: l.id, label: l.code, warehouseId: l.warehouseId }))}
-                categories={categories.map((c) => ({ id: c.id, label: `${"  ".repeat(c.level)}${c.code} ${c.name}` }))}
-              />
-            </CardContent>
-          </Card>
-        )}
       </div>
     </div>
   );

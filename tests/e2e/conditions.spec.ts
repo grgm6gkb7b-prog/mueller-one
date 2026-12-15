@@ -10,6 +10,7 @@ test.describe.serial("Einkaufskonditionen", () => {
     await login(page, "einkauf@demo.mueller-one.local");
     await page.goto("/suppliers");
     await page.getByRole("link", { name: /Baustoffhandel Mitte/ }).click();
+    await page.getByRole("tab", { name: "Konditionen" }).click();
     const tiers = page.getByRole("region", { name: "Staffel- und Aktionspreise" });
     await expect(tiers.getByRole("row").filter({ hasText: "500001" }).filter({ hasText: "200 SACK" })).toContainText(/4,05\s€/);
     await expect(tiers.getByRole("row").filter({ hasText: "500002" })).toContainText("gültig");

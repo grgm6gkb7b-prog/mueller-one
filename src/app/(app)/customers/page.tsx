@@ -4,7 +4,8 @@ import { Forbidden } from "@/components/forbidden";
 import { CustomerCreateForm } from "@/components/sales/customer-forms";
 import { SalesTabs } from "@/components/sales/nav";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { CreateDialog } from "@/components/ui/create-dialog";
 import { EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -31,9 +32,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const customers = await listCustomers(ctx, { status, q: sp.q });
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Kunden" title="Kunden" description="Privat- und Gewerbekunden für Angebote und Aufträge. Kunden werden nicht gelöscht, sondern deaktiviert." />
+      <PageHeader eyebrow="Kunden" title="Kunden" description="Privat- und Gewerbekunden für Angebote und Aufträge. Kunden werden nicht gelöscht, sondern deaktiviert." actions={canManage ? <CreateDialog label="Neuer Kunde" title="Neuer Kunde" size="lg"><CustomerCreateForm /></CreateDialog> : undefined} />
       {hasPermission(ctx, "order.read") && <SalesTabs current="/customers" />}
-      <div className={canManage ? "grid gap-5 xl:grid-cols-[1fr_30rem]" : ""}>
+      <div>
         <Card>
           <CardHeader className="flex-row flex-wrap items-center gap-3">
             <CardTitle>Kundenstamm</CardTitle>
@@ -70,12 +71,6 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             </Table>
           )}
         </Card>
-        {canManage && (
-          <Card className="h-fit">
-            <CardHeader><CardTitle>Neuer Kunde</CardTitle></CardHeader>
-            <CardContent><CustomerCreateForm /></CardContent>
-          </Card>
-        )}
       </div>
     </div>
   );

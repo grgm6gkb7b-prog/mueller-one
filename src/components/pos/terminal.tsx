@@ -124,7 +124,7 @@ export function PosTerminal({ registerId, initialReceipt, canSell }: { registerI
 
   const lines = receipt?.lines ?? [];
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <section aria-label="Bon" className="space-y-4">
         {canSell && (
           <form onSubmit={add} className="space-y-2" aria-label="Erfassen">
