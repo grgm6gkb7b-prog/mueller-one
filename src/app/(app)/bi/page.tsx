@@ -12,7 +12,7 @@ import { biOverview } from "@/modules/bi/service";
 import { hasPermission } from "@/server/authz/guard";
 import { pageContext } from "@/server/page-context";
 
-export const metadata: Metadata = { title: "Business Intelligence" };
+export const metadata: Metadata = { title: "Auswertungen" };
 
 export default async function BiPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const ctx = await pageContext();
@@ -23,7 +23,7 @@ export default async function BiPage({ searchParams }: { searchParams: Promise<R
   const prevLabel = `Vorperiode (${periodLabel(o.previous)})`;
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Business Intelligence" title="Kennzahlen" description={`Zeitraum ${periodLabel(o.filter)}. Jede Kennzahl wird aus den gebuchten Daten berechnet; ein Klick zeigt Formel, Herkunft und alle Belege.`} />
+      <PageHeader eyebrow="Auswertungen" title="Kennzahlen" description={`Zeitraum ${periodLabel(o.filter)}. Jede Kennzahl wird aus den gebuchten Daten berechnet; ein Klick zeigt Formel, Herkunft und alle Belege.`} />
       <BiFilterBar filter={o.filter} stores={o.stores} categories={o.categories} />
       {KPI_GROUPS.map((g) => (
         <section key={g} aria-labelledby={`grp-${g}`} className="space-y-3">

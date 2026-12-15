@@ -49,7 +49,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Pricing"
+        eyebrow="Preise"
         title="Preise und Kalkulation"
         description="Gültige Verkaufspreise, Einstandspreise und Handelsspannen. Die Prüfliste zeigt Artikel ohne Preis, ohne Einkaufspreis und mit negativer Marge."
         actions={

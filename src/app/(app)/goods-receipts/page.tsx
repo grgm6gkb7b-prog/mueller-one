@@ -39,7 +39,7 @@ export default async function GoodsReceiptsPage({ searchParams }: { searchParams
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Goods Receiving"
+        eyebrow="Wareneingang"
         title="Wareneingang"
         description="Lieferschein anlegen (mit Bestellbezug werden die bestellten Mengen übernommen), Ware scannen, Abweichungen festhalten und buchen. Preisschilder und Einräumaufgaben entstehen dabei automatisch."
       />

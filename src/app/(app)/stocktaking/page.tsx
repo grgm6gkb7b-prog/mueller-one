@@ -39,7 +39,7 @@ export default async function StocktakingPage({ searchParams }: { searchParams: 
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Inventory Audit"
+        eyebrow="Inventur"
         title="Inventur"
         description="Zählen mit Scanner, auf Wunsch blind (ohne Anzeige des Buchbestands). Differenzen werden zum Stichtag berechnet und als Inventurbuchung ins Bestandsbuch geschrieben."
       />

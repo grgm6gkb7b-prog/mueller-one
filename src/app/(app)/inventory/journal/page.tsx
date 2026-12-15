@@ -34,7 +34,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
   const totalPages = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Inventory Management" title="Buchungsjournal" description="Alle Belege des Stock Movement Ledgers. Einträge sind unveränderlich; Korrekturen erfolgen per Storno (Gegenbuchung)." />
+      <PageHeader eyebrow="Bestand" title="Buchungsjournal" description="Alle Belege des Bestandsbuchs. Einträge sind unveränderlich; Korrekturen erfolgen per Storno (Gegenbuchung)." />
       <InventoryTabs current="/inventory/journal" />
       <form method="get" className="flex flex-wrap gap-2" aria-label="Journal filtern">
         <NativeSelect name="type" defaultValue={sp.type ?? ""} aria-label="Buchungsart" className="w-64">

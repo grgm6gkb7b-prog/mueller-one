@@ -5,6 +5,7 @@ import { ConflictError, NotFoundError, ValidationError, type FieldErrors } from 
 import { classifyBarcode, normalizeBarcode } from "./gtin";
 import { computeQuality, type QualityIssue } from "./quality";
 import { nextArticleNumber } from "./article-number";
+import { loadPriceLists, resolvePrices } from "@/modules/pricing/data";
 import {
   crossFieldErrors,
   productCreateSchema,
@@ -305,6 +306,10 @@ export type ProductListItem = {
   baseUnit: string;
   qualityScore: number;
   updatedAt: string;
+  /** Aktuell gültiger Verkaufspreis brutto (zentrale Preisliste), null = noch kein Preis */
+  salesPrice: string | null;
+  /** true, wenn der gültige Preis ein Aktionspreis ist */
+  isPromotion: boolean;
 };
 
 export type ProductListResult = {
@@ -376,6 +381,8 @@ export async function listProducts(ctx: ServiceContext, rawQuery: unknown): Prom
       include: { category: true, baseUnit: true, barcodes: { where: { isPrimary: true } } },
     }),
   ]);
+  const { central } = await loadPriceLists(ctx.organizationId);
+  const prices = await resolvePrices(ctx.organizationId, rows.map((r) => r.id), new Date(), { centralId: central.id });
 
   return {
     total,
@@ -394,6 +401,8 @@ export async function listProducts(ctx: ServiceContext, rawQuery: unknown): Prom
       baseUnit: p.baseUnit.code,
       qualityScore: p.qualityScore,
       updatedAt: p.updatedAt.toISOString(),
+      salesPrice: prices.get(p.id)?.effective?.grossPrice ?? null,
+      isPromotion: prices.get(p.id)?.effective?.type === "PROMOTION",
     })),
   };
 }

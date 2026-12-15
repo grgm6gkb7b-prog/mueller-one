@@ -25,7 +25,7 @@ export default async function SupplierRatingsPage({ searchParams }: { searchPara
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Procurement"
+        eyebrow="Einkauf"
         title="Lieferantenbewertung"
         description="Rangliste aus Termintreue, Mengentreue, Qualität und Rechnungstreue. Die Bewertung wird aus den Belegen berechnet und lässt sich bis zur einzelnen Bestellung, Lieferung oder Rechnung zurückverfolgen."
       />

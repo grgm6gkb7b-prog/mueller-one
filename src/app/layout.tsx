@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "MÜLLER ONE", template: "%s · MÜLLER ONE" },
-  description: "MÜLLER ONE – Retail Management & Intelligence System",
+  description: "MÜLLER ONE – Warenwirtschaft für den Baumarkt",
   robots: { index: false, follow: false },
 };
 

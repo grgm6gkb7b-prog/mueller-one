@@ -42,7 +42,7 @@ export default async function PlannedModulePage({ params }: { params: Promise<{ 
           )}
           <p className="text-muted-foreground">
             Details: <code>docs/04-roadmap.md</code> und <code>docs/09-backlog.md</code> im Repository. Verfügbar ist bereits{" "}
-            <Link className="text-accent underline" href="/products">Product Intelligence</Link>.
+            <Link className="text-accent underline" href="/products">Artikelstamm</Link>.
           </p>
         </CardContent>
       </Card>

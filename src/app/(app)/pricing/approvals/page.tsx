@@ -38,7 +38,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow={<Link href="/pricing" className="hover:underline">Pricing</Link>}
+        eyebrow={<Link href="/pricing" className="hover:underline">Preise</Link>}
         title="Preisfreigaben"
         description="Kritische Preisänderungen (negative Marge, fehlender Einkaufspreis, Unterschreiten der Preisuntergrenze, große Änderungen) werden erst nach Freigabe durch eine zweite Person gültig. Eigene Anträge können nicht selbst freigegeben werden."
       />

@@ -16,7 +16,7 @@ export default async function PurchasingSettingsPage() {
   const settings = await getPurchasingSettings(ctx);
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Procurement" title="Einkaufsregeln" description="Vorgaben für Bestellfreigaben, den Bestellvorschlag und die Rechnungsprüfung." />
+      <PageHeader eyebrow="Einkauf" title="Einkaufsregeln" description="Vorgaben für Bestellfreigaben, den Bestellvorschlag und die Rechnungsprüfung." />
       <PurchasingTabs current="/purchasing/settings" />
       <Card>
         <CardHeader>

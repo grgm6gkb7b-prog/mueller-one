@@ -15,7 +15,7 @@ export default async function NewProductPage() {
   const lookups = await loadLookups(ctx.organizationId);
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Product Intelligence" title="Neuer Artikel" description="Pflichtfelder sind mit * markiert. Alle weiteren Angaben verbessern die Datenqualität." />
+      <PageHeader eyebrow="Artikelstamm" title="Neuer Artikel" description="Pflichtfelder sind mit * markiert. Alle weiteren Angaben verbessern die Datenqualität." />
       <ProductForm lookups={lookups} initial={toFormValues(null, lookups)} canChangeStatus />
     </div>
   );

@@ -22,7 +22,7 @@ export default async function InventorySettingsPage() {
   const warehouses = structure.stores.flatMap((s) => s.warehouses.map((w) => ({ id: w.id, label: `${s.code} · ${w.code} ${w.name}` })));
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Inventory Management" title="Lagerstruktur und Bestandsregeln" description="Markt → Lager → Lagerplatz. Bestände werden je Lagerplatz geführt." />
+      <PageHeader eyebrow="Bestand" title="Lagerstruktur und Bestandsregeln" description="Markt → Lager → Lagerplatz. Bestände werden je Lagerplatz geführt." />
       <InventoryTabs current="/inventory/settings" />
       <Card>
         <CardHeader><CardTitle>Bestandsregeln</CardTitle><CardDescription>Änderungen werden protokolliert.</CardDescription></CardHeader>

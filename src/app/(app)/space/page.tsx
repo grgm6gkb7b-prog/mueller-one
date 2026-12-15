@@ -36,7 +36,7 @@ export default async function SpacePage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Space Management"
+        eyebrow="Flächenplanung"
         title="Flächen und Regale"
         description={`Marktplan ${o.store.name}: Regale, Böden und Facings. Bewertet wird die Regalkapazität gegen den Absatz der letzten ${o.rules.salesDays} Tage.`}
         actions={

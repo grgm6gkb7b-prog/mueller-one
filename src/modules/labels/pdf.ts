@@ -36,7 +36,7 @@ export async function renderLabelsPdf(layout: LabelLayout, labels: PdfLabel[], l
     size: [format.pageWidthMm * MM, format.pageHeightMm * MM],
     margin: 0,
     autoFirstPage: false,
-    info: { Title: meta.title ?? "Etiketten", Producer: "MÜLLER ONE Label Studio", Creator: "MÜLLER ONE" },
+    info: { Title: meta.title ?? "Etiketten", Producer: "MÜLLER ONE Preisschilder", Creator: "MÜLLER ONE" },
   });
   const chunks: Buffer[] = [];
   doc.on("data", (c: Buffer) => chunks.push(c));

@@ -48,7 +48,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Inventory Management"
+        eyebrow="Bestand"
         title="Bestände"
         description="Buchbestand ist die Summe aller Bestandsarten. Frei verfügbar ist, was weder reserviert, gesperrt noch beschädigt ist. Jede Änderung ist eine Buchung im unveränderlichen Ledger."
         actions={

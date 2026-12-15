@@ -36,7 +36,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow={<Link href="/labels" className="hover:underline">Label Studio</Link>}
+        eyebrow={<Link href="/labels" className="hover:underline">Preisschilder</Link>}
         title={job.title}
         description={`${JOB_SOURCE_LABELS[job.source] ?? job.source} · Vorlage ${job.templateName} v${job.templateVersion} · ${job.priceListName}`}
       />

@@ -18,6 +18,7 @@ import { hasPermission } from "@/server/authz/guard";
 import { NotFoundError } from "@/server/errors";
 import { pageContext } from "@/server/page-context";
 import { cn, formatDateTime, formatDecimal } from "@/lib/utils";
+import { loadPriceLists, resolvePrices } from "@/modules/pricing/data";
 
 export const metadata: Metadata = { title: "Artikel" };
 
@@ -44,6 +45,9 @@ export default async function ProductDetailPage({ params, searchParams }: { para
   const links = await getProductLinks(ctx, id);
   const suggestions = ["PHASE_OUT", "BLOCKED", "DELISTED"].includes(product.fields.status) ? await suggestionsFor(ctx.organizationId, id) : [];
   const linkCount = links.variants.length + links.siblings.length + (links.parent ? 1 : 0) + (links.replacement ? 1 : 0) + links.replaces.length + links.alternatives.length + links.accessories.length + links.accessoryOf.length;
+  const { central } = await loadPriceLists(ctx.organizationId);
+  const resolved = (await resolvePrices(ctx.organizationId, [id], new Date(), { centralId: central.id })).get(id);
+  const euro = (v: string) => Number(v).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
   const d = product.display;
   const f = product.fields;
   const L = PRODUCT_FIELD_LABELS;
@@ -94,6 +98,20 @@ export default async function ProductDetailPage({ params, searchParams }: { para
         </TabsList>
 
         <TabsContent value="data" className="grid gap-5 lg:grid-cols-2">
+          <Card className="lg:col-span-2">
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Verkaufspreis</CardTitle>
+              {hasPermission(ctx, "price.read") && (
+                <Link href={`/pricing/${id}`} className="text-sm text-accent hover:underline">Preis kalkulieren und ändern</Link>
+              )}
+            </CardHeader>
+            <CardContent>
+              <dl className="divide-y">
+                <Row label="Gültiger Preis (brutto)" value={resolved?.effective ? <span className="text-base font-semibold tabular-nums">{euro(resolved.effective.grossPrice)}{resolved.promotion ? " (Aktion)" : ""}</span> : "Noch kein Verkaufspreis hinterlegt"} />
+                {resolved?.promotion && resolved.regular && <Row label="Normalpreis" value={euro(resolved.regular.grossPrice)} />}
+              </dl>
+            </CardContent>
+          </Card>
           <Card>
             <CardHeader><CardTitle>Identifikation</CardTitle></CardHeader>
             <CardContent>
@@ -210,7 +228,7 @@ export default async function ProductDetailPage({ params, searchParams }: { para
         <TabsContent value="quality">
           <Card>
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>Data Quality Score</CardTitle>
+              <CardTitle>Datenqualität</CardTitle>
               <QualityBadge score={product.qualityScore} />
             </CardHeader>
             <CardContent>

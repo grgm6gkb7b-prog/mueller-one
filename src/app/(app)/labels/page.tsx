@@ -17,7 +17,7 @@ import { hasPermission } from "@/server/authz/guard";
 import { db } from "@/server/db";
 import { pageContext } from "@/server/page-context";
 
-export const metadata: Metadata = { title: "Label Studio" };
+export const metadata: Metadata = { title: "Preisschilder" };
 
 const VIEWS = [
   { key: "open", label: "Druckwarteschlange" },
@@ -47,7 +47,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Label Studio"
+        eyebrow="Preisschilder"
         title="Preisschilder und Etiketten"
         description="Druckaufträge für Regaletiketten. Bei jeder freigegebenen Preisänderung wird automatisch ein Auftrag zum Gültigkeitstag angelegt. Nach dem Anbringen am Regal bitte die Auszeichnung bestätigen."
         actions={

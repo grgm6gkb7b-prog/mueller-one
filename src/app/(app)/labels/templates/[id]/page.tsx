@@ -28,7 +28,7 @@ export default async function TemplatePage({ params }: { params: Promise<{ id: s
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow={<Link href="/labels?view=templates" className="hover:underline">Label Studio · Vorlagen</Link>}
+        eyebrow={<Link href="/labels?view=templates" className="hover:underline">Preisschilder · Vorlagen</Link>}
         title={t.name}
         description={`Version ${t.currentVersion}. Jede gespeicherte Änderung erzeugt eine neue Version; bereits angelegte Druckaufträge behalten ihre Version.`}
       />

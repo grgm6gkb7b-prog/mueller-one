@@ -28,7 +28,7 @@ export default async function CustomerReturnsPage({ searchParams }: { searchPara
   const filters: [string | null, string, number][] = [[null, "Alle", all], ...CUSTOMER_RETURN_STATUSES.map((s) => [s, CUSTOMER_RETURN_STATUS_LABELS[s], counts[s] ?? 0] as [string, string, number])];
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Returns Management" title="Retouren" description="Kundenretouren an der Infotheke annehmen und je Zustand einbuchen; Ware an Lieferanten zurücksenden und Gutschriften überwachen." />
+      <PageHeader eyebrow="Retouren" title="Retouren" description="Kundenretouren an der Infotheke annehmen und je Zustand einbuchen; Ware an Lieferanten zurücksenden und Gutschriften überwachen." />
       <ReturnsTabs current="/returns" />
       <div className={canCreate ? "grid gap-5 lg:grid-cols-[1fr_24rem]" : ""}>
         <Card>

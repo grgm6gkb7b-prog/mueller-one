@@ -102,7 +102,7 @@ export function AppShell({ user, org, children }: { user: ShellUser; org: ShellO
       {!isCollapsed && (
         <span className="leading-tight">
           <span className="block text-sm font-semibold tracking-wide">MÜLLER ONE</span>
-          <span className="block text-[10px] uppercase tracking-wider text-sidebar-muted">Retail Management</span>
+          <span className="block text-[10px] uppercase tracking-wider text-sidebar-muted">Warenwirtschaft</span>
         </span>
       )}
     </Link>

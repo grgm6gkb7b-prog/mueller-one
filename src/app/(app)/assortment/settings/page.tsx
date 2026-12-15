@@ -16,7 +16,7 @@ export default async function AssortmentSettingsPage() {
   const settings = await getAssortmentSettings(ctx);
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Assortment Management" title="Vorgaben der Sortimentsanalyse" description="Zeitraum und Grenzen für ABC, XYZ und Langsamdreher." />
+      <PageHeader eyebrow="Sortiment" title="Vorgaben der Sortimentsanalyse" description="Zeitraum und Grenzen für ABC, XYZ und Langsamdreher." />
       <AssortmentTabs current="/assortment/settings" />
       <Card>
         <CardHeader>

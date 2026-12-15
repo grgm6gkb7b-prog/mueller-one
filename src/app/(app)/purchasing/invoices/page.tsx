@@ -36,7 +36,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Procurement"
+        eyebrow="Einkauf"
         title="Rechnungsprüfung"
         description="Lieferantenrechnungen gegen Bestellung und Wareneingang abgleichen. Ohne Abweichung sind sie sofort zur Zahlung freigegeben, sonst entscheidet eine zweite Person."
         actions={canCapture ? <InvoiceCreateDialog orders={orders} defaultOrderId={defaultOrderId} today={berlinDay(new Date())} /> : undefined}

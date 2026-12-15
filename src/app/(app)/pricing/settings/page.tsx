@@ -28,7 +28,7 @@ export default async function PricingSettingsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<Link href="/pricing" className="hover:underline">Pricing</Link>} title="Preisregeln und Kassenübergabe" description="Vorgaben für Kalkulation, Freigaben und Preisschilder sowie die Übergabe geänderter Preise an die Kasse." />
+      <PageHeader eyebrow={<Link href="/pricing" className="hover:underline">Preise</Link>} title="Preisregeln und Kassenübergabe" description="Vorgaben für Kalkulation, Freigaben und Preisschilder sowie die Übergabe geänderter Preise an die Kasse." />
       <Card>
         <CardHeader>
           <CardTitle>Preisregeln</CardTitle>
