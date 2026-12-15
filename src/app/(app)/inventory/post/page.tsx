@@ -21,7 +21,7 @@ export default async function PostPage({ searchParams }: { searchParams: Promise
   const type = MANUAL_POSTING_TYPES.includes(sp.type as ManualPostingType) ? (sp.type as ManualPostingType) : undefined;
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Inventory Management" title="Bestandsbuchung erfassen" description="Umlagerung, Abschrift, Bruch, Retouren und weitere Bewegungen. Wareneingänge bitte über Goods Receiving, Inventurdifferenzen über Inventory Audit buchen." />
+      <PageHeader eyebrow="Bestand" title="Bestandsbuchung erfassen" description="Umlagerung, Abschrift, Bruch, Retouren und weitere Bewegungen. Wareneingänge bitte über den Wareneingang, Inventurdifferenzen über die Inventur buchen." />
       <InventoryTabs current="/inventory/post" />
       {locations.length === 0 ? (
         <Alert variant="warning" title="Keine Lagerplätze">Bitte zuerst unter „Lagerstruktur und Regeln“ einen Lagerplatz anlegen.</Alert>

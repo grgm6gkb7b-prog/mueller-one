@@ -9,7 +9,7 @@ import { db } from "@/server/db";
 import { pageContext } from "@/server/page-context";
 import { formatDateTime } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Control Center" };
+export const metadata: Metadata = { title: "Übersicht" };
 
 function Kpi({ label, value, hint, href }: { label: string; value: string; hint: string; href?: string }) {
   const body = (
@@ -61,21 +61,21 @@ export default async function ControlCenterPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Control Center"
+        eyebrow="Übersicht"
         title={`Guten Tag, ${ctx.userName}`}
         description="Alle Kennzahlen werden live aus dem Artikelstamm berechnet. Umsatz-, Bestands- und Einkaufskennzahlen erscheinen, sobald die entsprechenden Module Daten liefern."
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="Artikel gesamt" value={total.toLocaleString("de-DE")} hint={`${active.toLocaleString("de-DE")} aktiv`} href="/products" />
         <Kpi label="In Anlage" value={draft.toLocaleString("de-DE")} hint="Status „In Anlage“" href="/products?status=DRAFT" />
-        <Kpi label="Ø Datenqualität" value={avg._avg.qualityScore !== null ? Math.round(avg._avg.qualityScore).toString() : "–"} hint="Score 0–100, ohne ausgelistete Artikel" />
-        <Kpi label="Mangelhafte Stammdaten" value={poor.toLocaleString("de-DE")} hint="Score unter 60 – zur Bearbeitung" href="/products?maxQuality=59&sort=qualityScore" />
+        <Kpi label="Ø Datenqualität" value={avg._avg.qualityScore !== null ? Math.round(avg._avg.qualityScore).toString() : "–"} hint="Punkte 0–100, ohne ausgelistete Artikel" />
+        <Kpi label="Mangelhafte Stammdaten" value={poor.toLocaleString("de-DE")} hint="Unter 60 Punkten – zur Bearbeitung" href="/products?maxQuality=59&sort=qualityScore" />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Verteilung der Datenqualität</CardTitle>
-            <CardDescription>Anzahl Artikel je Score-Bereich</CardDescription>
+            <CardDescription>Anzahl Artikel je Punktebereich</CardDescription>
           </CardHeader>
           <CardContent>{total === 0 ? <EmptyState title="Noch keine Artikel" /> : <QualityChart data={chart} />}</CardContent>
         </Card>

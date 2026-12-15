@@ -16,7 +16,7 @@ export default async function ImportPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Product Intelligence"
+        eyebrow="Artikelstamm"
         title="Artikel importieren"
         description="CSV- oder Excel-Datei hochladen, Spalten zuordnen, im Testimport prüfen und erst dann übernehmen. Leere Zellen überschreiben bestehende Werte nicht."
       />

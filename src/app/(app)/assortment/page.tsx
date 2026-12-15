@@ -55,7 +55,7 @@ export default async function AssortmentPage({ searchParams }: { searchParams: P
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Assortment Management"
+        eyebrow="Sortiment"
         title="Sortimentsanalyse"
         description={`ABC nach Umsatz, XYZ nach Gleichmäßigkeit des Absatzes, Langsamdreher nach letztem Verkauf. Zeitraum ${fmtDate(a.periodFrom)} bis ${fmtDate(a.periodTo)} (${a.settings.periodCount} Perioden zu 30 Tagen), berechnet aus dem Bestandsbuch.`}
         actions={

@@ -31,7 +31,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
   const suppliers = await listSuppliers(ctx, { status, q: sp.q });
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Supplier Center" title="Lieferanten" description="Lieferantenstamm mit Kontakt, Bestellkonditionen und Lieferzeiten. Lieferanten werden nicht gelöscht, sondern deaktiviert." />
+      <PageHeader eyebrow="Lieferanten" title="Lieferanten" description="Lieferantenstamm mit Kontakt, Bestellkonditionen und Lieferzeiten. Lieferanten werden nicht gelöscht, sondern deaktiviert." />
       {hasPermission(ctx, "purchase.read") && <PurchasingTabs current="/suppliers" />}
       <div className={canManage ? "grid gap-5 xl:grid-cols-[1fr_30rem]" : ""}>
         <Card>

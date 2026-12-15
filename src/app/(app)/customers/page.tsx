@@ -31,7 +31,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const customers = await listCustomers(ctx, { status, q: sp.q });
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Customer Center" title="Kunden" description="Privat- und Gewerbekunden für Angebote und Aufträge. Kunden werden nicht gelöscht, sondern deaktiviert." />
+      <PageHeader eyebrow="Kunden" title="Kunden" description="Privat- und Gewerbekunden für Angebote und Aufträge. Kunden werden nicht gelöscht, sondern deaktiviert." />
       {hasPermission(ctx, "order.read") && <SalesTabs current="/customers" />}
       <div className={canManage ? "grid gap-5 xl:grid-cols-[1fr_30rem]" : ""}>
         <Card>

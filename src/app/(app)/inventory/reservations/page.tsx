@@ -27,7 +27,7 @@ export default async function ReservationsPage({ searchParams }: { searchParams:
   const product = sp.product && /^[0-9a-f-]{36}$/i.test(sp.product) ? await db.product.findFirst({ where: { id: sp.product, organizationId: ctx.organizationId }, select: { id: true, articleNumber: true, name: true } }) : null;
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Inventory Management" title="Reservierungen" description="Reservierte Ware ist nicht mehr frei verfügbar, bleibt aber im Buchbestand. Kundenaufträge mit automatischer Reservierung folgen in Phase 5." />
+      <PageHeader eyebrow="Bestand" title="Reservierungen" description="Reservierte Ware ist nicht mehr frei verfügbar, bleibt aber im Buchbestand. Kundenaufträge mit automatischer Reservierung folgen in Phase 5." />
       <InventoryTabs current="/inventory/reservations" />
       <div className="grid gap-5 lg:grid-cols-[1fr_24rem]">
         <Card>

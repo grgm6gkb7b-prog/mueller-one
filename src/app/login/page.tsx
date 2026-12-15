@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </span>
           <div>
             <h1 className="text-lg font-semibold">MÜLLER ONE</h1>
-            <p className="text-xs text-muted-foreground">Retail Management &amp; Intelligence System</p>
+            <p className="text-xs text-muted-foreground">Warenwirtschaft für den Baumarkt</p>
           </div>
         </div>
         <LoginForm next={safeNext} />

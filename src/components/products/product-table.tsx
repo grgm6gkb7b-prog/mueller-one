@@ -22,6 +22,7 @@ const COLUMNS: Column[] = [
   { key: "category", label: "Warengruppe", defaultVisible: true },
   { key: "assortmentType", label: "Sortiment", defaultVisible: false },
   { key: "baseUnit", label: "Einheit", defaultVisible: false },
+  { key: "salesPrice", label: "VK brutto", defaultVisible: true },
   { key: "status", label: "Status", sortKey: "status", defaultVisible: true },
   { key: "qualityScore", label: "Qualität", sortKey: "qualityScore", defaultVisible: true },
   { key: "updatedAt", label: "Geändert", sortKey: "updatedAt", defaultVisible: false },
@@ -91,6 +92,14 @@ export function ProductTable({ result, query, canCreate }: { result: ProductList
         );
       case "gtin":
         return <span className="font-mono text-xs">{p.gtin ?? <span className="text-muted-foreground">–</span>}</span>;
+      case "salesPrice":
+        return p.salesPrice ? (
+          <span className="whitespace-nowrap tabular-nums">
+            {Number(p.salesPrice).toLocaleString("de-DE", { style: "currency", currency: "EUR" })}{p.isPromotion && <span className="ml-1 text-xs font-medium text-accent">Aktion</span>}
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">kein Preis</span>
+        );
       case "status":
         return <StatusBadge status={p.status} />;
       case "qualityScore":

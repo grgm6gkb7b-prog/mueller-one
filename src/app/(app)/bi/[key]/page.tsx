@@ -68,7 +68,7 @@ export default async function KpiDetailPage({ params, searchParams }: { params: 
   return (
     <div className="space-y-5">
       <Link href={`/bi?${q}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> Alle Kennzahlen</Link>
-      <PageHeader eyebrow={`Business Intelligence · ${k.group}`} title={k.label} description={k.period ? `Zeitraum ${periodLabel(d.filter)}` : "Stichtag heute"} />
+      <PageHeader eyebrow={`Auswertungen · ${k.group}`} title={k.label} description={k.period ? `Zeitraum ${periodLabel(d.filter)}` : "Stichtag heute"} />
       <BiFilterBar filter={d.filter} stores={d.stores} categories={d.categories} showCategory={Boolean(d.byCategory)} />
       <div className="grid gap-5 lg:grid-cols-[20rem_1fr]">
         <Card className="h-fit">

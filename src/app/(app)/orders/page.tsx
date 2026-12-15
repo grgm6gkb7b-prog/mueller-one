@@ -34,7 +34,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   ];
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Order Management" title="Angebote und Kundenaufträge" description="Angebote schreiben, Aufträge bestätigen, Ware reservieren oder beim Lieferanten bestellen und bei Abholung oder Lieferung ausgeben." />
+      <PageHeader eyebrow="Kundenaufträge" title="Angebote und Kundenaufträge" description="Angebote schreiben, Aufträge bestätigen, Ware reservieren oder beim Lieferanten bestellen und bei Abholung oder Lieferung ausgeben." />
       <SalesTabs current="/orders" />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {kpis.map(([label, n, key, highlight]) => (

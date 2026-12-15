@@ -40,7 +40,7 @@ export default async function PurchasingPage({ searchParams }: { searchParams: P
   ];
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Procurement" title="Einkauf und Bestellungen" description="Bestellungen anlegen, freigeben, an Lieferanten übermitteln und den Wareneingang gegen die Bestellung verfolgen." />
+      <PageHeader eyebrow="Einkauf" title="Einkauf und Bestellungen" description="Bestellungen anlegen, freigeben, an Lieferanten übermitteln und den Wareneingang gegen die Bestellung verfolgen." />
       <PurchasingTabs current="/purchasing" />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {kpis.map(([label, n, key, highlight]) => (

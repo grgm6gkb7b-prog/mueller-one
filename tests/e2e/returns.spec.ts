@@ -51,6 +51,6 @@ test.describe.serial("Retouren", () => {
     await login(page, "stammdaten@demo.mueller-one.local");
     await page.goto("/returns");
     await expect(page.getByText("Keine Berechtigung", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Returns Management/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Retouren/ })).toHaveCount(0);
   });
 });

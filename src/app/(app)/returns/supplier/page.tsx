@@ -29,7 +29,7 @@ export default async function SupplierReturnsPage({ searchParams }: { searchPara
   const overdue = items.filter((i) => i.creditOverdue).length;
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Returns Management" title="Retouren" description="Kundenretouren an der Infotheke annehmen und je Zustand einbuchen; Ware an Lieferanten zurücksenden und Gutschriften überwachen." />
+      <PageHeader eyebrow="Retouren" title="Retouren" description="Kundenretouren an der Infotheke annehmen und je Zustand einbuchen; Ware an Lieferanten zurücksenden und Gutschriften überwachen." />
       <ReturnsTabs current="/returns/supplier" />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <li className="rounded-lg border bg-card p-3"><span className="block text-xs text-muted-foreground">Offene Gutschriften (netto)</span><span className="block text-2xl font-semibold tabular-nums">{fmtEuro(openCredit)}</span></li>

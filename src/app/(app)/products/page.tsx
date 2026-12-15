@@ -38,7 +38,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Product Intelligence"
+        eyebrow="Artikelstamm"
         title="Artikel"
         description="Artikelstamm durchsuchen, filtern und pflegen. Die Suche findet Artikelnummer, Bezeichnung, Marke, Herstellerartikelnummer, Lieferantenartikelnummer und Barcodes."
         actions={
