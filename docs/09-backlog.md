@@ -15,7 +15,7 @@ Priorität: **M** = Must, **S** = Should, **C** = Could. Status: ✅ erledigt, �
 | B-PIM-07 | Als Stammdatenpfleger möchte ich Warengruppen anlegen und umhängen. | M | ⏳ |
 | B-PIM-08 | Als Marktleitung möchte ich mehrere Artikel gleichzeitig ändern (Massenänderung mit Vorschau). | S | ⏳ |
 | B-PIM-09 | Als Stammdatenpfleger möchte ich eine Arbeitsliste „mangelhafte Stammdaten“ abarbeiten. | S | 🟡 (Filter vorhanden) |
-| B-PIM-10 | Automatischer Nummernkreis für neue Artikelnummern (nach Entscheidung E4). | C | ⏳ |
+| B-PIM-10 | Automatischer Nummernkreis für neue Artikelnummern (nach Entscheidung E4). | C | ✅ |
 
 ## Epic ADM – Zugang und Organisation (Phase 1)
 

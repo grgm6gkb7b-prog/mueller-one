@@ -59,10 +59,11 @@ describe("REST-API mit Authentifizierung und Berechtigungen", () => {
     expect(ok.status).toBe(201);
     expect(ok.headers.get("Location")).toMatch(/^\/api\/v1\/products\//);
 
-    const bad = await createRoute(req("/api/v1/products", { method: "POST", body: JSON.stringify({ name: "" }), cookie: cookies.admin }), noParams);
+    const bad = await createRoute(req("/api/v1/products", { method: "POST", body: JSON.stringify({ articleNumber: "mit Leerzeichen", name: "" }), cookie: cookies.admin }), noParams);
     expect(bad.status).toBe(422);
     const body = await bad.json();
     expect(body.error.details.fieldErrors.articleNumber).toBeDefined();
+    expect(body.error.details.fieldErrors.name).toBeDefined();
 
     const broken = await createRoute(req("/api/v1/products", { method: "POST", body: "{kein json", cookie: cookies.admin }), noParams);
     expect(broken.status).toBe(422);

@@ -52,6 +52,23 @@ describe("Artikel anlegen", () => {
     expect(fieldErrors(e).articleNumber?.[0]).toMatch(/bereits vergeben/);
   });
 
+  it("vergibt bei leerer Artikelnummer automatisch die nächste freie Nummer (E4)", async () => {
+    const first = await createProduct(org.ctx(), productInput(org, { articleNumber: "" }));
+    expect(first.fields.articleNumber).toBe("100000");
+    const second = await createProduct(org.ctx(), productInput(org, { articleNumber: undefined }));
+    expect(second.fields.articleNumber).toBe("100001");
+  });
+
+  it("setzt den Nummernkreis hinter vorhandene Nummern und überspringt belegte", async () => {
+    await createProduct(org.ctx(), productInput(org, { articleNumber: "245000" }));
+    await createProduct(org.ctx(), productInput(org, { articleNumber: "INT-9999999" }));
+    const auto = await createProduct(org.ctx(), productInput(org, { articleNumber: "  " }));
+    expect(auto.fields.articleNumber).toBe("245001");
+    await createProduct(org.ctx(), productInput(org, { articleNumber: "245002" }));
+    const next = await createProduct(org.ctx(), productInput(org, { articleNumber: "" }));
+    expect(next.fields.articleNumber).toBe("245003");
+  });
+
   it("lehnt einen Barcode ab, der bereits einem anderen Artikel gehört", async () => {
     const gtin = testGtin();
     await createProduct(org.ctx(), productInput(org, { gtin }));

@@ -173,7 +173,9 @@ export function ProductForm({
         <Card>
           <CardHeader><CardTitle>Identifikation</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            {field("articleNumber", "Interne Artikelnummer", text("articleNumber", { autoComplete: "off", maxLength: 40 }), { required: true, hint: "Eindeutig im Unternehmen, z. B. 100245" })}
+            {field("articleNumber", "Interne Artikelnummer", text("articleNumber", { autoComplete: "off", maxLength: 40 }), isEdit
+              ? { required: true, hint: "Eindeutig im Unternehmen, z. B. 100245" }
+              : { hint: "Leer lassen: Das System vergibt automatisch die nächste freie Nummer." })}
             {field("gtin", "GTIN/EAN (Haupt-Barcode)", text("gtin", { inputMode: "numeric", autoComplete: "off" }), { hint: "8, 12, 13 oder 14 Ziffern – Prüfziffer wird geprüft. Scanner-Eingabe möglich." })}
             {field("name", "Artikelbezeichnung", text("name", { maxLength: 120 }), { required: true, className: "sm:col-span-2" })}
             {field("brand", "Marke", text("brand"))}

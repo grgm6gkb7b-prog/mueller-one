@@ -65,7 +65,7 @@
 | --- | --- | --- | --- |
 | E2 | Welche Hagebau-/Verbandssysteme liefern Stammdaten (DATANORM, BMEcat, PRICAT) und in welcher Version? | Phase 6 | Einkauf / Verband |
 | E3 | Führendes System je Datenbereich im Parallelbetrieb (Artikel, Preise, Bestände). | vor Phase 7 | Geschäftsführung |
-| E4 | Nummernkreis für neue Artikelnummern (manuell, je Warengruppe, fortlaufend)? | Phase 1 (Ende) | Stammdatenpflege |
+| E4 | ✅ Entschieden am 08.12.2026: **automatisch fortlaufend**. Bleibt die Artikelnummer beim Anlegen leer, vergibt das System die nächste freie Nummer (Start hinter der höchsten vorhandenen rein numerischen Nummer, mindestens 100000; belegte Nummern werden übersprungen). Manuelle Eingabe und importierte Nummern bleiben möglich. | – | Stammdatenpflege |
 | E5 | Regeln für negative Bestände (erlauben, warnen, sperren – je Warengruppe?) – Vorgabe siehe A16 | Phase 3 | Marktleitung |
 | E6 | Freigabeprozess (Vier-Augen-Prinzip) für welche Änderungen: Preise, Auslistung, Inventurdifferenzen ab Betrag X? – Vorgaben siehe A14, A17 | Phase 2 | Marktleitung |
 | E7 | Wo werden Produktbilder, Sicherheitsdatenblätter und Lieferscheine gespeichert (lokal, S3-kompatibler Speicher)? Aufbewahrungsfristen? | Phase 1 (Dokumente) | IT / Datenschutz |
