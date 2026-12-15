@@ -4,6 +4,7 @@ import { requirePermission, type AuthContext } from "@/server/authz/guard";
 import { ConflictError, NotFoundError, ValidationError, type FieldErrors } from "@/server/errors";
 import { classifyBarcode, normalizeBarcode } from "./gtin";
 import { computeQuality, type QualityIssue } from "./quality";
+import { nextArticleNumber } from "./article-number";
 import {
   crossFieldErrors,
   productCreateSchema,
@@ -601,9 +602,19 @@ function throwIfErrors(errors: FieldErrors) {
   if (Object.keys(errors).length) throw new ValidationError("Bitte prüfen Sie die markierten Felder.", errors);
 }
 
+const AUTO_NUMBER_PLACEHOLDER = "AUTO";
+
+function isBlankArticleNumber(input: unknown): boolean {
+  if (!input || typeof input !== "object") return false;
+  const value = (input as Record<string, unknown>).articleNumber;
+  return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+}
+
 export async function createProduct(ctx: ServiceContext, input: unknown): Promise<ProductDetail> {
   requirePermission(ctx, "product.create");
-  const fields = parseOrThrow(productCreateSchema, input);
+  // Leere Artikelnummer: Das System vergibt die nächste freie Nummer (Entscheidung E4).
+  const autoNumber = isBlankArticleNumber(input);
+  const fields = parseOrThrow(productCreateSchema, autoNumber ? { ...(input as object), articleNumber: AUTO_NUMBER_PLACEHOLDER } : input);
   if (fields.status !== "DRAFT" && fields.status !== "ACTIVE") {
     throw new ValidationError("Neue Artikel können nur „In Anlage“ oder „Aktiv“ angelegt werden.", { status: ["Ungültiger Anfangsstatus."] });
   }
@@ -611,9 +622,14 @@ export async function createProduct(ctx: ServiceContext, input: unknown): Promis
   const lookups = await loadLookups(ctx.organizationId);
   const { refs, errors } = resolveRefsFromLookups(lookups, fields);
   throwIfErrors(errors);
-  throwIfErrors(await uniquenessErrors(db, ctx.organizationId, fields, null));
+  const uniqueness = await uniquenessErrors(db, ctx.organizationId, fields, null);
+  if (autoNumber) delete uniqueness.articleNumber;
+  throwIfErrors(uniqueness);
 
-  const id = await db.$transaction((tx) => insertProduct(tx, ctx, fields, refs!));
+  const id = await db.$transaction(async (tx) => {
+    const finalFields = autoNumber ? { ...fields, articleNumber: await nextArticleNumber(tx, ctx.organizationId) } : fields;
+    return insertProduct(tx, ctx, finalFields, refs!);
+  });
   return getProduct(ctx, id);
 }
 
