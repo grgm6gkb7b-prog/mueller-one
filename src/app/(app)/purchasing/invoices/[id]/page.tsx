@@ -116,7 +116,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </Alert>
       )}
 
-      <div className={draft && canCapture ? "grid gap-5 xl:grid-cols-[1fr_22rem]" : "space-y-5"}>
+      <div className={draft && canCapture ? "grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]" : "space-y-5"}>
         <Card>
           <CardHeader>
             <CardTitle>Abgleich je Position ({r.lines.length})</CardTitle>

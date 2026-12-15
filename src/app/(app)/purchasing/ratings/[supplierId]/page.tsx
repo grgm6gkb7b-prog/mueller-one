@@ -68,7 +68,7 @@ export default async function SupplierRatingPage({ params, searchParams }: { par
           </Card>
         ))}
       </div>
-      <div className="grid gap-5 xl:grid-cols-[1fr_26rem]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <Card className="h-fit">
           <CardHeader><CardTitle>Auffälligkeiten</CardTitle><CardDescription>Jede Abweichung mit Beleg, neueste zuerst.</CardDescription></CardHeader>
           {r.incidents.length === 0 ? (

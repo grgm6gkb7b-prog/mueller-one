@@ -46,7 +46,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
       {job.overdue && (
         <Alert variant="danger" title="Überfällig">Der Preis gilt seit {fmtIsoDate(job.dueDate)}. Bitte Schilder drucken, anbringen und bestätigen.</Alert>
       )}
-      <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <CardHeader>
             <CardTitle>Etiketten ({job.labelCount})</CardTitle>

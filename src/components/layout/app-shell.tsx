@@ -1,5 +1,5 @@
 "use client";
-import { LogOut, Menu, UserCog, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from "lucide-react";
+import { ChevronRight, LogOut, Menu, UserCog, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -26,7 +26,7 @@ function NavItem({ item, collapsed, active, onNavigate }: { item: NavModule; col
       aria-current={active ? "page" : undefined}
       title={collapsed ? `${item.label}${item.status === "planned" ? " (geplant)" : ""}` : undefined}
       className={cn(
-        "group relative flex items-center gap-3 rounded-md px-2.5 py-2 text-sm text-sidebar-foreground/85 hover:bg-sidebar-active hover:text-white",
+        "group relative flex items-center gap-3 rounded-md px-2.5 py-1.5 text-sm text-sidebar-foreground/85 hover:bg-sidebar-active hover:text-white",
         active && "bg-sidebar-active text-white before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded before:bg-[var(--ring)]",
         item.status === "planned" && "text-sidebar-muted",
         collapsed && "justify-center px-0",
@@ -86,16 +86,38 @@ export function AppShell({ user, org, children }: { user: ShellUser; org: ShellO
     router.refresh();
   };
 
+  // Geplante Module stehen gesammelt und eingeklappt am Ende, damit die Navigation ohne Scrollen passt
+  const ready = visible.filter((m) => m.status !== "planned");
+  const planned = visible.filter((m) => m.status === "planned");
   const nav = (isCollapsed: boolean, onNavigate?: () => void) => (
-    <nav aria-label="Hauptnavigation" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3">
-      {visible.map((m) => (
+    <nav aria-label="Hauptnavigation" className="flex flex-1 flex-col gap-px overflow-y-auto px-2 py-2">
+      {ready.map((m) => (
         <NavItem key={m.slug} item={m} collapsed={isCollapsed} active={isActive(m)} onNavigate={onNavigate} />
       ))}
+      {planned.length > 0 && (
+        <details className="group mt-1" open={planned.some(isActive)}>
+          <summary
+            className={cn(
+              "flex cursor-pointer list-none items-center gap-2 rounded-md px-2.5 py-1.5 text-[11px] uppercase tracking-wide text-sidebar-muted hover:text-white [&::-webkit-details-marker]:hidden",
+              isCollapsed && "justify-center px-0",
+            )}
+            title={isCollapsed ? "Geplante Module" : undefined}
+          >
+            <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+            {!isCollapsed && <span>Geplant ({planned.length})</span>}
+          </summary>
+          <div className="flex flex-col gap-px">
+            {planned.map((m) => (
+              <NavItem key={m.slug} item={m} collapsed={isCollapsed} active={isActive(m)} onNavigate={onNavigate} />
+            ))}
+          </div>
+        </details>
+      )}
     </nav>
   );
 
   const brand = (isCollapsed: boolean) => (
-    <Link href="/control-center" className={cn("flex h-14 items-center gap-2 border-b border-white/10 px-4 text-white", isCollapsed && "justify-center px-0")}>
+    <Link href="/control-center" className={cn("flex h-12 shrink-0 items-center gap-2 border-b border-white/10 px-4 text-white", isCollapsed && "justify-center px-0")}>
       <span className="grid size-7 place-items-center rounded-md bg-[#a75f2c] text-xs font-bold text-white" aria-hidden>
         M1
       </span>
@@ -121,7 +143,7 @@ export function AppShell({ user, org, children }: { user: ShellUser; org: ShellO
         <button
           type="button"
           onClick={toggleCollapsed}
-          className="flex h-11 items-center justify-center gap-2 border-t border-white/10 text-xs text-sidebar-muted hover:text-white"
+          className="flex h-9 shrink-0 items-center justify-center gap-2 border-t border-white/10 text-xs text-sidebar-muted hover:text-white"
           aria-label={collapsed ? "Navigation ausklappen" : "Navigation einklappen"}
         >
           {collapsed ? <PanelLeftOpen className="size-4" /> : <><PanelLeftClose className="size-4" /> Einklappen</>}
@@ -150,7 +172,7 @@ export function AppShell({ user, org, children }: { user: ShellUser; org: ShellO
             DEMODATEN – Mandant „{org.name}“ enthält ausschließlich synthetische Testdaten.
           </div>
         )}
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur sm:px-5">
+        <header className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur sm:px-5">
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileOpen(true)} aria-label="Navigation öffnen">
             <Menu />
           </Button>
@@ -202,10 +224,10 @@ export function AppShell({ user, org, children }: { user: ShellUser; org: ShellO
             </Button>
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-[1600px] flex-1 px-3 py-5 sm:px-6 sm:py-6">
+        <main id="main" className="mx-auto w-full max-w-[1600px] flex-1 px-3 py-4 sm:px-5 sm:py-4">
           {children}
         </main>
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-6 py-3 text-xs text-muted-foreground">
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-2 text-xs text-muted-foreground">
           <span>MÜLLER ONE · Entwicklungsstand</span>
           <span className="flex items-center gap-2">
             <Badge variant="outline">{org.name}</Badge>

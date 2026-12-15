@@ -25,7 +25,7 @@ export default async function DsfinvkPage() {
     <div className="space-y-5">
       <PageHeader eyebrow="Kasse" title="DSFinV-K-Export" description="Kassendaten im amtlichen Format (DSFinV-K 2.4) für die Betriebsprüfung oder die Kassennachschau." />
       <PosTabs current="/pos/export" />
-      <div className="grid gap-5 lg:grid-cols-[1fr_24rem]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <Card className="h-fit">
           <CardHeader><CardTitle>Export</CardTitle></CardHeader>
           <CardContent className="space-y-4">

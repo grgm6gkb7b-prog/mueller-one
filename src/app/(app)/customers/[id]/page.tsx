@@ -51,7 +51,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         actions={canManage ? <CustomerEditDialog id={c.id} version={c.version} initial={fields} /> : undefined}
       />
       {canOrders && <SalesTabs current="/customers" />}
-      <div className="grid gap-5 lg:grid-cols-[1fr_24rem]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <Card>
           <CardHeader><CardTitle>Stammdaten</CardTitle></CardHeader>
           <CardContent className="space-y-1.5 text-sm">

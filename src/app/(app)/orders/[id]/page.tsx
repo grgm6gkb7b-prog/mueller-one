@@ -5,6 +5,7 @@ import { Forbidden } from "@/components/forbidden";
 import { Qty } from "@/components/inventory/nav";
 import { SalesTabs } from "@/components/sales/nav";
 import { HandoverDialog, SalesActionButton, SalesAddItemForm, SalesCancelDialog, SalesHeaderForm, SalesItemEditor, SalesPdfLink } from "@/components/sales/order-forms";
+import { SectionTabs } from "@/components/ui/section-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
@@ -112,7 +113,7 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
         </div>
       )}
 
-      <div className={editable && canManage ? "grid gap-5 lg:grid-cols-[1fr_24rem]" : "space-y-5"}>
+      <div className={editable && canManage ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]" : "space-y-5"}>
         <Card>
           <CardHeader>
             <CardTitle>Positionen ({o.items.length})</CardTitle>
@@ -179,7 +180,9 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
         )}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <SectionTabs
+        sections={[
+          { id: "kunde", label: "Kunde", content: (
         <Card>
           <CardHeader><CardTitle>Kunde</CardTitle></CardHeader>
           <CardContent className="space-y-1.5 text-sm">
@@ -194,6 +197,8 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
             {o.internalNote && <p><span className="text-muted-foreground">Intern:</span> {o.internalNote}</p>}
           </CardContent>
         </Card>
+          ) },
+          { id: "bestellungen", label: "Lieferantenbestellungen", count: o.purchaseOrders.length, content: (
         <Card>
           <CardHeader><CardTitle>Bestellungen beim Lieferanten</CardTitle><CardDescription>Ware, die für diesen Auftrag bestellt wurde, wird beim Wareneingang automatisch reserviert.</CardDescription></CardHeader>
           {o.purchaseOrders.length === 0 ? (
@@ -213,9 +218,8 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
             </Table>
           )}
         </Card>
-      </div>
-
-      {payment && (
+          ) },
+          { id: "bezahlung", label: "Bezahlung", content: payment ? (
         <Card>
           <CardHeader><CardTitle>Bezahlung an der Kasse</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
@@ -231,9 +235,8 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
             )}
           </CardContent>
         </Card>
-      )}
-
-      {o.handovers.length > 0 && (
+          ) : null },
+          { id: "ausgaben", label: "Ausgaben", count: o.handovers.length, content: o.handovers.length > 0 ? (
         <Card>
           <CardHeader><CardTitle>Ausgaben an den Kunden</CardTitle></CardHeader>
           <Table>
@@ -250,9 +253,8 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
             </TBody>
           </Table>
         </Card>
-      )}
-
-      {returns.length > 0 && (
+          ) : null },
+          { id: "retouren", label: "Retouren", count: returns.length, content: returns.length > 0 ? (
         <Card>
           <CardHeader><CardTitle>Retouren</CardTitle></CardHeader>
           <Table>
@@ -270,8 +272,8 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
             </TBody>
           </Table>
         </Card>
-      )}
-
+          ) : null },
+          { id: "verlauf", label: "Verlauf", count: o.history.length, content: (
       <Card>
         <CardHeader><CardTitle>Verlauf</CardTitle><CardDescription>Jede Änderung wird unveränderlich protokolliert.</CardDescription></CardHeader>
         <Table>
@@ -288,6 +290,9 @@ export default async function SalesOrderPage({ params }: { params: Promise<{ id:
           </TBody>
         </Table>
       </Card>
+          ) },
+        ]}
+      />
     </div>
   );
 }

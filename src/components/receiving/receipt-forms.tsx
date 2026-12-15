@@ -121,7 +121,7 @@ export function ScanPanel({ receiptId }: { receiptId: string }) {
 
   return (
     <form onSubmit={scan} className="space-y-3" aria-label="Artikel scannen">
-      <div className="grid gap-3 sm:grid-cols-[1fr_7rem]">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem]">
         <Field label="Barcode oder Artikelnummer" htmlFor="scan-code">
           <Input id="scan-code" ref={inputRef} value={code} onChange={(e) => setCode(e.target.value)} autoFocus autoComplete="off" placeholder="Scannen oder eintippen, dann Enter" />
         </Field>

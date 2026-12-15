@@ -126,7 +126,7 @@ export function CountPanel({ sessionId, locations }: { sessionId: string; locati
       <Field label="Barcode oder Artikelnummer" htmlFor="cnt-code">
         <Input id="cnt-code" ref={codeRef} value={code} onChange={(e) => setCode(e.target.value)} autoFocus autoComplete="off" />
       </Field>
-      <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
         <Field label="Gezählte Menge" htmlFor="cnt-qty">
           <Input id="cnt-qty" inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
         </Field>

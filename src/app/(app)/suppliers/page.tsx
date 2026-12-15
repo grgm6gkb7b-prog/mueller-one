@@ -4,7 +4,8 @@ import { Forbidden } from "@/components/forbidden";
 import { PurchasingTabs } from "@/components/purchasing/nav";
 import { SupplierCreateForm } from "@/components/purchasing/supplier-forms";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { CreateDialog } from "@/components/ui/create-dialog";
 import { EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -31,9 +32,9 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
   const suppliers = await listSuppliers(ctx, { status, q: sp.q });
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Lieferanten" title="Lieferanten" description="Lieferantenstamm mit Kontakt, Bestellkonditionen und Lieferzeiten. Lieferanten werden nicht gelöscht, sondern deaktiviert." />
+      <PageHeader eyebrow="Lieferanten" title="Lieferanten" description="Lieferantenstamm mit Kontakt, Bestellkonditionen und Lieferzeiten. Lieferanten werden nicht gelöscht, sondern deaktiviert." actions={canManage ? <CreateDialog label="Neuer Lieferant" title="Neuer Lieferant" size="lg"><SupplierCreateForm /></CreateDialog> : undefined} />
       {hasPermission(ctx, "purchase.read") && <PurchasingTabs current="/suppliers" />}
-      <div className={canManage ? "grid gap-5 xl:grid-cols-[1fr_30rem]" : ""}>
+      <div>
         <Card>
           <CardHeader className="flex-row flex-wrap items-center gap-3">
             <CardTitle>Lieferantenstamm</CardTitle>
@@ -70,12 +71,6 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
             </Table>
           )}
         </Card>
-        {canManage && (
-          <Card className="h-fit">
-            <CardHeader><CardTitle>Neuer Lieferant</CardTitle></CardHeader>
-            <CardContent><SupplierCreateForm /></CardContent>
-          </Card>
-        )}
       </div>
     </div>
   );

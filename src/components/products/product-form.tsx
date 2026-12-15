@@ -156,10 +156,22 @@ export function ProductForm({
   const supplierErrors = Object.entries(errors).filter(([k]) => k.startsWith("suppliers"));
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-5 xl:grid-cols-[1fr_300px]">
-      <div className="space-y-5">
+    <form onSubmit={onSubmit} noValidate className="space-y-4">
+      {/* Speichern bleibt beim Scrollen oben sichtbar; die Abschnitte stehen ab Laptopbreite zweispaltig */}
+      <div className="sticky top-12 z-20 flex flex-wrap items-center gap-2 rounded-lg border bg-background/95 px-3 py-2 shadow-xs backdrop-blur">
+        <span className="flex items-center gap-2 text-sm text-muted-foreground">Datenqualität <QualityBadge score={quality.score} /></span>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending}>
+            {pending ? <Loader2 className="animate-spin" /> : <Save />} {isEdit ? "Änderungen speichern" : "Artikel anlegen"}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => router.back()}>
+            Abbrechen
+          </Button>
+        </div>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
         {formError && (
-          <Alert variant={formError.title === "Konflikt" ? "warning" : "danger"} title={formError.title}>
+          <Alert className="lg:col-span-2" variant={formError.title === "Konflikt" ? "warning" : "danger"} title={formError.title}>
             {formError.text}
             {formError.title === "Konflikt" && productId && (
               <>
@@ -301,7 +313,7 @@ export function ProductForm({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Lieferanten und Einkaufskonditionen</CardTitle>
             <Button
@@ -364,10 +376,7 @@ export function ProductForm({
             ))}
           </CardContent>
         </Card>
-      </div>
-
-      <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Datenqualität</CardTitle>
             <QualityBadge score={quality.score} />
@@ -388,15 +397,8 @@ export function ProductForm({
             <p className="mt-3 text-xs text-muted-foreground">Vorschau – der Score wird beim Speichern serverseitig berechnet.</p>
           </CardContent>
         </Card>
-        <div className="flex gap-2">
-          <Button type="submit" size="lg" className="flex-1" disabled={pending}>
-            {pending ? <Loader2 className="animate-spin" /> : <Save />} {isEdit ? "Änderungen speichern" : "Artikel anlegen"}
-          </Button>
-          <Button type="button" variant="outline" size="lg" onClick={() => router.back()}>
-            Abbrechen
-          </Button>
-        </div>
-      </aside>
+      </div>
+
     </form>
   );
 }

@@ -12,6 +12,7 @@ test.describe.serial("Retouren", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Retouren" })).toBeVisible();
     await expect(page.getByRole("row").filter({ hasText: "Laufkundschaft (Demo)" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
+    await page.getByRole("button", { name: "Neue Kundenretoure" }).click();
 
     await page.getByLabel("Name (Laufkundschaft, optional)").fill("Herr Testkunde");
     await page.getByRole("button", { name: "Retoure anlegen" }).click();

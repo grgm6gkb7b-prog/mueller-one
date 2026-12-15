@@ -54,6 +54,7 @@ test.describe.serial("Rechnungsprüfung", () => {
 
     // Bestellung zeigt beide Rechnungen
     await page.getByRole("link", { name: /BE-\d{4}-\d{5}/ }).first().click();
+    await page.getByRole("tab", { name: /Rechnungen/ }).click();
     await expect(page.getByRole("row").filter({ hasText: "E2E-SAN-2" })).toContainText("Zur Zahlung freigegeben");
   });
 

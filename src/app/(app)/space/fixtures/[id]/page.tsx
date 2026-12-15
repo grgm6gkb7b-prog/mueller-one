@@ -60,7 +60,7 @@ export default async function FixturePage({ params }: { params: Promise<{ id: st
           </ul>
         </Alert>
       )}
-      <div className={canManage && f.isActive ? "grid gap-5 lg:grid-cols-[1fr_22rem]" : "space-y-5"}>
+      <div className={canManage && f.isActive ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]" : "space-y-5"}>
         <Card>
           <CardHeader>
             <CardTitle>Planogramm</CardTitle>

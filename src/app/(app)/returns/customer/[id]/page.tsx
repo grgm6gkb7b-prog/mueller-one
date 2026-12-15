@@ -53,7 +53,7 @@ export default async function CustomerReturnPage({ params }: { params: Promise<{
           <ReturnCancelDialog url={`/api/v1/customer-returns/${r.id}/cancel`} />
         </div>
       )}
-      <div className={canEdit ? "grid gap-5 lg:grid-cols-[1fr_24rem]" : "space-y-5"}>
+      <div className={canEdit ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]" : "space-y-5"}>
         <Card>
           <CardHeader>
             <CardTitle>Positionen ({r.items.length})</CardTitle>

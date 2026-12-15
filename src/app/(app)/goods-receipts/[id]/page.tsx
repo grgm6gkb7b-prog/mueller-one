@@ -70,7 +70,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         <Alert variant="warning" title={`${r.postedAt ? "Storniert" : "Verworfen"} am ${formatDateTime(r.cancelledAt!)} von ${r.cancelledByName}`}>{r.cancelReason}</Alert>
       )}
 
-      <div className={draft ? "grid gap-5 lg:grid-cols-[1fr_22rem]" : "space-y-5"}>
+      <div className={draft ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]" : "space-y-5"}>
         <Card>
           <CardHeader><CardTitle>Positionen ({r.totals.lines})</CardTitle></CardHeader>
           {r.items.length === 0 ? (
@@ -115,6 +115,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         )}
       </div>
 
+      <div className="grid gap-5 xl:grid-cols-2 print:block print:space-y-5">
       <Card>
         <CardHeader><CardTitle>Differenzprotokoll</CardTitle></CardHeader>
         {r.differences.length === 0 ? (
@@ -154,6 +155,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           </Table>
         </Card>
       )}
+      </div>
       <p className="text-xs text-muted-foreground">Angelegt {formatDateTime(r.createdAt)} von {r.createdByName}</p>
     </div>
   );

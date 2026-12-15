@@ -63,7 +63,7 @@ export default async function SupplierReturnPage({ params }: { params: Promise<{
           {draft && <ReturnCancelDialog url={`/api/v1/supplier-returns/${r.id}/cancel`} />}
         </div>
       )}
-      <div className={canEdit ? "grid gap-5 lg:grid-cols-[1fr_26rem]" : "space-y-5"}>
+      <div className={canEdit ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_26rem]" : "space-y-5"}>
         <Card>
           <CardHeader>
             <CardTitle>Positionen ({r.items.length})</CardTitle>

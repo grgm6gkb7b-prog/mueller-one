@@ -54,7 +54,7 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
       {s.status === "POSTED" && <Alert variant="success" title={`Gebucht am ${formatDateTime(s.postedAt!)} von ${s.postedByName}`}>Differenzwert {fmtEuro(s.differenceValue)}. <Link className="underline" href="/inventory/journal?type=INVENTORY_ADJUSTMENT">Buchung im Journal</Link></Alert>}
       {s.status === "CANCELLED" && <Alert variant="info" title={`Abgebrochen am ${formatDateTime(s.cancelledAt!)} von ${s.cancelledByName}`}>Es wurde nichts gebucht.</Alert>}
 
-      <div className={counting ? "grid gap-5 lg:grid-cols-[1fr_22rem]" : undefined}>
+      <div className={counting ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]" : undefined}>
         <Card>
           <CardHeader className="flex-row flex-wrap items-center gap-3">
             <CardTitle>Positionen: {s.totals.counted} von {s.totals.items} gezählt</CardTitle>

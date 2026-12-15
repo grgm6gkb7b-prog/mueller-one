@@ -26,6 +26,7 @@ test.describe.serial("Einkauf und Bestellwesen", () => {
     await page.goto("/purchasing");
     await expect(page.getByRole("heading", { level: 1, name: "Einkauf und Bestellungen" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
+    await page.getByRole("button", { name: "Neue Bestellung" }).click();
     await page.getByLabel("Lieferant").selectOption({ label: "L1002 · Sanitär-Großhandel Süd (Demo)" });
     await page.getByRole("button", { name: "Bestellung anlegen" }).click();
     await expect(page).toHaveURL(/\/purchasing\/[0-9a-f-]{36}/);

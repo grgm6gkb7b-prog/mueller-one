@@ -4,7 +4,8 @@ import { Forbidden } from "@/components/forbidden";
 import { SalesTabs } from "@/components/sales/nav";
 import { SalesOrderCreateForm } from "@/components/sales/order-forms";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { CreateDialog } from "@/components/ui/create-dialog";
 import { EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -34,7 +35,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   ];
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Kundenaufträge" title="Angebote und Kundenaufträge" description="Angebote schreiben, Aufträge bestätigen, Ware reservieren oder beim Lieferanten bestellen und bei Abholung oder Lieferung ausgeben." />
+      <PageHeader eyebrow="Kundenaufträge" title="Angebote und Kundenaufträge" description="Angebote schreiben, Aufträge bestätigen, Ware reservieren oder beim Lieferanten bestellen und bei Abholung oder Lieferung ausgeben." actions={canManage ? <CreateDialog label="Neuer Auftrag / Angebot" title="Neuer Beleg" size="lg"><SalesOrderCreateForm canCreateCustomer={hasPermission(ctx, "customer.manage")} /></CreateDialog> : undefined} />
       <SalesTabs current="/orders" />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {kpis.map(([label, n, key, highlight]) => (
@@ -46,7 +47,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           </li>
         ))}
       </ul>
-      <div className={canManage ? "grid gap-5 lg:grid-cols-[1fr_24rem]" : ""}>
+      <div>
         <Card>
           <CardHeader className="flex-row flex-wrap items-center gap-3">
             <CardTitle>Belege</CardTitle>
@@ -63,7 +64,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             </nav>
           </CardHeader>
           {items.length === 0 ? (
-            <EmptyState title="Keine Belege" description={canManage ? "Lege rechts ein Angebot oder einen Auftrag an." : undefined} />
+            <EmptyState title="Keine Belege" description={canManage ? "Lege über den Knopf oben rechts ein Angebot oder einen Auftrag an." : undefined} />
           ) : (
             <Table>
               <THead><tr><TH>Nummer</TH><TH>Kunde</TH><TH className="text-right">Positionen</TH><TH className="text-right">Summe brutto</TH><TH>Termin</TH><TH>Status</TH></tr></THead>
@@ -88,12 +89,6 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             </Table>
           )}
         </Card>
-        {canManage && (
-          <Card className="h-fit">
-            <CardHeader><CardTitle>Neuer Beleg</CardTitle></CardHeader>
-            <CardContent><SalesOrderCreateForm canCreateCustomer={hasPermission(ctx, "customer.manage")} /></CardContent>
-          </Card>
-        )}
       </div>
     </div>
   );
