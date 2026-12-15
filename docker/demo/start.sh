@@ -9,6 +9,9 @@ fi
 echo "[demo] Migrationen ..."
 npx prisma migrate deploy
 echo "[demo] Demodaten (werden nur beim ersten Start angelegt) ..."
-SEED_ALLOW_PRODUCTION=1 npx tsx prisma/seed.ts
+SEED_ALLOW_PRODUCTION=1 SEED_SKIP_YEAR=1 npx tsx prisma/seed.ts
+# Ein ganzes Geschäftsjahr dauert auf kleinen Servern lange: im Hintergrund, fortsetzbar nach Neustarts
+echo "[demo] Jahresverlauf der Demodaten läuft im Hintergrund ..."
+(SEED_ALLOW_PRODUCTION=1 node --max-old-space-size=128 --import tsx prisma/seed-year-run.ts || true) &
 echo "[demo] Server startet auf Port ${PORT:-3000}"
-exec node .next/standalone/server.js
+exec node --max-old-space-size=200 .next/standalone/server.js
