@@ -32,6 +32,7 @@ import { addSalesItem, confirmSalesOrder, createSalesOrder, getSalesOrder } from
 import { addCustomerReturnItem, createCustomerReturn, postCustomerReturn } from "../src/modules/returns/customer";
 import { addSupplierReturnItem, createSupplierReturn, shipSupplierReturn } from "../src/modules/returns/supplier";
 import { addPlacement, createFixture, updateFloor } from "../src/modules/space/service";
+import { seedYear } from "./seed-year";
 
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "Demo-Passwort-2026!";
 
@@ -140,6 +141,8 @@ async function main() {
     const registers = await seedPos(existing.id);
     const posSales = await seedPosSales(existing.id);
     await seedLinks(existing.id);
+    const yearBons = process.env.SEED_SKIP_YEAR === "1" ? 0 : await seedYear(existing.id);
+    if (yearBons) console.log(`Jahresverlauf ergänzt: ${yearBons} Kassenbons.`);
     console.log(
       `Demo-Mandant „${existing.name}“ ist bereits vorhanden – Artikel bleiben unverändert, Rollen abgeglichen` +
         (added ? `, ${added} Benutzer ergänzt` : "") +
@@ -281,6 +284,8 @@ async function main() {
   const registers = await seedPos(orgId);
   const posSales = await seedPosSales(orgId);
   await seedLinks(orgId);
+  const yearBons = process.env.SEED_SKIP_YEAR === "1" ? 0 : await seedYear(orgId);
+  if (yearBons) console.log(`Jahresverlauf: ${yearBons} Kassenbons.`);
   console.log(`Demo-Mandant angelegt: ${PRODUCTS.length} Artikel, ${DEMO_USERS.length} Benutzer, Demopreise für ${priced} Artikel, Anfangsbestand für ${stocked} Artikel, ${ordered} Demobestellungen, ${invoices} Demo-Rechnung zur Prüfung, ${history} rückdatierte Lieferungen, ${conditions} Einkaufskonditionen, ${sold} Demo-Kundenaufträge, Absatzhistorie für ${histories} Artikel, ${returns} Demo-Retouren, Marktplan mit ${fixtures} Regalen, ${registers} Kasse (TSE-Simulation) mit ${posSales} Demo-Tagesabschlüssen.`);
   console.log(`Anmeldung z. B. mit ${DEMO_USERS[0].email} / Passwort aus SEED_DEMO_PASSWORD (Standard: ${DEMO_PASSWORD === "Demo-Passwort-2026!" ? DEMO_PASSWORD : "gesetzt"})`);
 }
